@@ -131,6 +131,37 @@ test.describe("company admin join requests", () => {
     await expect(page.getByText("99999999-9999-9999-9999-999999999999")).toHaveCount(0);
   });
 
+  test("each request names who is asking, and an older request says the details are missing", async ({ page }) => {
+    await offlineBackend(page);
+    await signIn(page, "Recruiter", COMPANY_ID);
+    await page.route(/\/api\/companies\/[^/]+\/join-requests(\?.*)?$/, (route) =>
+      route.fulfill({
+        json: {
+          items: [
+            { ...pendingRow, requesterName: "Nguyễn Văn An", requesterEmail: "an.nguyen@acme.example" },
+            {
+              ...pendingRow,
+              id: "88888888-8888-8888-8888-888888888888",
+              userId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              requesterName: null,
+              requesterEmail: null,
+            },
+          ],
+          total: 2,
+          page: 1,
+          size: 10,
+        },
+      }),
+    );
+    await page.goto("/recruiter/join-requests");
+
+    await expect(page.getByText("Nguyễn Văn An")).toBeVisible();
+    await expect(page.getByText("an.nguyen@acme.example")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Duyệt yêu cầu của Nguyễn Văn An" })).toBeVisible();
+    await expect(page.getByText("Chưa có thông tin người xin")).toBeVisible();
+    await expect(page.getByText("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")).toHaveCount(0);
+  });
+
   test("the admin rejects a pending request", async ({ page }) => {
     await offlineBackend(page);
     await signIn(page, "Recruiter", COMPANY_ID);

@@ -31,7 +31,10 @@ export type MyJoinRequest = {
   canEscalate: boolean;
 };
 
-/** One row of `GET /api/companies/{id}/join-requests`. The view carries no name or email. */
+/**
+ * One row of `GET /api/companies/{id}/join-requests`. `requesterEmail`/`requesterName` are what auth-svc
+ * sent when the request was created; null (or absent from an older job-svc) when it did not.
+ */
 export type JoinRequestSummary = {
   id: string;
   companyId: string;
@@ -41,6 +44,8 @@ export type JoinRequestSummary = {
   createdAt: string;
   decidedAt: string | null;
   decisionReason: string | null;
+  requesterEmail?: string | null;
+  requesterName?: string | null;
 };
 
 export type JoinRequestPage = { items: JoinRequestSummary[]; total: number; page: number; size: number };
