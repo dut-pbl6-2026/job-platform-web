@@ -41,8 +41,8 @@ const STATUS_KEY = {
 /**
  * Company admin review of join requests (SRS AUTH-01-12, AUTH-01-13). A work-email sign-up whose
  * domain belongs to this Company lands here; the admin approves (the account becomes a Recruiter of
- * the Company) or rejects. The list view carries no applicant name or email, so rows show the dates
- * and the state and ids are never displayed.
+ * the Company) or rejects. Each row names the requester (name and email captured at sign-up); older
+ * requests without them say so. Ids are never displayed.
  */
 export default function RecruiterJoinRequestsPage() {
   const { t } = useTranslation();
@@ -156,9 +156,27 @@ function JoinRequestRow({
   const { t } = useTranslation();
   const sent = formatDate(request.createdAt);
   const pending = request.status === "Pending";
+  const name = request.requesterName?.trim() || null;
+  const email = request.requesterEmail?.trim() || null;
+  // Screen-reader labels name the person when known; otherwise the send date tells rows apart.
+  const who = name ?? email;
+  const approveLabel = who
+    ? t("joinRequest.admin.approveLabelWho", { who })
+    : t("joinRequest.admin.approveLabel", { date: sent });
+  const rejectLabel = who
+    ? t("joinRequest.admin.rejectLabelWho", { who })
+    : t("joinRequest.admin.rejectLabel", { date: sent });
 
   return (
     <li className="jp-join-request">
+      {name || email ? (
+        <p className="jp-join-request-who">
+          {name && <span className="jp-join-request-name">{name}</span>}
+          {email && <span className="jp-join-request-email">{email}</span>}
+        </p>
+      ) : (
+        <p className="jp-join-request-meta">{t("joinRequest.admin.requesterUnknown")}</p>
+      )}
       <div className="jp-join-request-head">
         <StatusMark tone={STATUS_TONE[request.status]}>{t(STATUS_KEY[request.status])}</StatusMark>
         <span className="jp-muted">{t("joinRequest.admin.sentOn", { date: sent })}</span>
@@ -176,18 +194,10 @@ function JoinRequestRow({
       )}
       {pending ? (
         <div className="jp-join-request-actions">
-          <Button
-            loading={busy}
-            aria-label={t("joinRequest.admin.approveLabel", { date: sent })}
-            onClick={() => onDecide("approve")}
-          >
+          <Button loading={busy} aria-label={approveLabel} onClick={() => onDecide("approve")}>
             {t("joinRequest.admin.approve")}
           </Button>
-          <Button
-            variant="secondary"
-            aria-label={t("joinRequest.admin.rejectLabel", { date: sent })}
-            onClick={() => onDecide("reject")}
-          >
+          <Button variant="secondary" aria-label={rejectLabel} onClick={() => onDecide("reject")}>
             {t("joinRequest.admin.reject")}
           </Button>
         </div>
