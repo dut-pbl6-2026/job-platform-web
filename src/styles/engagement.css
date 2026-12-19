@@ -909,6 +909,7 @@ html.jp-modal-open .jp-workspace-main {
 .jp-apply .jp-apply-form,
 .jp-apply .jp-wizard-steps {
   max-width: 980px;
+  margin-inline: auto;
 }
 .jp-recruiter-form.jp-wizard-card {
   max-width: 920px;
