@@ -78,8 +78,7 @@ export default function RecruiterDashboardPage() {
   });
 
   const countError = counts.find((q) => q.isError);
-  const totalJobs =
-    counts[0].data && counts[1].data ? counts[0].data.total + counts[1].data.total : null;
+  const totalJobs = counts[0].data && counts[1].data ? counts[0].data.total + counts[1].data.total : null;
   const applicantTotals = applicants.map((a) => a.data?.total ?? 0);
   const maxApplicants = Math.max(1, ...applicantTotals);
   // The chart shows the five jobs with the most applications; the full list stays below it.
@@ -92,7 +91,10 @@ export default function RecruiterDashboardPage() {
 
   const applications = applicants.flatMap((a) => a.data?.items ?? []);
   const statusCounts = APPLICATION_STATUSES.reduce<Record<ApplicationStatus, number>>(
-    (acc, status) => ({ ...acc, [status]: applications.filter((a) => a.status === status).length }),
+    (acc, status) => {
+      acc[status] = applications.filter((a) => a.status === status).length;
+      return acc;
+    },
     { pending: 0, reviewed: 0, shortlisted: 0, accepted: 0, rejected: 0 },
   );
   const statusTotal = applications.length;
@@ -204,10 +206,7 @@ export default function RecruiterDashboardPage() {
                     </Link>
                     <div className="jp-bar-track">
                       {count > 0 && (
-                        <span
-                          className="jp-bar-fill"
-                          style={{ width: `${Math.round((count / maxChart) * 100)}%` }}
-                        />
+                        <span className="jp-bar-fill" style={{ width: `${Math.round((count / maxChart) * 100)}%` }} />
                       )}
                     </div>
                   </div>

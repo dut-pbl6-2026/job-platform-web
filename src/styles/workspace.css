@@ -1,7 +1,6 @@
 /* Workspace console: slim top bar + persistent left sidebar for Recruiter and Admin. */
 
 .jp-workspace {
-  height: 100vh;
   height: 100dvh;
   overflow: hidden;
   display: grid;

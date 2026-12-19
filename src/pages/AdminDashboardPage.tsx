@@ -109,10 +109,12 @@ export default function AdminDashboardPage() {
               <span className="jp-dash-tile-body">
                 <span className="jp-dash-tile-label">{t("admin.dashboard.tileUsers")}</span>
                 <strong className="jp-dash-tile-value">{number(s.totalUsers, dash)}</strong>
-                <span className="jp-dash-tile-sub">{t("admin.dashboard.tileUsersSub", {
-                  seekers: number(s.totalJobSeekers, dash),
-                  recruiters: number(s.totalRecruiters, dash),
-                })}</span>
+                <span className="jp-dash-tile-sub">
+                  {t("admin.dashboard.tileUsersSub", {
+                    seekers: number(s.totalJobSeekers, dash),
+                    recruiters: number(s.totalRecruiters, dash),
+                  })}
+                </span>
               </span>
             </div>
             <div className="jp-dash-tile is-open" role="listitem">
@@ -122,9 +124,11 @@ export default function AdminDashboardPage() {
               <span className="jp-dash-tile-body">
                 <span className="jp-dash-tile-label">{t("admin.dashboard.tileJobs")}</span>
                 <strong className="jp-dash-tile-value">{number(s.activeJobs, dash)}</strong>
-                <span className="jp-dash-tile-sub">{t("admin.dashboard.tileJobsSub", {
-                  total: number(s.totalJobs, dash),
-                })}</span>
+                <span className="jp-dash-tile-sub">
+                  {t("admin.dashboard.tileJobsSub", {
+                    total: number(s.totalJobs, dash),
+                  })}
+                </span>
               </span>
             </div>
             <div className="jp-dash-tile is-closed" role="listitem">
