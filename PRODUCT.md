@@ -26,7 +26,7 @@ Undecided, and deliberately so. The user said the "WOW" features (AI Job Copilot
 
 ## Operating Context
 
-- **Demo scene:** the whole stack runs locally through Docker Compose and the gateway on `:5000`, with the web dev server on `:5173` proxying `/api` and `/ws`. `run-backend.bat`/`.sh` seed a demo Admin account (`admin@jobplatform.local`). Production is the Vercel deployment `jp-web`.
+- **Demo scene:** the whole stack runs locally through Docker Compose and the gateway on `:5000`, with the web dev server on `:5173` proxying `/api` and `/ws`. `run-backend.bat`/`.sh` seed a demo Admin account (`admin@jobplatform.local`). Production is the Azure VM stack at `https://jobs.ioaspire.com` (see `job-platform-infra`).
 - **Data:** job listings come from the crawler (public sources such as vieclam.gov.vn), are indexed by search-svc, and are mapped to the 9 predefined backend categories.
 - **Failure honesty:** mock data only runs when `VITE_ENABLE_MOCKS=true`, and only on network errors or 5xx responses, never on 4xx. Staging and prod must show real errors, not hide broken contracts.
 - **Sibling client:** a separate Flutter mobile app (`job-platform-mobile`) covers the same core screens. This repo is web only.

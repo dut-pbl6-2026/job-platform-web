@@ -221,8 +221,8 @@ export async function fetchApplicationById(id: string, userId: string): Promise<
 
 /**
  * app-svc stores cvUrl as a gateway-relative path ("/api/applications/cv/<file>") behind the
- * Authenticated route. A plain <a href> sends no Bearer token (401) and, on Vercel, the SPA
- * rewrite serves index.html for it. Fetch it through the API client and hand the blob back.
+ * Authenticated route. A plain <a href> sends no Bearer token (401) and the SPA fallback
+ * would serve index.html for it. Fetch it through the API client and hand the blob back.
  */
 export async function fetchCvBlob(cvUrl: string): Promise<Blob> {
   const path = cvUrl.replace(/^\/api(?=\/)/, ""); // API_BASE_URL already ends with /api

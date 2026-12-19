@@ -35,5 +35,5 @@ jobs:
           name: dist
           path: dist
 
-# Deploy handled by Vercel Git integration (auto on push main)
+# Deploy is manual through job-platform-infra (stack.sh up); CI only builds and uploads dist.
 # No GHCR for web per hybrid plan
