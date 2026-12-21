@@ -2,52 +2,78 @@ import axios, { type AxiosResponse, type InternalAxiosRequestConfig } from "axio
 import { API_BASE_URL } from "./config";
 
 const API_BASE = API_BASE_URL;
-const ACCESS_KEY = "accessToken";
-/** In localStorage: "this browser has a session", shared by the tabs. Holds no secret. */
+/**
+ * In localStorage: "this browser has a session", shared by the tabs. Holds no secret: a random id that
+ * changes on each login, so other tabs notice a login as another account.
+ */
 const SESSION_FLAG_KEY = "jp.session";
+/** In localStorage: changes on every login and refresh, so a tab can tell that new cookies were set. */
+const SESSION_GEN_KEY = "jp.session.gen";
 /** Where older builds kept both tokens, readable by any script on the page. */
 const LEGACY_ACCESS_KEY = "accessToken";
 const LEGACY_REFRESH_KEY = "refreshToken";
 
-/** Asks auth-svc to put the refresh token in an HttpOnly cookie instead of the JSON body. */
+/**
+ * Cookie mode. auth-svc sets both tokens as HttpOnly cookies (access token `__Host-jp_at`, refresh token
+ * `__Secure-jp_rt` on /api/auth) and leaves them out of the JSON body; the gateway reads the access cookie
+ * only on requests that carry this header, which a cross-site page cannot add without CORS approval.
+ */
 const COOKIE_TRANSPORT = { "X-Auth-Transport": "cookie" } as const;
 
 /*
- * The refresh token lives in an HttpOnly cookie (`__Secure-jp_rt`, path /api/auth) that no script can
- * read; the browser sends it to /auth/* only. The short-lived access token is kept per tab in
- * sessionStorage, so a reload does not spend a refresh. A new tab starts without one and refreshes
- * once, which the session flag allows.
+ * No token is ever visible to scripts on the page. What the page keeps is a flag that a session exists
+ * (so a guest never calls refresh and tabs follow each other's login and logout) and a generation that
+ * changes whenever new cookies are set.
  *
  * auth-svc rotates the refresh token on each /auth/refresh and treats a second use of a rotated token
- * as theft (it revokes the whole family). The cookie jar is shared by every tab, and refreshes are
+ * as theft (it revokes the whole family). The cookie jar is shared by every tab and refreshes are
  * serialised by a Web Lock, so each refresh sends the cookie the previous one set.
  */
-export function setAccessToken(access: string | null) {
-  try {
-    if (access) {
-      sessionStorage.setItem(ACCESS_KEY, access);
-      localStorage.setItem(SESSION_FLAG_KEY, "1");
-    } else {
-      sessionStorage.removeItem(ACCESS_KEY);
-      localStorage.removeItem(SESSION_FLAG_KEY);
-    }
-  } catch {
-    /* storage blocked: the session lasts as long as the page */
-  }
+function newGeneration() {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export function getAccessToken() {
+function sessionGeneration(): string | null {
   try {
-    return sessionStorage.getItem(ACCESS_KEY);
+    return localStorage.getItem(SESSION_GEN_KEY);
   } catch {
     return null;
   }
 }
 
-/** Whether this browser holds a session (a refresh cookie we cannot read ourselves). */
+/** Login succeeded: auth-svc has set the cookies of a new session. */
+export function markSignedIn() {
+  try {
+    localStorage.setItem(SESSION_FLAG_KEY, newGeneration());
+    localStorage.setItem(SESSION_GEN_KEY, newGeneration());
+  } catch {
+    /* storage blocked: tabs do not sync, the cookies still work */
+  }
+}
+
+/** Refresh succeeded: same session, new cookies. Other tabs are not told (nothing for them to do). */
+function markRefreshed() {
+  try {
+    localStorage.setItem(SESSION_GEN_KEY, newGeneration());
+  } catch {
+    /* storage blocked */
+  }
+}
+
+/** The session is over (logout or a rejected refresh). The cookies are cleared by auth-svc. */
+export function clearSession() {
+  try {
+    localStorage.removeItem(SESSION_FLAG_KEY);
+    localStorage.removeItem(SESSION_GEN_KEY);
+  } catch {
+    /* nothing stored */
+  }
+}
+
+/** Whether this browser holds a session (cookies the page cannot read itself). */
 export function hasSession() {
   try {
-    return localStorage.getItem(SESSION_FLAG_KEY) === "1";
+    return !!localStorage.getItem(SESSION_FLAG_KEY);
   } catch {
     return false;
   }
@@ -61,7 +87,9 @@ export function hasSession() {
 export function migrateLegacyTokens() {
   try {
     localStorage.removeItem(LEGACY_ACCESS_KEY);
-    if (localStorage.getItem(LEGACY_REFRESH_KEY)) localStorage.setItem(SESSION_FLAG_KEY, "1");
+    if (localStorage.getItem(LEGACY_REFRESH_KEY) && !hasSession()) {
+      localStorage.setItem(SESSION_FLAG_KEY, newGeneration());
+    }
   } catch {
     /* storage unavailable: nothing to move */
   }
@@ -114,14 +142,11 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const accessToken = getAccessToken();
-  if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
-  // /auth/* is where the refresh cookie lives: ask for cookie mode and let the browser send it
-  // (the dev compose web runs on another port than the gateway, so credentials must be allowed).
-  if (/^\/?auth\//.test(config.url ?? "")) {
-    config.headers.set(COOKIE_TRANSPORT);
-    config.withCredentials = true;
-  }
+  // The session lives in cookies: ask for cookie mode and let the browser send them (the dev compose
+  // web runs on another port than the gateway, so credentials must be allowed).
+  config.headers.set(COOKIE_TRANSPORT);
+  config.withCredentials = true;
+  (config as RetryConfig)._generation = sessionGeneration();
   // Let the browser set multipart boundary (APP-01-01 FormData cv_file)
   if (typeof FormData !== "undefined" && config.data instanceof FormData) {
     delete config.headers["Content-Type"];
@@ -129,18 +154,18 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean; _generation?: string | null };
 
 /** A 401 from these means bad credentials or token, not an expired access token: never refresh. */
 const NO_REFRESH = /\/auth\/(login|register|refresh|forgot-password|reset-password)$/;
 
-let inflight: Promise<string> | null = null;
+let inflight: Promise<void> | null = null;
 
 /** Web Lock shared by every tab of this origin; falls back to no lock where unsupported. */
-function withRefreshLock(fn: () => Promise<string>): Promise<string> {
+function withRefreshLock(fn: () => Promise<void>): Promise<void> {
   const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
-  // lib.dom types the result as Promise<Promise<string>>; the browser flattens it to Promise<string>.
-  return locks ? (locks.request("jp-auth-refresh", fn) as unknown as Promise<string>) : fn();
+  // lib.dom types the result as Promise<Promise<void>>; the browser flattens it to Promise<void>.
+  return locks ? (locks.request("jp-auth-refresh", fn) as unknown as Promise<void>) : fn();
 }
 
 /** Refresh retries on 429 (per-IP rate limit): at most this many calls in total, each waiting at most the cap. */
@@ -163,7 +188,7 @@ function refreshBackoffMs(res: AxiosResponse | undefined, attempt: number): numb
 async function postRefresh(legacyRefreshToken: string | null) {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await axios.post<{ accessToken: string }>(
+      return await axios.post(
         `${API_BASE}/auth/refresh`,
         legacyRefreshToken ? { refreshToken: legacyRefreshToken } : undefined,
         { headers: COOKIE_TRANSPORT, withCredentials: true },
@@ -176,21 +201,20 @@ async function postRefresh(legacyRefreshToken: string | null) {
 }
 
 /**
- * One refresh at a time: single-flight inside the tab, Web Lock across tabs. Once the lock is held,
- * if this tab's access token is no longer the one the failed request carried, an earlier call already
- * refreshed: use that token instead of refreshing again.
+ * One refresh at a time: single-flight inside the tab, Web Lock across tabs. Once the lock is held, if
+ * new cookies were set since the failed request left (another tab or an earlier call refreshed), the
+ * request is retried with them instead of spending the refresh token again.
  */
-function refreshAccessToken(sentAccess: string): Promise<string> {
+function refreshSession(sentGeneration: string | null): Promise<void> {
   inflight ??= withRefreshLock(async () => {
-    const access = getAccessToken();
-    if (access && access !== sentAccess) return access;
     if (!hasSession()) throw new Error("No session");
+    const current = sessionGeneration();
+    if (current && current !== sentGeneration) return;
     const legacy = takeLegacyRefreshToken();
     try {
-      const res = await postRefresh(legacy);
+      await postRefresh(legacy);
       if (legacy) dropLegacyRefreshToken();
-      setAccessToken(res.data.accessToken);
-      return res.data.accessToken;
+      markRefreshed();
     } catch (e) {
       // A rejected legacy token is spent; a network error or a 5xx keeps it for the next attempt.
       const status = axios.isAxiosError(e) ? e.response?.status : undefined;
@@ -217,10 +241,8 @@ api.interceptors.response.use(
       throw error;
     }
     original._retry = true;
-    const sentAccess = String(original.headers?.Authorization ?? "").replace(/^Bearer /, "");
-    let access: string;
     try {
-      access = await refreshAccessToken(sentAccess);
+      await refreshSession(original._generation ?? null);
     } catch (e) {
       // Only a rejected refresh (401/403) ends the session. A 429, a 5xx or a network error keeps
       // the tokens for a later attempt. The refresh error is thrown in that case, not the original
@@ -230,14 +252,13 @@ api.interceptors.response.use(
         // Requests that failed together all land here: only the first one still finds the session,
         // so the session-ended handlers run once.
         if (hasSession()) {
-          setAccessToken(null);
+          clearSession();
           for (const handler of sessionEndedHandlers) handler();
         }
         throw error;
       }
       throw e;
     }
-    original.headers.Authorization = `Bearer ${access}`;
     return api(original);
   },
 );
@@ -279,10 +300,9 @@ export async function resendVerification(email: string) {
   await api.post("/auth/resend-verification", { email });
 }
 export async function login(payload: { email: string; password: string; rememberMe?: boolean }) {
-  // The refresh token comes back as an HttpOnly cookie; the body's `refreshToken` is null.
+  // Both tokens come back as HttpOnly cookies; the body's `accessToken` and `refreshToken` are null.
   const { data } = await api.post("/auth/login", payload);
   return data as {
-    accessToken: string;
     user: { id: string; email: string; fullName: string; role: string };
   };
 }
@@ -297,7 +317,7 @@ export async function fetchMe() {
     companyId?: string | null;
   };
 }
-/** auth-svc revokes the refresh token from the cookie and clears the cookie. */
+/** auth-svc revokes the tokens from the cookies and clears both cookies. */
 export async function logoutApi() {
   if (!hasSession()) return;
   await api.post("/auth/logout");

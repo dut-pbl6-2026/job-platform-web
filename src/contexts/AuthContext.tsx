@@ -4,13 +4,13 @@ import i18n from "../i18n";
 import {
   fetchMe,
   forgotPassword as apiForgot,
-  getAccessToken,
+  clearSession,
   hasSession,
   login as apiLogin,
   logoutApi,
+  markSignedIn,
   register as apiRegister,
   resetPassword as apiReset,
-  setAccessToken,
   subscribeSessionEnded,
   subscribeTokenChanges,
 } from "../lib/api";
@@ -56,9 +56,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [dropCachedData]);
 
   const refreshUser = useCallback(async () => {
-    // A new tab has no access token yet but may share the browser's session: /auth/me then gets a
-    // 401 and the interceptor refreshes through the cookie.
-    if (!getAccessToken() && !hasSession()) {
+    // The tokens are HttpOnly cookies. With a session, /auth/me either answers or gets a 401 for an
+    // expired access token, and the interceptor refreshes through the refresh cookie.
+    if (!hasSession()) {
       setUser(null);
       setLoading(false);
       return;
@@ -71,7 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // The interceptor already ends the session when the refresh token is rejected.
       // A network error or 5xx (backend restarting) must not log the user out.
       const status = (e as { response?: { status?: number } })?.response?.status;
-      if (status === 401 || status === 403) setAccessToken(null);
+      if (status === 401 || status === 403) clearSession();
     } finally {
       setLoading(false);
     }
@@ -115,8 +115,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(
     async (email: string, password: string, rememberMe = false) => {
-      const res = await apiLogin({ email, password, rememberMe });
-      setAccessToken(res.accessToken);
+      await apiLogin({ email, password, rememberMe });
+      markSignedIn();
       const me = await fetchMe();
       dropCachedData();
       setUser(me);
@@ -140,7 +140,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       /* ignore */
     }
-    setAccessToken(null);
+    clearSession();
     endSession();
   }, [endSession]);
 

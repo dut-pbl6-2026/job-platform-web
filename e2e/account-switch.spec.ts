@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { accessCookieHeader, accessTokenOf } from "./support/session";
 
 /**
  * Two people on one browser tab: Alice signs out, Bob signs in. Nothing Alice loaded may show on
@@ -13,9 +14,10 @@ const PEOPLE = {
 
 type Person = keyof typeof PEOPLE;
 
-function personFor(authorization: string | undefined): Person | null {
-  if (authorization === `Bearer ${PEOPLE.alice.token}`) return "alice";
-  if (authorization === `Bearer ${PEOPLE.bob.token}`) return "bob";
+/** Who the access cookie belongs to. Logout clears it, as auth-svc does. */
+function personFor(accessToken: string | null): Person | null {
+  if (accessToken === PEOPLE.alice.token) return "alice";
+  if (accessToken === PEOPLE.bob.token) return "bob";
   return null;
 }
 
@@ -40,15 +42,16 @@ async function backend(page: Page, holdBobsInterviews: Promise<void>) {
     const { email } = route.request().postDataJSON() as { email: string };
     const person: Person = email === PEOPLE.alice.email ? "alice" : "bob";
     route.fulfill({
+      headers: accessCookieHeader(PEOPLE[person].token),
       json: {
-        accessToken: PEOPLE[person].token,
-        refreshToken: `${person}-refresh`,
+        accessToken: null,
+        refreshToken: null,
         user: { id: person, email, fullName: PEOPLE[person].fullName, role: "User" },
       },
     });
   });
   await page.route("**/api/auth/me", (route) => {
-    const person = personFor(route.request().headers().authorization);
+    const person = personFor(accessTokenOf(route.request()));
     if (!person) return route.fulfill({ status: 401, json: {} });
     return route.fulfill({
       json: {
@@ -60,11 +63,17 @@ async function backend(page: Page, holdBobsInterviews: Promise<void>) {
       },
     });
   });
-  await page.route("**/api/auth/logout", (route) => route.fulfill({ status: 204, body: "" }));
+  await page.route("**/api/auth/logout", (route) =>
+    route.fulfill({
+      status: 204,
+      headers: { "set-cookie": "__Host-jp_at=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0" },
+      body: "",
+    }),
+  );
   await page.route(
     (url) => url.pathname === "/api/interviews",
     async (route) => {
-      const person = personFor(route.request().headers().authorization);
+      const person = personFor(accessTokenOf(route.request()));
       if (!person) return route.fulfill({ status: 401, json: {} });
       if (person === "bob") await holdBobsInterviews;
       return route.fulfill({ json: [interviewOf(person)] });

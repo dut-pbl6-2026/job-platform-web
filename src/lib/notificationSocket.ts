@@ -1,15 +1,18 @@
 import { API_BASE_URL, NOTIFICATION_WS_ENABLED, NOTIFICATION_WS_PATH, WS_PING_MS } from "./config";
 
-/** Browser WebSocket cannot set Authorization; SRS requires the JWT on the connection string. */
-export function resolveNotificationsWsUrl(token: string): string {
-  const query = `token=${encodeURIComponent(token)}`;
+/**
+ * A browser WebSocket cannot set Authorization, and the page cannot read the HttpOnly access cookie
+ * either: the handshake carries the cookie, so the socket endpoint (not built yet) has to authenticate
+ * from it and check the Origin header, since a WebSocket handshake cannot carry X-Auth-Transport.
+ */
+export function resolveNotificationsWsUrl(): string {
   if (API_BASE_URL.startsWith("http://") || API_BASE_URL.startsWith("https://")) {
     const api = new URL(API_BASE_URL);
     const protocol = api.protocol === "https:" ? "wss:" : "ws:";
-    return `${protocol}//${api.host}${NOTIFICATION_WS_PATH}?${query}`;
+    return `${protocol}//${api.host}${NOTIFICATION_WS_PATH}`;
   }
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-  return `${protocol}//${window.location.host}${NOTIFICATION_WS_PATH}?${query}`;
+  return `${protocol}//${window.location.host}${NOTIFICATION_WS_PATH}`;
 }
 
 function isServerPing(data: string) {
@@ -26,12 +29,9 @@ function isServerPing(data: string) {
  * WS-01-01 / WS-01-06: authenticated socket with ping and exponential reconnect.
  * Returns a stop function. Connection failures stay silent so a missing gateway
  * does not cover the page in error toasts.
- * `getToken` is read on every attempt: access tokens expire after 60m and are rotated by the refresh interceptor.
+ * `isSignedIn` is read on every attempt: the session can end while the socket is retrying.
  */
-export function connectNotificationSocket(
-  getToken: () => string | null,
-  onMessage: (data: string) => void,
-): () => void {
+export function connectNotificationSocket(isSignedIn: () => boolean, onMessage: (data: string) => void): () => void {
   // No backend socket yet: the job poll in ToastContext is the only source (see NOTIFICATION_WS_ENABLED).
   if (!NOTIFICATION_WS_ENABLED) return () => {};
   let socket: WebSocket | null = null;
@@ -56,14 +56,13 @@ export function connectNotificationSocket(
   const connect = () => {
     if (stopped) return;
     settled = false;
-    const token = getToken();
-    if (!token) {
+    if (!isSignedIn()) {
       schedule();
       return;
     }
     let next: WebSocket;
     try {
-      next = new WebSocket(resolveNotificationsWsUrl(token));
+      next = new WebSocket(resolveNotificationsWsUrl());
     } catch {
       schedule();
       return;
