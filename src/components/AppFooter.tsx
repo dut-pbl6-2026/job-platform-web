@@ -14,8 +14,8 @@ const LOCATION_LINKS = [
   { labelKey: "footer.jobsInHanoi", value: "Hà Nội" },
   { labelKey: "footer.jobsInHcmc", value: "Hồ Chí Minh" },
   { labelKey: "footer.jobsInDanang", value: "Đà Nẵng" },
-  { labelKey: "footer.jobsNorth", value: "Miền Bắc" },
-  { labelKey: "footer.jobsSouth", value: "Miền Nam" },
+  // No region links ("Miền Bắc", "Miền Nam"): search-svc matches the place as written and has no region
+  // filter yet, so they showed no jobs. They come back once search-svc accepts `region`.
 ] as const;
 
 export function AppFooter() {
