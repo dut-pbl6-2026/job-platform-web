@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Field, Icon, Input, Modal, Select, SkeletonBlock, Textarea, WizardSteps } from "./ui";
 import { useAuth } from "../contexts/AuthContext";
 import i18n from "../i18n";
@@ -49,6 +49,7 @@ const EMPTY: Form = {
 };
 
 const LAST_STEP = 2;
+const EDIT_KEY = ["job", "edit"] as const;
 
 function formFromJob(job: Job): Form {
   return {
@@ -112,6 +113,7 @@ export function JobFormDialog({
 }) {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const client = useQueryClient();
   const editing = Boolean(jobId);
   const [form, setForm] = useState<Form>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
@@ -124,19 +126,35 @@ export function JobFormDialog({
     staleTime: 5 * 60_000,
     enabled: open,
   });
+  // PUT sends the whole form, so the form must start from what the server holds now: every open
+  // fetches again (no cached copy is shown first), and the copy is dropped when the dialog closes.
   const job = useQuery({
-    queryKey: ["job", "edit", jobId ?? ""],
+    queryKey: [...EDIT_KEY, jobId ?? ""],
     queryFn: () => fetchJobById(jobId!),
     enabled: open && editing,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
-  // A fresh open starts at step 1 with the job's values (or an empty form); closing keeps nothing.
+  // A fresh open starts at step 1 with the job's values (or an empty form). The form is filled once
+  // per open: a later refetch must not wipe what the recruiter has typed since.
+  const filledFor = useRef<string | null>(null);
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      filledFor.current = null;
+      client.removeQueries({ queryKey: EDIT_KEY });
+      return;
+    }
+    const target = jobId ?? "";
+    if (filledFor.current === target) return;
+    if (jobId && !job.data) return;
+    filledFor.current = target;
     setStep(0);
     setErrors({});
     setForm(jobId && job.data ? formFromJob(job.data) : EMPTY);
-  }, [open, jobId, job.data]);
+  }, [open, jobId, job.data, client]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: step is the trigger; the effect only moves focus.
   useEffect(() => {
@@ -154,6 +172,10 @@ export function JobFormDialog({
       await createJob(payload);
     },
     onSuccess: () => {
+      if (jobId) {
+        client.removeQueries({ queryKey: [...EDIT_KEY, jobId] });
+        void client.invalidateQueries({ queryKey: queryKeys.job(jobId) });
+      }
       showToast({
         title: t(editing ? "recruiter.post.saved" : "recruiter.post.published"),
         kind: "success",

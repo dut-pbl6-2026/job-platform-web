@@ -86,6 +86,50 @@ test("recruiter edits a published job through PUT /api/jobs/{id}", async ({ page
   });
 });
 
+test("reopening the edit form shows what the server holds after the previous save", async ({ page }) => {
+  await offlineBackend(page);
+  await signIn(page, "Recruiter");
+
+  // The server keeps whatever the last PUT sent, so a stale form would send the old title back.
+  let stored: typeof JOB = { ...JOB };
+  const puts: Record<string, unknown>[] = [];
+  await page.route(`**/api/jobs/${JOB_ID}`, (route) => {
+    const req = route.request();
+    if (req.method() === "PUT") {
+      const body = req.postDataJSON() as Record<string, unknown>;
+      puts.push(body);
+      stored = { ...stored, ...body } as typeof JOB;
+      route.fulfill({ json: { message: "Job updated" } });
+    } else {
+      route.fulfill({ json: stored });
+    }
+  });
+  await page.route("**/api/categories", (route) => route.fulfill({ json: [] }));
+  await page.route(
+    (url) => url.pathname === "/api/jobs/recruiter",
+    (route) => route.fulfill({ json: { items: [stored], total: 1, page: 1, size: 10, totalPages: 1 } }),
+  );
+
+  await page.goto(`/recruiter/jobs/${JOB_ID}/edit`);
+  const title = page.getByLabel("Tiêu đề vị trí");
+  await expect(title).toHaveValue("Lập trình viên React");
+  await title.fill("Tin B");
+  await page.getByRole("button", { name: "Tiếp tục" }).click();
+  await page.getByRole("button", { name: "Tiếp tục" }).click();
+  await page.getByRole("button", { name: "Lưu thay đổi" }).click();
+  await expect(page).toHaveURL(/\/recruiter\/jobs$/);
+
+  await page.getByRole("button", { name: "Sửa", exact: true }).first().click();
+  await expect(title).toHaveValue("Tin B");
+
+  await page.getByRole("button", { name: "Tiếp tục" }).click();
+  await page.getByLabel("Lương tối thiểu (VND)").fill("12000000");
+  await page.getByRole("button", { name: "Tiếp tục" }).click();
+  await page.getByRole("button", { name: "Lưu thay đổi" }).click();
+  await expect.poll(() => puts.length).toBe(2);
+  expect(puts[1]).toMatchObject({ title: "Tin B", salaryMin: 12000000 });
+});
+
 test("recruiter removes a job after an explicit confirmation", async ({ page }) => {
   await offlineBackend(page);
   await signIn(page, "Recruiter");
