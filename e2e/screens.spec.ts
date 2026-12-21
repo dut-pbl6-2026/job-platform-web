@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { seedSession } from "./support/session";
 
 /**
  * Screenshots of every screen for design review, written to screenshots/<project>/<name>.png.
@@ -14,7 +15,7 @@ async function offlineBackend(page: Page) {
 
 /** A signed-in session without auth-svc: a token in storage and a canned /auth/me. */
 async function signIn(page: Page, role: Role) {
-  await page.addInitScript(() => localStorage.setItem("accessToken", "e2e-token"));
+  await seedSession(page);
   // Registered after offlineBackend, so it takes precedence for this URL.
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({

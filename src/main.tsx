@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 // Imported first: the resources must be ready before any module calls t() at import time.
 import "./i18n";
 import App from "./App";
+import { migrateLegacyTokens } from "./lib/api";
 import { MOCKS_ENABLED } from "./lib/config";
 import "./styles/fonts.css";
 import "./styles/tokens.css"; // tokens and base rules first: everything below reads them
@@ -36,6 +37,9 @@ if (!MOCKS_ENABLED) {
     /* storage unavailable (blocked cookies / private mode): nothing to clean */
   }
 }
+
+// Before the first request: a session kept in localStorage by an older build moves into the cookie.
+migrateLegacyTokens();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

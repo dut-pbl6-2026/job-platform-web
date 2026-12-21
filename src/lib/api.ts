@@ -3,35 +3,93 @@ import { API_BASE_URL } from "./config";
 
 const API_BASE = API_BASE_URL;
 const ACCESS_KEY = "accessToken";
-const REFRESH_KEY = "refreshToken";
+/** In localStorage: "this browser has a session", shared by the tabs. Holds no secret. */
+const SESSION_FLAG_KEY = "jp.session";
+/** Where older builds kept both tokens, readable by any script on the page. */
+const LEGACY_ACCESS_KEY = "accessToken";
+const LEGACY_REFRESH_KEY = "refreshToken";
+
+/** Asks auth-svc to put the refresh token in an HttpOnly cookie instead of the JSON body. */
+const COOKIE_TRANSPORT = { "X-Auth-Transport": "cookie" } as const;
 
 /*
- * Tokens are read from localStorage on every use, never cached in module variables.
- * auth-svc rotates the refresh token on each /auth/refresh and treats a second use of an
- * already-rotated token as theft: it revokes the whole token family. A tab holding a stale
- * copy (another tab had refreshed first) therefore logged the user out in every tab.
+ * The refresh token lives in an HttpOnly cookie (`__Secure-jp_rt`, path /api/auth) that no script can
+ * read; the browser sends it to /auth/* only. The short-lived access token is kept per tab in
+ * sessionStorage, so a reload does not spend a refresh. A new tab starts without one and refreshes
+ * once, which the session flag allows.
+ *
+ * auth-svc rotates the refresh token on each /auth/refresh and treats a second use of a rotated token
+ * as theft (it revokes the whole family). The cookie jar is shared by every tab, and refreshes are
+ * serialised by a Web Lock, so each refresh sends the cookie the previous one set.
  */
-export function setTokens(access: string | null, refresh: string | null) {
-  if (access) localStorage.setItem(ACCESS_KEY, access);
-  else localStorage.removeItem(ACCESS_KEY);
-  if (refresh) localStorage.setItem(REFRESH_KEY, refresh);
-  else localStorage.removeItem(REFRESH_KEY);
+export function setAccessToken(access: string | null) {
+  try {
+    if (access) {
+      sessionStorage.setItem(ACCESS_KEY, access);
+      localStorage.setItem(SESSION_FLAG_KEY, "1");
+    } else {
+      sessionStorage.removeItem(ACCESS_KEY);
+      localStorage.removeItem(SESSION_FLAG_KEY);
+    }
+  } catch {
+    /* storage blocked: the session lasts as long as the page */
+  }
 }
 
 export function getAccessToken() {
-  return localStorage.getItem(ACCESS_KEY);
+  try {
+    return sessionStorage.getItem(ACCESS_KEY);
+  } catch {
+    return null;
+  }
 }
-export function getRefreshToken() {
-  return localStorage.getItem(REFRESH_KEY);
+
+/** Whether this browser holds a session (a refresh cookie we cannot read ourselves). */
+export function hasSession() {
+  try {
+    return localStorage.getItem(SESSION_FLAG_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
 /**
- * Another tab logged in, logged out or rotated the tokens (`storage` only fires in the other tabs).
- * `loggedIn` is whether a refresh token is still stored.
+ * Older builds stored both tokens in localStorage. The next refresh sends that refresh token once in
+ * the body, auth-svc answers with the cookie, and the copy is deleted. Remove after 2027-01-31 (the
+ * longest refresh token lives 30 days).
+ */
+export function migrateLegacyTokens() {
+  try {
+    localStorage.removeItem(LEGACY_ACCESS_KEY);
+    if (localStorage.getItem(LEGACY_REFRESH_KEY)) localStorage.setItem(SESSION_FLAG_KEY, "1");
+  } catch {
+    /* storage unavailable: nothing to move */
+  }
+}
+
+function takeLegacyRefreshToken(): string | null {
+  try {
+    return localStorage.getItem(LEGACY_REFRESH_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function dropLegacyRefreshToken() {
+  try {
+    localStorage.removeItem(LEGACY_REFRESH_KEY);
+  } catch {
+    /* nothing stored */
+  }
+}
+
+/**
+ * Another tab logged in or out (`storage` only fires in the other tabs). `loggedIn` is whether the
+ * browser still holds a session.
  */
 export function subscribeTokenChanges(onChange: (loggedIn: boolean) => void): () => void {
   const handler = (e: StorageEvent) => {
-    if (e.key === REFRESH_KEY || e.key === null) onChange(!!getRefreshToken());
+    if (e.key === SESSION_FLAG_KEY || e.key === null) onChange(hasSession());
   };
   window.addEventListener("storage", handler);
   return () => window.removeEventListener("storage", handler);
@@ -58,6 +116,12 @@ export const api = axios.create({
 api.interceptors.request.use((config) => {
   const accessToken = getAccessToken();
   if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+  // /auth/* is where the refresh cookie lives: ask for cookie mode and let the browser send it
+  // (the dev compose web runs on another port than the gateway, so credentials must be allowed).
+  if (/^\/?auth\//.test(config.url ?? "")) {
+    config.headers.set(COOKIE_TRANSPORT);
+    config.withCredentials = true;
+  }
   // Let the browser set multipart boundary (APP-01-01 FormData cv_file)
   if (typeof FormData !== "undefined" && config.data instanceof FormData) {
     delete config.headers["Content-Type"];
@@ -92,15 +156,18 @@ function refreshBackoffMs(res: AxiosResponse | undefined, attempt: number): numb
 }
 
 /**
- * POST /auth/refresh. A 429 is retried after a bounded backoff: the rate limiter rejects the call
- * before the token family is touched, so the refresh token is still valid for the next attempt.
+ * POST /auth/refresh with the cookie (and, once, the legacy token in the body). A 429 is retried after
+ * a bounded backoff: the rate limiter rejects the call before the token family is touched, so the
+ * refresh token is still valid for the next attempt.
  */
-async function postRefresh(refreshToken: string) {
+async function postRefresh(legacyRefreshToken: string | null) {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await axios.post<{ accessToken: string; refreshToken: string }>(`${API_BASE}/auth/refresh`, {
-        refreshToken,
-      });
+      return await axios.post<{ accessToken: string }>(
+        `${API_BASE}/auth/refresh`,
+        legacyRefreshToken ? { refreshToken: legacyRefreshToken } : undefined,
+        { headers: COOKIE_TRANSPORT, withCredentials: true },
+      );
     } catch (e) {
       if (!axios.isAxiosError(e) || e.response?.status !== 429 || attempt >= REFRESH_MAX_ATTEMPTS) throw e;
       await new Promise((resolve) => setTimeout(resolve, refreshBackoffMs(e.response, attempt)));
@@ -109,20 +176,27 @@ async function postRefresh(refreshToken: string) {
 }
 
 /**
- * One refresh at a time: single-flight inside the tab, Web Lock across tabs. Once the lock is
- * held, if the stored access token is no longer the one the failed request carried, another
- * tab (or an earlier call) already refreshed: use its token instead of spending the refresh
- * token a second time.
+ * One refresh at a time: single-flight inside the tab, Web Lock across tabs. Once the lock is held,
+ * if this tab's access token is no longer the one the failed request carried, an earlier call already
+ * refreshed: use that token instead of refreshing again.
  */
 function refreshAccessToken(sentAccess: string): Promise<string> {
   inflight ??= withRefreshLock(async () => {
     const access = getAccessToken();
     if (access && access !== sentAccess) return access;
-    const refreshToken = getRefreshToken();
-    if (!refreshToken) throw new Error("No refresh token");
-    const res = await postRefresh(refreshToken);
-    setTokens(res.data.accessToken, res.data.refreshToken);
-    return res.data.accessToken;
+    if (!hasSession()) throw new Error("No session");
+    const legacy = takeLegacyRefreshToken();
+    try {
+      const res = await postRefresh(legacy);
+      if (legacy) dropLegacyRefreshToken();
+      setAccessToken(res.data.accessToken);
+      return res.data.accessToken;
+    } catch (e) {
+      // A rejected legacy token is spent; a network error or a 5xx keeps it for the next attempt.
+      const status = axios.isAxiosError(e) ? e.response?.status : undefined;
+      if (legacy && (status === 401 || status === 403)) dropLegacyRefreshToken();
+      throw e;
+    }
   }).finally(() => {
     inflight = null;
   });
@@ -138,7 +212,7 @@ api.interceptors.response.use(
       error.response?.status !== 401 ||
       original._retry ||
       NO_REFRESH.test(original.url ?? "") ||
-      !getRefreshToken()
+      !hasSession()
     ) {
       throw error;
     }
@@ -153,10 +227,10 @@ api.interceptors.response.use(
       // 401, so callers such as AuthContext do not read it as a logout.
       const status = axios.isAxiosError(e) ? e.response?.status : undefined;
       if (!axios.isAxiosError(e) || status === 401 || status === 403) {
-        // Requests that failed together all land here: only the first one still finds the token,
+        // Requests that failed together all land here: only the first one still finds the session,
         // so the session-ended handlers run once.
-        if (getRefreshToken()) {
-          setTokens(null, null);
+        if (hasSession()) {
+          setAccessToken(null);
           for (const handler of sessionEndedHandlers) handler();
         }
         throw error;
@@ -205,10 +279,10 @@ export async function resendVerification(email: string) {
   await api.post("/auth/resend-verification", { email });
 }
 export async function login(payload: { email: string; password: string; rememberMe?: boolean }) {
+  // The refresh token comes back as an HttpOnly cookie; the body's `refreshToken` is null.
   const { data } = await api.post("/auth/login", payload);
   return data as {
     accessToken: string;
-    refreshToken: string;
     user: { id: string; email: string; fullName: string; role: string };
   };
 }
@@ -223,10 +297,10 @@ export async function fetchMe() {
     companyId?: string | null;
   };
 }
+/** auth-svc revokes the refresh token from the cookie and clears the cookie. */
 export async function logoutApi() {
-  const rt = getRefreshToken();
-  if (!rt) return;
-  await api.post("/auth/logout", { refreshToken: rt });
+  if (!hasSession()) return;
+  await api.post("/auth/logout");
 }
 export async function forgotPassword(email: string) {
   const { data } = await api.post("/auth/forgot-password", { email });

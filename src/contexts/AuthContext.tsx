@@ -5,11 +5,12 @@ import {
   fetchMe,
   forgotPassword as apiForgot,
   getAccessToken,
+  hasSession,
   login as apiLogin,
   logoutApi,
   register as apiRegister,
   resetPassword as apiReset,
-  setTokens,
+  setAccessToken,
   subscribeSessionEnded,
   subscribeTokenChanges,
 } from "../lib/api";
@@ -55,8 +56,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [dropCachedData]);
 
   const refreshUser = useCallback(async () => {
-    const token = getAccessToken();
-    if (!token) {
+    // A new tab has no access token yet but may share the browser's session: /auth/me then gets a
+    // 401 and the interceptor refreshes through the cookie.
+    if (!getAccessToken() && !hasSession()) {
       setUser(null);
       setLoading(false);
       return;
@@ -69,7 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // The interceptor already ends the session when the refresh token is rejected.
       // A network error or 5xx (backend restarting) must not log the user out.
       const status = (e as { response?: { status?: number } })?.response?.status;
-      if (status === 401 || status === 403) setTokens(null, null);
+      if (status === 401 || status === 403) setAccessToken(null);
     } finally {
       setLoading(false);
     }
@@ -114,7 +116,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = useCallback(
     async (email: string, password: string, rememberMe = false) => {
       const res = await apiLogin({ email, password, rememberMe });
-      setTokens(res.accessToken, res.refreshToken);
+      setAccessToken(res.accessToken);
       const me = await fetchMe();
       dropCachedData();
       setUser(me);
@@ -138,7 +140,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       /* ignore */
     }
-    setTokens(null, null);
+    setAccessToken(null);
     endSession();
   }, [endSession]);
 

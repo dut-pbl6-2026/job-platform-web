@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
+import { seedSession } from "./support/session";
 
 /**
  * Recruiter engagement surfaces: the candidate board, saved email templates, the interview dialog and
@@ -48,7 +49,7 @@ async function offlineBackend(page: Page) {
 }
 
 async function signIn(page: Page, role: "User" | "Recruiter" = "Recruiter") {
-  await page.addInitScript(() => localStorage.setItem("accessToken", "e2e-token"));
+  await seedSession(page);
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({
       json: {
