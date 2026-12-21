@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   fetchMe,
   forgotPassword as apiForgot,
@@ -36,6 +37,19 @@ const Ctx = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+
+  // Many query keys carry no user id (["candidate", "interviews"], ["recruiter", "jobs", ...]), so the
+  // cache is dropped whenever the account changes: nothing one account loaded may show for the next.
+  const dropCachedData = useCallback(() => {
+    void queryClient.cancelQueries();
+    queryClient.clear();
+  }, [queryClient]);
+
+  const endSession = useCallback(() => {
+    dropCachedData();
+    setUser(null);
+  }, [dropCachedData]);
 
   const refreshUser = useCallback(async () => {
     const token = getAccessToken();
@@ -68,19 +82,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(
     () =>
       subscribeTokenChanges((loggedIn) => {
-        if (!loggedIn) setUser(null);
-        else if (!userRef.current) void refreshUser();
+        if (!loggedIn) endSession();
+        else if (!userRef.current) {
+          dropCachedData();
+          void refreshUser();
+        }
       }),
-    [refreshUser],
+    [refreshUser, endSession, dropCachedData],
   );
 
-  const login = useCallback(async (email: string, password: string, rememberMe = false) => {
-    const res = await apiLogin({ email, password, rememberMe });
-    setTokens(res.accessToken, res.refreshToken);
-    const me = await fetchMe();
-    setUser(me);
-    return me;
-  }, []);
+  const login = useCallback(
+    async (email: string, password: string, rememberMe = false) => {
+      const res = await apiLogin({ email, password, rememberMe });
+      setTokens(res.accessToken, res.refreshToken);
+      const me = await fetchMe();
+      dropCachedData();
+      setUser(me);
+      return me;
+    },
+    [dropCachedData],
+  );
 
   // Registration does not sign the user in: the account must verify its email first. No tokens are stored.
   const register = useCallback(
@@ -98,8 +119,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       /* ignore */
     }
     setTokens(null, null);
-    setUser(null);
-  }, []);
+    endSession();
+  }, [endSession]);
 
   // The backend message is English and is not shown: the pages say what happened in Vietnamese.
   const forgotPassword = useCallback(async (email: string) => {
