@@ -210,6 +210,8 @@
     "sortLabel": "Sắp xếp",
     "activeFiltersLabel": "Bộ lọc đang bật",
     "clearFilters": "Xóa bộ lọc",
+    "categoryUnknown": "Không tìm thấy ngành nghề này.",
+    "dropCategory": "Bỏ lọc ngành nghề",
     "retrying": "Đang thử lại…",
     "retry": "Thử lại",
     "listWhat": "danh sách việc làm",

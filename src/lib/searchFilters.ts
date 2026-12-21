@@ -1,4 +1,4 @@
-import type { JobSearchParams } from "../types/job";
+import type { Category, JobSearchParams } from "../types/job";
 
 export const JOB_PAGE_SIZE = 9;
 
@@ -98,6 +98,16 @@ export function parseSearchParams(sp: URLSearchParams): JobSearchParams {
     skillOp: sp.get("skillOp") === "and" ? "and" : "or",
     salaryCurrency: sp.get("currency") === "USD" ? "USD" : "VND",
   };
+}
+
+/**
+ * The `category` URL value is the backend category name (`IT`, any case). A category id is accepted
+ * too, because older links carried it. search-svc filters by id only, so callers send `.id`.
+ */
+export function resolveCategory(value: string | undefined, categories: Category[]): Category | undefined {
+  if (!value) return undefined;
+  const wanted = value.trim().toLowerCase();
+  return categories.find((c) => c.name.toLowerCase() === wanted || c.id.toLowerCase() === wanted);
 }
 
 /** `q` belongs to the search bar and survives "clear filters", so it is not a filter here. */
