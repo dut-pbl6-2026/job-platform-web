@@ -96,7 +96,7 @@ test("after Alice signs out, Bob never sees Alice's interviews", async ({ page }
   await page.goto("/interviews");
   await signIn(page, "alice");
   await expect(page).toHaveURL(/\/interviews$/);
-  await expect(page.getByText(PEOPLE.alice.job).first()).toBeVisible();
+  await expect(page.getByText(PEOPLE.alice.job).filter({ visible: true }).first()).toBeVisible();
 
   await page.getByRole("button", { name: `Tài khoản của ${PEOPLE.alice.fullName}` }).click();
   await page.getByRole("menuitem", { name: "Đăng xuất" }).click();
@@ -112,6 +112,6 @@ test("after Alice signs out, Bob never sees Alice's interviews", async ({ page }
   expect(await page.getByText(PEOPLE.alice.job).count()).toBe(0);
 
   releaseBob();
-  await expect(page.getByText(PEOPLE.bob.job).first()).toBeVisible();
+  await expect(page.getByText(PEOPLE.bob.job).filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText(PEOPLE.alice.job)).toHaveCount(0);
 });
