@@ -130,6 +130,38 @@ test("reopening the edit form shows what the server holds after the previous sav
   expect(puts[1]).toMatchObject({ title: "Tin B", salaryMin: 12000000 });
 });
 
+test("editing a USD job keeps the salary in USD", async ({ page }) => {
+  await offlineBackend(page);
+  await signIn(page, "Recruiter");
+
+  const usdJob = { ...JOB, salaryMin: 1500, salaryMax: 2500, salaryCurrency: "USD" };
+  const puts: Record<string, unknown>[] = [];
+  await page.route(`**/api/jobs/${JOB_ID}`, (route) => {
+    const req = route.request();
+    if (req.method() === "PUT") {
+      puts.push(req.postDataJSON() as Record<string, unknown>);
+      route.fulfill({ json: { message: "Job updated" } });
+    } else {
+      route.fulfill({ json: usdJob });
+    }
+  });
+  await page.route("**/api/categories", (route) => route.fulfill({ json: [] }));
+  await page.route(
+    (url) => url.pathname === "/api/jobs/recruiter",
+    (route) => route.fulfill({ json: { items: [], total: 0, page: 1, size: 10, totalPages: 1 } }),
+  );
+
+  await page.goto(`/recruiter/jobs/${JOB_ID}/edit`);
+  await page.getByLabel("Tiêu đề vị trí").fill("Lập trình viên React (sửa chính tả)");
+  await page.getByRole("button", { name: "Tiếp tục" }).click();
+  await expect(page.getByLabel("Lương tối thiểu (USD)")).toHaveValue("1500");
+  await page.getByRole("button", { name: "Tiếp tục" }).click();
+  await page.getByRole("button", { name: "Lưu thay đổi" }).click();
+
+  await expect.poll(() => puts.length).toBe(1);
+  expect(puts[0]).toMatchObject({ salaryMin: 1500, salaryMax: 2500, salaryCurrency: "USD" });
+});
+
 test("recruiter removes a job after an explicit confirmation", async ({ page }) => {
   await offlineBackend(page);
   await signIn(page, "Recruiter");

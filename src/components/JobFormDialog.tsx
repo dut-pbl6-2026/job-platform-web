@@ -31,6 +31,8 @@ type Form = {
   experienceLevel: string;
   salaryMin: string;
   salaryMax: string;
+  /** Kept from the job when editing (mobile and admin can post USD); new web posts are VND. */
+  salaryCurrency: string;
   requirements: string;
   benefits: string;
 };
@@ -44,6 +46,7 @@ const EMPTY: Form = {
   experienceLevel: "Entry",
   salaryMin: "",
   salaryMax: "",
+  salaryCurrency: "VND",
   requirements: "",
   benefits: "",
 };
@@ -61,6 +64,7 @@ function formFromJob(job: Job): Form {
     experienceLevel: toBackendExperienceLevel(job.experienceLevel),
     salaryMin: job.salaryMin > 0 ? String(job.salaryMin) : "",
     salaryMax: job.salaryMax > 0 ? String(job.salaryMax) : "",
+    salaryCurrency: job.salaryCurrency || "VND",
     requirements: job.requirements ?? "",
     benefits: job.benefits ?? "",
   };
@@ -221,7 +225,7 @@ export function JobFormDialog({
       location: form.location.trim(),
       salaryMin: num(form.salaryMin),
       salaryMax: num(form.salaryMax),
-      salaryCurrency: "VND",
+      salaryCurrency: form.salaryCurrency,
       categoryId: form.categoryId || null,
       requirements: form.requirements.trim() || null,
       benefits: form.benefits.trim() || null,
@@ -236,7 +240,7 @@ export function JobFormDialog({
     { title: t("recruiter.post.wizard.publishTitle"), hint: t("recruiter.post.wizard.publishHint") },
   ];
   const categoryName = (categories.data ?? []).find((category) => category.id === form.categoryId)?.name;
-  const salaryPreview = formatSalary(Number(form.salaryMin) || 0, Number(form.salaryMax) || 0, "VND");
+  const salaryPreview = formatSalary(Number(form.salaryMin) || 0, Number(form.salaryMax) || 0, form.salaryCurrency);
 
   const loading = editing && job.isPending;
   const failed = editing && job.isError;
@@ -420,7 +424,7 @@ export function JobFormDialog({
                   <div className="jp-recruiter-row">
                     <Field
                       id="post-salary-min"
-                      label={t("recruiter.post.salaryMinLabel")}
+                      label={t("recruiter.post.salaryMinLabel", { currency: form.salaryCurrency })}
                       optional
                       error={errors.salaryMin}
                     >
@@ -433,7 +437,7 @@ export function JobFormDialog({
                     </Field>
                     <Field
                       id="post-salary-max"
-                      label={t("recruiter.post.salaryMaxLabel")}
+                      label={t("recruiter.post.salaryMaxLabel", { currency: form.salaryCurrency })}
                       optional
                       error={errors.salaryMax}
                     >
