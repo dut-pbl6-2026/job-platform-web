@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import i18n from "../i18n";
 import {
   fetchMe,
   forgotPassword as apiForgot,
@@ -9,8 +10,10 @@ import {
   register as apiRegister,
   resetPassword as apiReset,
   setTokens,
+  subscribeSessionEnded,
   subscribeTokenChanges,
 } from "../lib/api";
+import { showToast } from "../lib/toastBus";
 
 type User = { id: string; email: string; fullName: string; role: string; isActive: boolean; companyId?: string | null };
 
@@ -90,6 +93,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }),
     [refreshUser, endSession, dropCachedData],
   );
+
+  // The refresh token was rejected in this tab: show the signed-out state, so the route guards send
+  // the user to /login (with the page to come back to) instead of leaving them on a dead page.
+  const [sessionEndedAt, setSessionEndedAt] = useState(0);
+  useEffect(
+    () =>
+      subscribeSessionEnded(() => {
+        endSession();
+        setSessionEndedAt(Date.now());
+      }),
+    [endSession],
+  );
+  // Shown from an effect: ToastProvider (a child, so its effects run first) clears every toast when
+  // the user signs out, which would drop a toast pushed together with setUser(null).
+  useEffect(() => {
+    if (sessionEndedAt) showToast({ title: i18n.t("httpError.unauthorized"), kind: "info" });
+  }, [sessionEndedAt]);
 
   const login = useCallback(
     async (email: string, password: string, rememberMe = false) => {
