@@ -350,6 +350,20 @@
 }
 .jp-pipeline-stats strong { color: var(--c-ink); font-size: 20px; font-variant-numeric: tabular-nums; }
 
+/* Under the board while older applications are not loaded yet. */
+.jp-pipeline-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+  color: var(--c-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.jp-pipeline-more p { margin: 0; }
+
 .jp-pipe {
   display: flex;
   gap: 2px;
