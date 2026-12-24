@@ -9,17 +9,18 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { formatDate } from "../lib/dates";
 import { apiErrorMessage, loadErrorMessage } from "../lib/http";
 import { jobStatusLabel, locationLabel } from "../lib/labels";
-import { deleteJob, fetchRecruiterJobs, type RecruiterJobStatus } from "../lib/jobsApi";
+import { closeJob, deleteJob, fetchRecruiterJobs, reopenJob, type RecruiterJobStatus } from "../lib/jobsApi";
 import { showToast } from "../lib/toastBus";
 import type { Job } from "../types/job";
 
 const FILTERS: {
   value: RecruiterJobStatus | "";
-  labelKey: "recruiter.jobs.all" | "recruiter.jobs.active" | "recruiter.jobs.closed";
+  labelKey: "recruiter.jobs.all" | "recruiter.jobs.active" | "recruiter.jobs.closed" | "recruiter.jobs.removedFilter";
 }[] = [
   { value: "", labelKey: "recruiter.jobs.all" },
   { value: "Active", labelKey: "recruiter.jobs.active" },
   { value: "Closed", labelKey: "recruiter.jobs.closed" },
+  { value: "Deleted", labelKey: "recruiter.jobs.removedFilter" },
 ];
 
 const PAGE_SIZE = 10;
@@ -73,6 +74,21 @@ export default function RecruiterJobsPage() {
       setRemoving(null);
       void client.invalidateQueries({ queryKey: ["recruiter", "jobs"] });
     },
+  });
+
+  // Closing keeps the job and its applicants; it only stops new applications. Reopening undoes that.
+  const openState = useMutation({
+    mutationFn: ({ job, open }: { job: Job; open: boolean }) => (open ? reopenJob(job.id) : closeJob(job.id)),
+    onSuccess: (_, { job, open }) => {
+      showToast({ title: t(open ? "recruiter.jobs.reopened" : "recruiter.jobs.closedToast"), kind: "success" });
+      client.removeQueries({ queryKey: ["job", job.id] });
+      void client.invalidateQueries({ queryKey: ["recruiter", "jobs"] });
+    },
+    onError: (error: unknown, { open }) =>
+      showToast({
+        title: apiErrorMessage(error, t(open ? "recruiter.jobs.reopenFailed" : "recruiter.jobs.closeFailed")),
+        kind: "error",
+      }),
   });
 
   function patch(next: { status?: RecruiterJobStatus | ""; page?: number }) {
@@ -169,34 +185,65 @@ export default function RecruiterJobsPage() {
                 </tr>
               </thead>
               <tbody>
-                {data.items.map((job) => (
-                  <tr key={job.id}>
-                    <td>
-                      <Link to={`/jobs/${job.id}`}>{job.title}</Link>
-                    </td>
-                    <td data-label={t("recruiter.jobs.colLocation")}>{locationLabel(job.location)}</td>
-                    <td data-label={t("recruiter.jobs.colStatus")}>{jobStatusLabel(job.status)}</td>
-                    <td data-label={t("recruiter.jobs.colPosted")}>{formatDate(job.createdAt)}</td>
-                    <td data-label={t("recruiter.jobs.applicantsSr")}>
-                      <Link to={`/recruiter/jobs/${job.id}/applications`}>{t("recruiter.jobs.viewApplicants")}</Link>
-                    </td>
-                    <td className="jp-recruiter-row-actions" data-label={t("recruiter.jobs.colActions")}>
-                      <Button variant="secondary" size="sm" onClick={() => openDialog(job.id)}>
-                        {t("recruiter.jobs.edit")}
-                      </Button>
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        onClick={() => {
-                          remove.reset();
-                          setRemoving(job);
-                        }}
-                      >
-                        {t("recruiter.jobs.remove")}
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
+                {data.items.map((job) => {
+                  const removed = job.status === "deleted";
+                  const busy = openState.isPending && openState.variables?.job.id === job.id;
+                  return (
+                    <tr key={job.id}>
+                      <td>
+                        {/* A removed job's public page is a 404: its title is not a link. */}
+                        {removed ? job.title : <Link to={`/jobs/${job.id}`}>{job.title}</Link>}
+                      </td>
+                      <td data-label={t("recruiter.jobs.colLocation")}>{locationLabel(job.location)}</td>
+                      <td data-label={t("recruiter.jobs.colStatus")}>{jobStatusLabel(job.status)}</td>
+                      <td data-label={t("recruiter.jobs.colPosted")}>{formatDate(job.createdAt)}</td>
+                      <td data-label={t("recruiter.jobs.applicantsSr")}>
+                        <Link to={`/recruiter/jobs/${job.id}/applications`} state={{ jobTitle: job.title }}>
+                          {t("recruiter.jobs.viewApplicants")}
+                        </Link>
+                      </td>
+                      <td className="jp-recruiter-row-actions" data-label={t("recruiter.jobs.colActions")}>
+                        {!removed && (
+                          <>
+                            <Button variant="secondary" size="sm" onClick={() => openDialog(job.id)}>
+                              {t("recruiter.jobs.edit")}
+                            </Button>
+                            {job.status === "active" && (
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                loading={busy}
+                                onClick={() => openState.mutate({ job, open: false })}
+                              >
+                                {t("recruiter.jobs.close")}
+                              </Button>
+                            )}
+                            {job.status === "closed" && (
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                loading={busy}
+                                onClick={() => openState.mutate({ job, open: true })}
+                              >
+                                {t("recruiter.jobs.reopen")}
+                              </Button>
+                            )}
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              onClick={() => {
+                                remove.reset();
+                                setRemoving(job);
+                              }}
+                            >
+                              {t("recruiter.jobs.remove")}
+                            </Button>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

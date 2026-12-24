@@ -394,9 +394,10 @@ export function timeAgo(iso: string) {
 
 /**
  * The job statuses a recruiter can filter by. Jobs publish instantly, so there is no Pending filter;
- * legacy Pending/Rejected values are still rendered read-only if the API returns them.
+ * legacy Pending/Rejected values are still rendered read-only if the API returns them. Deleted jobs
+ * are listed only when asked for, so their applicants stay reachable.
  */
-export type RecruiterJobStatus = "Active" | "Closed";
+export type RecruiterJobStatus = "Active" | "Closed" | "Deleted";
 
 /**
  * job-svc GET /api/jobs/recruiter: the signed-in recruiter's own jobs, newest first. Pages start at 1
@@ -453,6 +454,16 @@ export async function updateJob(id: string, payload: JobCreatePayload): Promise<
 /** job-svc DELETE /api/jobs/{id} (poster only, Recruiter): removes it from the public board. */
 export async function deleteJob(id: string): Promise<void> {
   await api.delete(`/jobs/${encodeURIComponent(id)}`);
+}
+
+/** job-svc POST /api/jobs/{id}/close: the job stops taking applications and leaves the public board. */
+export async function closeJob(id: string): Promise<void> {
+  await api.post(`/jobs/${encodeURIComponent(id)}/close`);
+}
+
+/** job-svc POST /api/jobs/{id}/reopen: a closed job takes applications again. A removed job cannot. */
+export async function reopenJob(id: string): Promise<void> {
+  await api.post(`/jobs/${encodeURIComponent(id)}/reopen`);
 }
 
 /** One recommendation: the job, the backend's Vietnamese rationale, and the strategy (Collaborative | Content | Popular). */
