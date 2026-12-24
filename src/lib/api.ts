@@ -1,5 +1,5 @@
 import axios, { type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
-import { API_BASE_URL } from "./config";
+import { API_BASE_URL, API_TIMEOUT_MS } from "./config";
 
 const API_BASE = API_BASE_URL;
 const ACCESS_KEY = "accessToken";
@@ -40,6 +40,7 @@ export function subscribeTokenChanges(onChange: (loggedIn: boolean) => void): ()
 export const api = axios.create({
   baseURL: API_BASE,
   headers: { "Content-Type": "application/json" },
+  timeout: API_TIMEOUT_MS,
 });
 
 api.interceptors.request.use((config) => {

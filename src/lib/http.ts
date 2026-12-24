@@ -25,8 +25,14 @@ export function shouldUseMock(e: unknown, what: string): boolean {
  * User-facing message for a failed GET, naming what could not be loaded (the `what` phrase, e.g. the job list) and what the
  * failure was. The real cause stays visible (no mock, no silent fallback), just in the user's language.
  */
+/** The request was sent but no answer came back within the client timeout. */
+export function timedOut(e: unknown): boolean {
+  return isAxiosError(e) && !e.response && (e.code === "ECONNABORTED" || e.code === "ETIMEDOUT");
+}
+
 export function loadErrorMessage(e: unknown, what: string): string {
   const status = httpStatus(e);
+  if (timedOut(e)) return i18n.t("httpError.loadTimeout", { what });
   if (isAxiosError(e) && !e.response) return i18n.t("httpError.loadNoConnection", { what });
   if (status && status >= 500) return i18n.t("httpError.loadServerError", { what, status });
   if (status === 401 || status === 403) return i18n.t("httpError.loadForbidden", { what });
@@ -93,6 +99,7 @@ export function pickNum(obj: Record<string, unknown>, ...keys: string[]): number
  */
 export function apiErrorMessage(e: unknown, fallback: string): string {
   if (isAxiosError(e)) {
+    if (timedOut(e)) return i18n.t("httpError.timeout");
     if (!e.response) return i18n.t("httpError.noConnection");
     const status = e.response.status;
     if (status >= 500) return i18n.t("httpError.serverError", { status });

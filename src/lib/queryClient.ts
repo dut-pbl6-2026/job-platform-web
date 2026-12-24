@@ -1,4 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
+import { timedOut } from "./http";
 
 /** Week 6 Redis TTL for popular searches is 5 minutes — keep client cache in step. */
 export const SEARCH_STALE_MS = 5 * 60 * 1000;
@@ -10,7 +11,9 @@ export function createQueryClient() {
         staleTime: SEARCH_STALE_MS,
         gcTime: SEARCH_STALE_MS * 2,
         refetchOnWindowFocus: false,
-        retry: 1,
+        // One retry for a blip, but not after a timeout: the server already kept the user waiting
+        // API_TIMEOUT_MS, and a second wait as long would only hide the error for twice as long.
+        retry: (failures, error) => failures < 1 && !timedOut(error),
       },
     },
   });

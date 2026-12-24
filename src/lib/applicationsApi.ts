@@ -1,4 +1,5 @@
 import { api } from "./api";
+import { UPLOAD_TIMEOUT_MS } from "./config";
 import i18n from "../i18n";
 import { unwrap, pickStr, pickNum, toOneBased, fromOneBased, shouldUseMock, httpStatus } from "./http";
 import { MOCK_JOBS } from "../mocks/jobsMock";
@@ -132,7 +133,7 @@ export async function submitApplication(payload: {
   if (payload.coverLetter) form.append("cover_letter", payload.coverLetter);
   form.append("cv_file", payload.cvFile);
   try {
-    const { data } = await api.post("/applications", form);
+    const { data } = await api.post("/applications", form, { timeout: UPLOAD_TIMEOUT_MS });
     const body = unwrap<Record<string, unknown>>(data);
     const id = pickStr(body, "id") || "";
     const message = pickStr(body, "message") || i18n.t("applications.submit.sent");
