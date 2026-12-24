@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
   BackLink,
@@ -26,7 +26,7 @@ import { isUser } from "../lib/roles";
 import { fetchJobById } from "../lib/jobsApi";
 import { CV_ACCEPT, submitApplication, validateCvFile } from "../lib/applicationsApi";
 import { fetchMyProfile } from "../lib/profileApi";
-import { apiErrorMessage, httpStatus, loadErrorMessage } from "../lib/http";
+import { apiErrorCode, apiErrorMessage, httpStatus, loadErrorMessage } from "../lib/http";
 import { queryKeys } from "../lib/queryClient";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
@@ -46,7 +46,7 @@ function fileSize(bytes: number): string {
     : `${(bytes / 1024 / 1024).toLocaleString("vi-VN", { maximumFractionDigits: 2 })} MB`;
 }
 
-type SubmitError = { message: string; duplicate: boolean };
+type SubmitError = { message: string; kind: "duplicate" | "closed" | "other" };
 
 /**
  * Applying is three short steps instead of one long form: check the profile that recruiters receive,
@@ -82,7 +82,10 @@ export default function ApplyPage() {
     },
     enabled: !!id,
     retry: (count, e) => !(e instanceof JobNotFoundError) && count < 1,
+    // A job cached by the detail page may have closed or gone since: check again on arrival.
+    staleTime: 0,
   });
+  const queryClient = useQueryClient();
   const job = jobQuery.data;
   const notFound = jobQuery.error instanceof JobNotFoundError;
   const loadErr = !jobQuery.isError || notFound ? null : loadErrorMessage(jobQuery.error, t("apply.loadWhat"));
@@ -154,6 +157,16 @@ export default function ApplyPage() {
         >
           {loadErr ?? t("apply.loadFallback")}
         </Alert>
+      </main>
+    );
+  }
+
+  // Closed or taken down since the board was loaded: say so before the candidate fills anything in.
+  if (job.status !== "active" && !sent) {
+    return (
+      <main className="jp-page jp-page--narrow">
+        <BackLink to={jobHref}>{t("apply.backToJob")}</BackLink>
+        <EmptyState title={t("apply.jobClosed")} action={<ButtonLink to="/jobs">{t("apply.findOthers")}</ButtonLink>} />
       </main>
     );
   }
@@ -236,10 +249,18 @@ export default function ApplyPage() {
       });
       setSent({ fileName: file.name });
     } catch (ex: unknown) {
-      if (httpStatus(ex) === 409) {
-        setSubmitErr({ message: t("apply.duplicate"), duplicate: true });
+      // app-svc answers 409 both for a job that stopped accepting applications and for a second one.
+      const code = httpStatus(ex) === 409 ? apiErrorCode(ex) : undefined;
+      if (code === "JOB_NOT_ACCEPTING_APPLICATIONS") {
+        setSubmitErr({ message: t("apply.jobClosed"), kind: "closed" });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.job(currentJob.id) });
+      } else if (code === "ALREADY_APPLIED") {
+        setSubmitErr({ message: t("apply.duplicate"), kind: "duplicate" });
+      } else if (httpStatus(ex) === 409) {
+        // An app-svc without error codes: do not claim either reason.
+        setSubmitErr({ message: t("apply.conflict"), kind: "other" });
       } else {
-        setSubmitErr({ message: apiErrorMessage(ex, t("apply.submitFailed")), duplicate: false });
+        setSubmitErr({ message: apiErrorMessage(ex, t("apply.submitFailed")), kind: "other" });
       }
     } finally {
       setSending(false);
@@ -299,9 +320,13 @@ export default function ApplyPage() {
           <Alert
             tone="error"
             action={
-              submitErr.duplicate ? (
+              submitErr.kind === "duplicate" ? (
                 <ButtonLink variant="secondary" to="/applications">
                   {t("apply.viewSubmitted")}
+                </ButtonLink>
+              ) : submitErr.kind === "closed" ? (
+                <ButtonLink variant="secondary" to="/jobs">
+                  {t("apply.findOthers")}
                 </ButtonLink>
               ) : undefined
             }
