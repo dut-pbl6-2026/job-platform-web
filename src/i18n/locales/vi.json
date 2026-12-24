@@ -674,7 +674,8 @@
       "reviewed": "Đã xem",
       "shortlisted": "Vào vòng sau",
       "accepted": "Nhận việc",
-      "rejected": "Không đậu"
+      "rejected": "Không đậu",
+      "cancelled": "Đã huỷ"
     },
     "submit": {
       "sent": "Đã gửi hồ sơ",
@@ -689,6 +690,7 @@
       "notFound": "Không tìm thấy đơn ứng tuyển.",
       "backToList": "Về danh sách đơn",
       "viewJob": "Xem việc làm",
+      "cancelledNote": "Nhà tuyển dụng đã gỡ tin này nên hồ sơ của bạn được đóng lại. Bạn không cần làm gì thêm.",
       "letter": "Thư xin việc",
       "noLetter": "Bạn không gửi thư xin việc.",
       "history": "Lịch sử trạng thái",

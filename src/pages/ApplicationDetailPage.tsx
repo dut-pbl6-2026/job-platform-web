@@ -117,13 +117,16 @@ export default function ApplicationDetailPage() {
         title={app.jobTitle || t("applications.detail.fallbackTitle")}
         lead={[company, app.location ? locationLabel(app.location) : null].filter(Boolean).join(" · ") || undefined}
         actions={
-          app.jobId ? (
+          // A cancelled application's job was deleted: its page is a 404.
+          app.jobId && app.status !== "cancelled" ? (
             <ButtonLink to={`/jobs/${app.jobId}`} variant="secondary">
               {t("applications.detail.viewJob")}
             </ButtonLink>
           ) : undefined
         }
       />
+
+      {app.status === "cancelled" && <Alert tone="info">{t("applications.detail.cancelledNote")}</Alert>}
 
       <div className="jp-detail-grid">
         <div className="jp-detail-main">

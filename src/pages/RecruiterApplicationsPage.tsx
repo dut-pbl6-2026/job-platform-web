@@ -256,7 +256,11 @@ export default function RecruiterApplicationsPage() {
                             </Button>
                           </form>
                         ) : (
-                          <StatusMark tone={app.status === "rejected" ? "danger" : "success"}>
+                          <StatusMark
+                            tone={
+                              app.status === "rejected" ? "danger" : app.status === "cancelled" ? "neutral" : "success"
+                            }
+                          >
                             {STATUS_LABEL[app.status]}
                           </StatusMark>
                         )}

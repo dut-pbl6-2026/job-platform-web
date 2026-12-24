@@ -22,7 +22,7 @@ import { formatDate } from "../lib/dates";
 import { loadErrorMessage } from "../lib/http";
 import { jobStatusLabel } from "../lib/labels";
 import { fetchRecruiterJobs, type RecruiterJobStatus } from "../lib/jobsApi";
-import { APPLICATION_STATUSES, STATUS_LABEL, type ApplicationStatus } from "../types/application";
+import { KNOWN_APPLICATION_STATUSES, STATUS_LABEL, type ApplicationStatus } from "../types/application";
 
 const TILES: {
   status: RecruiterJobStatus;
@@ -40,6 +40,7 @@ const STATUS_COLORS: Record<ApplicationStatus, string> = {
   shortlisted: "var(--c-navy-line)",
   accepted: "var(--c-success)",
   rejected: "var(--c-danger)",
+  cancelled: "var(--c-muted)",
 };
 
 /**
@@ -90,12 +91,12 @@ export default function RecruiterDashboardPage() {
   const isCompanyAdmin = company.data?.isCompanyAdmin === true;
 
   const applications = applicants.flatMap((a) => a.data?.items ?? []);
-  const statusCounts = APPLICATION_STATUSES.reduce<Record<ApplicationStatus, number>>(
+  const statusCounts = KNOWN_APPLICATION_STATUSES.reduce<Record<ApplicationStatus, number>>(
     (acc, status) => {
       acc[status] = applications.filter((a) => a.status === status).length;
       return acc;
     },
-    { pending: 0, reviewed: 0, shortlisted: 0, accepted: 0, rejected: 0 },
+    { pending: 0, reviewed: 0, shortlisted: 0, accepted: 0, rejected: 0, cancelled: 0 },
   );
   const statusTotal = applications.length;
 
@@ -171,7 +172,7 @@ export default function RecruiterDashboardPage() {
               label={t("recruiter.dashboard.statusTitle")}
               centerValue={statusTotal.toLocaleString("vi-VN")}
               centerLabel={t("recruiter.dashboard.statusCenter")}
-              slices={APPLICATION_STATUSES.map((status) => ({
+              slices={KNOWN_APPLICATION_STATUSES.map((status) => ({
                 label: STATUS_LABEL[status],
                 value: statusCounts[status],
                 color: STATUS_COLORS[status],
