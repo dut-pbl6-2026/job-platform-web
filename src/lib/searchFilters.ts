@@ -22,13 +22,6 @@ export const SALARY_BANDS_VND = [
   { labelKey: "jobs.filters.bands.over20m", min: 20_000_000, max: undefined },
 ] as const;
 
-export const SALARY_BANDS_USD = [
-  { labelKey: "jobs.filters.bands.underUsd500", min: 0, max: 500 },
-  { labelKey: "jobs.filters.bands.usd500to1000", min: 500, max: 1_000 },
-  { labelKey: "jobs.filters.bands.usd1000to2000", min: 1_000, max: 2_000 },
-  { labelKey: "jobs.filters.bands.overUsd2000", min: 2_000, max: undefined },
-] as const;
-
 /** Suggestions under the place field; the visitor can still type any place. */
 export const LOCATION_SUGGESTIONS = [
   "Hà Nội",
@@ -82,6 +75,9 @@ function num(raw: string | null): number | undefined {
 
 export function parseSearchParams(sp: URLSearchParams): JobSearchParams {
   const pageParam = Number(sp.get("page"));
+  // The salary filter is VND only (search-svc compares with VND amounts). A link from when USD was
+  // offered carries USD amounts: drop them rather than read 2000 USD as 2,000 đồng.
+  const usdSalary = sp.get("currency") === "USD";
   return {
     q: sp.get("q") || undefined,
     location: sp.get("location") || undefined,
@@ -90,13 +86,12 @@ export function parseSearchParams(sp: URLSearchParams): JobSearchParams {
     size: JOB_PAGE_SIZE,
     employmentType: csv(sp.get("employmentType")) || undefined,
     experienceLevel: csv(sp.get("experienceLevel")) || undefined,
-    minSalary: num(sp.get("minSalary")),
-    maxSalary: num(sp.get("maxSalary")),
+    minSalary: usdSalary ? undefined : num(sp.get("minSalary")),
+    maxSalary: usdSalary ? undefined : num(sp.get("maxSalary")),
     sortBy: sp.get("sort") || undefined,
     skills: csv(sp.get("skills")) || undefined,
     // api-conventions §4: default is "or" (any skill), "and" only when asked for.
     skillOp: sp.get("skillOp") === "and" ? "and" : "or",
-    salaryCurrency: sp.get("currency") === "USD" ? "USD" : "VND",
   };
 }
 
