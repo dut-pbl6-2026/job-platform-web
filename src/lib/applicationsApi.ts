@@ -316,6 +316,14 @@ export async function fetchStatusFlow(): Promise<Partial<Record<ApplicationStatu
  * app-svc PUT /api/applications/{id}/status (Recruiter or Admin). Status is sent lowercase.
  * A 409 means the transition is no longer allowed (someone else changed it); the caller refetches.
  */
-export async function updateApplicationStatus(id: string, status: ApplicationStatus): Promise<void> {
-  await api.put(`/applications/${encodeURIComponent(id)}/status`, { status });
+/**
+ * app-svc PUT /api/applications/{id}/status. Rejecting cancels the candidate's upcoming interviews;
+ * `cancelledInterviews` says how many.
+ */
+export async function updateApplicationStatus(
+  id: string,
+  status: ApplicationStatus,
+): Promise<{ cancelledInterviews: number }> {
+  const { data } = await api.put(`/applications/${encodeURIComponent(id)}/status`, { status });
+  return { cancelledInterviews: Number(data?.cancelled_interviews) || 0 };
 }

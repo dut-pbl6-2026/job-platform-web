@@ -46,6 +46,11 @@ export interface PaginatedApplications {
 
 export const APPLICATION_STATUSES: ApplicationStatus[] = ["pending", "reviewed", "shortlisted", "accepted", "rejected"];
 
+/** app-svc invites only applications still in the recruiter's hands (APPLICATION_NOT_INTERVIEWABLE otherwise). */
+export function canScheduleInterview(status: ApplicationStatus): boolean {
+  return status === "pending" || status === "reviewed" || status === "shortlisted";
+}
+
 // Getters, not values: each label is read through i18n when it is used, so the callers below
 // (and the recruiter and admin screens) keep their `STATUS_LABEL[status]` form unchanged.
 export const STATUS_LABEL: Record<ApplicationStatus, string> = {

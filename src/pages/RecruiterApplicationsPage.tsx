@@ -24,7 +24,13 @@ import { httpStatus, loadErrorMessage, apiErrorMessage } from "../lib/http";
 import { fetchJobById } from "../lib/jobsApi";
 import { queryKeys } from "../lib/queryClient";
 import { showToast } from "../lib/toastBus";
-import { APPLICATION_STATUSES, STATUS_LABEL, type Application, type ApplicationStatus } from "../types/application";
+import {
+  APPLICATION_STATUSES,
+  canScheduleInterview,
+  STATUS_LABEL,
+  type Application,
+  type ApplicationStatus,
+} from "../types/application";
 
 const PAGE_SIZE = 20;
 
@@ -84,11 +90,15 @@ export default function RecruiterApplicationsPage() {
 
   const update = useMutation({
     mutationFn: ({ id, next }: { id: string; next: ApplicationStatus }) => updateApplicationStatus(id, next),
-    onSuccess: (_data, vars) => {
+    onSuccess: (data, vars) => {
       showToast({
         title: t("recruiter.applications.statusToast", { status: STATUS_LABEL[vars.next] }),
+        body: data.cancelledInterviews
+          ? t("recruiter.interview.cancelledOnReject", { count: data.cancelledInterviews })
+          : undefined,
         kind: "success",
       });
+      if (data.cancelledInterviews) void queryClient.invalidateQueries({ queryKey: ["recruiter", "interviews"] });
       void queryClient.invalidateQueries({ queryKey: ["recruiter", "applications", jobId] });
     },
   });
@@ -273,14 +283,16 @@ export default function RecruiterApplicationsPage() {
                           aria-label={t("recruiter.email.title")}
                           onClick={() => setEmailFor(app)}
                         />
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          icon="calendar"
-                          title={t("recruiter.applications.schedule")}
-                          aria-label={t("recruiter.interview.title")}
-                          onClick={() => setInterviewFor(app)}
-                        />
+                        {canScheduleInterview(app.status) && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            icon="calendar"
+                            title={t("recruiter.applications.schedule")}
+                            aria-label={t("recruiter.interview.title")}
+                            onClick={() => setInterviewFor(app)}
+                          />
+                        )}
                       </td>
                     </tr>
                   );

@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation } from "@tanstack/react-query";
 import { Alert, Button, Field, Input, Modal, Textarea } from "../components/ui";
-import { apiErrorMessage } from "../lib/http";
+import { apiErrorCode, apiErrorMessage } from "../lib/http";
 import { createInterview, type InterviewMutation, type InterviewMode } from "../lib/engagementApi";
 import type { Application } from "../types/application";
 import { showToast } from "../lib/toastBus";
@@ -78,7 +78,13 @@ export function InterviewDialog({
       onCreated(result);
       onClose();
     },
-    onError: (ex: unknown) => setError(apiErrorMessage(ex, t("recruiter.interview.failed"))),
+    onError: (ex: unknown) => {
+      // app-svc's 409 codes: the English message is not shown.
+      const code = apiErrorCode(ex);
+      if (code === "INTERVIEW_ALREADY_SCHEDULED") setError(t("recruiter.interview.alreadyScheduled"));
+      else if (code === "APPLICATION_NOT_INTERVIEWABLE") setError(t("recruiter.interview.notInterviewable"));
+      else setError(apiErrorMessage(ex, t("recruiter.interview.failed")));
+    },
   });
 
   function onSubmit(event: FormEvent) {

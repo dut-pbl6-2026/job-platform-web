@@ -120,14 +120,15 @@ export function NotificationBell({ onNavy = false }: { onNavy?: boolean }) {
 
     for (const interview of interviews.data ?? []) {
       feed.push({
-        id: `interview-${interview.id}-${interview.createdAt}`,
+        // updatedAt, not createdAt: a cancelled or moved interview must count as unread again.
+        id: `interview-${interview.id}-${interview.updatedAt}`,
         icon: "calendar",
         title: t("bell.interview", { job: interview.jobTitle }),
         body: `${timeLabel(interview.startsAtUtc)} · ${t(`interviews.mode.${interview.mode}`)}${
           interview.status === "cancelled" ? ` · ${t("bell.cancelled")}` : ""
         }`,
         href: recruiter ? "/recruiter/interviews" : "/interviews",
-        at: interview.createdAt,
+        at: interview.updatedAt,
       });
     }
 
