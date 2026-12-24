@@ -42,11 +42,18 @@ export function InterviewCalendar({
   viewer,
   onCancel,
   cancellingId,
+  onReschedule,
+  onResend,
+  resendingId,
 }: {
   interviews: Interview[];
   viewer: "recruiter" | "candidate";
   onCancel?: (interview: Interview) => void;
   cancellingId?: string | null;
+  onReschedule?: (interview: Interview) => void;
+  /** Mails the invite again at the same time, for an interview whose invite could not be sent. */
+  onResend?: (interview: Interview) => void;
+  resendingId?: string | null;
 }) {
   const { t } = useTranslation();
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
@@ -204,6 +211,9 @@ export function InterviewCalendar({
                     <div className="jp-interview-title">
                       <Link to={`/jobs/${interview.jobId}`}>{interview.jobTitle}</Link>
                       {cancelled && <StatusMark tone="danger">{t("interviews.cancelled")}</StatusMark>}
+                      {viewer === "recruiter" && !cancelled && interview.inviteFailed && (
+                        <StatusMark tone="warning">{t("interviews.inviteNotSent")}</StatusMark>
+                      )}
                     </div>
                     <p className="jp-interview-meta">
                       <span>
@@ -220,17 +230,35 @@ export function InterviewCalendar({
                       </span>
                     </p>
                     {interview.notes && <p className="jp-interview-notes">{interview.notes}</p>}
-                    {viewer === "recruiter" && !cancelled && onCancel && (
+                    {viewer === "recruiter" && !cancelled && (onCancel || onReschedule || onResend) && (
                       <div className="jp-interview-actions">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          icon="x"
-                          loading={cancellingId === interview.id}
-                          onClick={() => onCancel(interview)}
-                        >
-                          {t("interviews.cancel")}
-                        </Button>
+                        {interview.inviteFailed && onResend && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            icon="send"
+                            loading={resendingId === interview.id}
+                            onClick={() => onResend(interview)}
+                          >
+                            {t("interviews.resend")}
+                          </Button>
+                        )}
+                        {onReschedule && (
+                          <Button variant="ghost" size="sm" icon="calendar" onClick={() => onReschedule(interview)}>
+                            {t("interviews.reschedule")}
+                          </Button>
+                        )}
+                        {onCancel && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            icon="x"
+                            loading={cancellingId === interview.id}
+                            onClick={() => onCancel(interview)}
+                          >
+                            {t("interviews.cancel")}
+                          </Button>
+                        )}
                       </div>
                     )}
                   </div>
