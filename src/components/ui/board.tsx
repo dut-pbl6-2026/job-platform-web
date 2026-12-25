@@ -7,6 +7,7 @@ import { employmentTypeLabel, experienceLevelLabel, locationLabel } from "../../
 import { Icon } from "./Icon";
 import { NewMark } from "./feedback";
 import { cx } from "./controls";
+import { SaveJobButton } from "../SaveJobButton";
 
 /**
  * The timetable (the "railway timetable" design): every job is one row with fixed columns, read sideways in a second.
@@ -138,6 +139,7 @@ export function JobRow({ job, selected, onOpen, static: isStatic, note }: RowPro
           {company}
         </p>
         {note && <p className="jp-row-reason">{note}</p>}
+        {!isStatic && <SaveJobButton jobId={job.id} title={job.title} />}
         <p className="jp-row-sub" aria-hidden="true">
           {[f.type, f.isNew ? t("common.new") : f.posted].filter(Boolean).join(" · ")}
         </p>

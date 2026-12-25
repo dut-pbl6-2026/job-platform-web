@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { isUser } from "../lib/roles";
 import { categoryLabel } from "../lib/labels";
+import { BrandLogo } from "./ui/Brand";
 
 const AUTH_PATHS = ["/login", "/register", "/forgot-password", "/reset-password"];
 
@@ -31,8 +32,8 @@ export function AppFooter() {
     <footer className="jp-footer on-navy">
       <div className="jp-footer-inner">
         <div className="jp-footer-brand">
-          <Link to="/" className="jp-footer-wordmark" onClick={toTop}>
-            jobplatform
+          <Link to="/" className="jp-footer-wordmark" onClick={toTop} aria-label={t("nav.homeLabel")}>
+            <BrandLogo height={32} />
           </Link>
           <p>{t("footer.about")}</p>
         </div>
