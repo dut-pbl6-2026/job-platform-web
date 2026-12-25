@@ -4,6 +4,25 @@ import type { Education, Profile, ProfileUpdate, Skill, WorkExperience } from ".
 
 const STORE_PREFIX = "jp.mock.profile.";
 
+/** The sections that arrive as plain DTO arrays, in the order the server sorted them. */
+const EXTRA_SECTIONS = [
+  "projects",
+  "certifications",
+  "languages",
+  "awards",
+  "volunteer",
+  "publications",
+  "links",
+  "customSections",
+] as const;
+
+type Extras = Pick<Profile, (typeof EXTRA_SECTIONS)[number]>;
+
+function emptyExtras(source: Record<string, unknown> = {}): Extras {
+  const entries = EXTRA_SECTIONS.map((key) => [key, Array.isArray(source[key]) ? source[key] : []]);
+  return Object.fromEntries(entries) as Extras;
+}
+
 function emptyProfile(userId: string, fullName: string): Profile {
   const now = new Date().toISOString();
   return {
@@ -17,6 +36,7 @@ function emptyProfile(userId: string, fullName: string): Profile {
     skills: [],
     experiences: [],
     education: [],
+    ...emptyExtras(),
     createdAt: now,
     updatedAt: now,
   };
@@ -25,7 +45,10 @@ function emptyProfile(userId: string, fullName: string): Profile {
 function loadMock(userId: string, fullName: string): Profile {
   try {
     const raw = localStorage.getItem(STORE_PREFIX + userId);
-    if (raw) return JSON.parse(raw) as Profile;
+    if (raw) {
+      const stored = JSON.parse(raw) as Profile;
+      return { ...stored, ...emptyExtras(stored as unknown as Record<string, unknown>) };
+    }
   } catch {
     /* ignore */
   }
@@ -75,6 +98,7 @@ function asEdu(raw: unknown): Education | null {
     startDate: pickStr(o, "startDate", "start_date") || "",
     endDate: pickStr(o, "endDate", "end_date") ?? null,
     grade: pickStr(o, "grade") ?? null,
+    description: pickStr(o, "description") ?? null,
   };
 }
 
@@ -106,6 +130,7 @@ export function normalizeProfile(raw: unknown, fallbackUserId: string, fallbackN
     skills,
     experiences,
     education,
+    ...emptyExtras(o),
     createdAt: pickStr(o, "createdAt", "created_at") || new Date().toISOString(),
     updatedAt: pickStr(o, "updatedAt", "updated_at") || new Date().toISOString(),
   };
@@ -203,16 +228,20 @@ export async function deleteSkill(userId: string, id: string): Promise<void> {
   }
 }
 
+function experienceBody(exp: Omit<WorkExperience, "id">) {
+  return {
+    company: exp.company,
+    title: exp.title,
+    startDate: dateOrNull(exp.startDate),
+    endDate: exp.isCurrent ? null : dateOrNull(exp.endDate),
+    isCurrent: exp.isCurrent,
+    description: textOrNull(exp.description),
+  };
+}
+
 export async function addExperience(userId: string, exp: Omit<WorkExperience, "id">): Promise<WorkExperience> {
   try {
-    const { data } = await api.post(`${P}/experiences`, {
-      company: exp.company,
-      title: exp.title,
-      startDate: dateOrNull(exp.startDate),
-      endDate: exp.isCurrent ? null : dateOrNull(exp.endDate),
-      isCurrent: exp.isCurrent,
-      description: textOrNull(exp.description),
-    });
+    const { data } = await api.post(`${P}/experiences`, experienceBody(exp));
     const body = unwrap<Record<string, unknown>>(data);
     return asExp({ ...exp, id: pickStr(body, "id") })!;
   } catch (e) {
@@ -222,6 +251,17 @@ export async function addExperience(userId: string, exp: Omit<WorkExperience, "i
     p.experiences = [...p.experiences, item];
     saveMock(p);
     return item;
+  }
+}
+
+export async function updateExperience(userId: string, id: string, exp: Omit<WorkExperience, "id">): Promise<void> {
+  try {
+    await api.put(`${P}/experiences/${id}`, experienceBody(exp));
+  } catch (e) {
+    if (!isOffline(e)) throw e;
+    const p = loadMock(userId, "");
+    p.experiences = p.experiences.map((x) => (x.id === id ? { ...exp, id } : x));
+    saveMock(p);
   }
 }
 
@@ -236,16 +276,21 @@ export async function deleteExperience(userId: string, id: string): Promise<void
   }
 }
 
+function educationBody(edu: Omit<Education, "id">) {
+  return {
+    institution: edu.institution,
+    degree: textOrNull(edu.degree),
+    field: textOrNull(edu.field),
+    startDate: dateOrNull(edu.startDate),
+    endDate: dateOrNull(edu.endDate),
+    grade: textOrNull(edu.grade),
+    description: textOrNull(edu.description),
+  };
+}
+
 export async function addEducation(userId: string, edu: Omit<Education, "id">): Promise<Education> {
   try {
-    const { data } = await api.post(`${P}/educations`, {
-      institution: edu.institution,
-      degree: textOrNull(edu.degree),
-      field: textOrNull(edu.field),
-      startDate: dateOrNull(edu.startDate),
-      endDate: dateOrNull(edu.endDate),
-      grade: textOrNull(edu.grade),
-    });
+    const { data } = await api.post(`${P}/educations`, educationBody(edu));
     const body = unwrap<Record<string, unknown>>(data);
     return asEdu({ ...edu, id: pickStr(body, "id") })!;
   } catch (e) {
@@ -258,6 +303,17 @@ export async function addEducation(userId: string, edu: Omit<Education, "id">): 
   }
 }
 
+export async function updateEducation(userId: string, id: string, edu: Omit<Education, "id">): Promise<void> {
+  try {
+    await api.put(`${P}/educations/${id}`, educationBody(edu));
+  } catch (e) {
+    if (!isOffline(e)) throw e;
+    const p = loadMock(userId, "");
+    p.education = p.education.map((x) => (x.id === id ? { ...edu, id } : x));
+    saveMock(p);
+  }
+}
+
 export async function deleteEducation(userId: string, id: string): Promise<void> {
   try {
     await api.delete(`${P}/educations/${id}`);
@@ -267,4 +323,25 @@ export async function deleteEducation(userId: string, id: string): Promise<void>
     p.education = p.education.filter((x) => x.id !== id);
     saveMock(p);
   }
+}
+
+/*
+ * The extended sections share one contract: POST /{path}, PUT /{path}/{id} (full replace),
+ * DELETE /{path}/{id} and PUT /{path}/order with every id. No mock fallback: errors surface.
+ */
+
+export async function createSectionItem(path: string, body: Record<string, unknown>): Promise<void> {
+  await api.post(`${P}/${path}`, body);
+}
+
+export async function updateSectionItem(path: string, id: string, body: Record<string, unknown>): Promise<void> {
+  await api.put(`${P}/${path}/${id}`, body);
+}
+
+export async function deleteSectionItem(path: string, id: string): Promise<void> {
+  await api.delete(`${P}/${path}/${id}`);
+}
+
+export async function reorderSection(path: string, ids: string[]): Promise<void> {
+  await api.put(`${P}/${path}/order`, { ids });
 }

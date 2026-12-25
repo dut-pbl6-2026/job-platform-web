@@ -90,6 +90,7 @@ export function normalizeApplication(raw: unknown): Application {
     updatedAt:
       pickStr(o, "updatedAt", "updated_at") || pickStr(o, "createdAt", "created_at") || new Date().toISOString(),
     statusHistory,
+    pipelineStageId: pickStr(o, "pipelineStageId") ?? null,
   };
 }
 

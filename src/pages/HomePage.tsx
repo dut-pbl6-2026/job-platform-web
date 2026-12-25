@@ -1,3 +1,4 @@
+import { BrandMark } from "../components/ui/Brand";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -183,7 +184,9 @@ export default function HomePage() {
                 })}
                 {featured.length === 0 && (
                   <li className="jp-hero-board-row is-empty">
-                    <span className="jp-hero-board-logo">JP</span>
+                    <span className="jp-hero-board-logo">
+                      <BrandMark size={18} />
+                    </span>
                     <span className="jp-hero-board-job">
                       <strong>{t("home.heroBoardEmpty")}</strong>
                       <span>{t("home.heroBoardEmptySub")}</span>
@@ -198,11 +201,14 @@ export default function HomePage() {
             </div>
             <span className="jp-hero-float is-jobs">
               <Icon name="briefcase" size={16} />
-              <strong>{jobTotal == null ? "…" : jobTotal.toLocaleString("vi-VN")}</strong> {t("home.statJobs")}
+              <strong>{jobTotal == null ? (jobs.isError ? "—" : "…") : jobTotal.toLocaleString("vi-VN")}</strong>{" "}
+              {t("home.statJobs")}
             </span>
             <span className="jp-hero-float is-companies">
               <Icon name="building" size={16} />
-              <strong>{companyTotal == null ? "…" : companyTotal.toLocaleString("vi-VN")}</strong>{" "}
+              <strong>
+                {companyTotal == null ? (companies.isError ? "—" : "…") : companyTotal.toLocaleString("vi-VN")}
+              </strong>{" "}
               {t("home.statCompanies")}
             </span>
           </div>
@@ -211,12 +217,14 @@ export default function HomePage() {
         <div className="jp-home-stats">
           <div className="jp-home-stat">
             <Icon name="briefcase" size={20} />
-            <strong>{jobTotal == null ? "…" : jobTotal.toLocaleString("vi-VN")}</strong>
+            <strong>{jobTotal == null ? (jobs.isError ? "—" : "…") : jobTotal.toLocaleString("vi-VN")}</strong>
             <span>{t("home.statJobs")}</span>
           </div>
           <div className="jp-home-stat">
             <Icon name="building" size={20} />
-            <strong>{companyTotal == null ? "…" : companyTotal.toLocaleString("vi-VN")}</strong>
+            <strong>
+              {companyTotal == null ? (companies.isError ? "—" : "…") : companyTotal.toLocaleString("vi-VN")}
+            </strong>
             <span>{t("home.statCompanies")}</span>
           </div>
           <div className="jp-home-stat">

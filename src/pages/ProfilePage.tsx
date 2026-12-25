@@ -1,34 +1,28 @@
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import i18n from "../i18n";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Alert,
-  Button,
-  Checkbox,
-  Field,
-  Input,
-  PageHead,
-  Panel,
-  Select,
-  SkeletonBlock,
-  Textarea,
-} from "../components/ui";
+import { CustomSectionPanels, ProfileSectionPanel, restOps, type SectionOps } from "../components/ProfileSections";
+import { SectionForm } from "../components/SectionForm";
+import { Alert, Button, Field, Input, PageHead, Panel, SkeletonBlock, Textarea } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
 import {
   addEducation,
   addExperience,
   addSkill,
+  createSectionItem,
   deleteEducation,
   deleteExperience,
   deleteSkill,
   fetchMyProfile,
+  updateEducation,
+  updateExperience,
   updateMyProfile,
 } from "../lib/profileApi";
 import { fetchMyCompany } from "../lib/companyApi";
 import { isAdmin, isRecruiter } from "../lib/roles";
 import { roleLabel } from "../lib/labels";
+import { SECTION_FIELDS, sectionName, toBody } from "../lib/profileSections";
 import { safeHttpUrl } from "../lib/safeUrl";
 import type { Education, Profile, Skill, WorkExperience } from "../types/profile";
 import { formatDate } from "../lib/dates";
@@ -95,28 +89,175 @@ export default function ProfilePage() {
 
       {profile && user && (
         <div className="jp-profile-grid">
-          <div className="jp-profile-main">
-            <InfoPanel profile={profile} userId={user.id} fallbackName={user.fullName} onSaved={refresh} />
-            {!admin && (
-              <>
-                {recruiter && <p className="jp-profile-note jp-muted">{t("profile.cvOptional")}</p>}
-                <ExperiencePanel userId={user.id} items={profile.experiences} onChange={refresh} />
-                <EducationPanel userId={user.id} items={profile.education} onChange={refresh} />
-              </>
-            )}
-          </div>
-          <div className="jp-profile-side">
-            <AccountPanel
-              email={user.email}
-              role={user.role}
-              companyName={company.data?.company.name}
-              showCompany={recruiter}
+          {admin ? (
+            <>
+              <div className="jp-profile-main">
+                <InfoPanel profile={profile} userId={user.id} fallbackName={user.fullName} onSaved={refresh} />
+              </div>
+              <div className="jp-profile-side">
+                <AccountPanel email={user.email} role={user.role} showCompany={false} />
+              </div>
+            </>
+          ) : (
+            <ResumeSections
+              info={<InfoPanel profile={profile} userId={user.id} fallbackName={user.fullName} onSaved={refresh} />}
+              profile={profile}
+              userId={user.id}
+              onChange={refresh}
+              note={recruiter ? t("profile.cvOptional") : null}
+              account={
+                <AccountPanel
+                  email={user.email}
+                  role={user.role}
+                  companyName={company.data?.company.name}
+                  showCompany={recruiter}
+                />
+              }
             />
-            {!admin && <SkillPanel userId={user.id} skills={profile.skills} onChange={refresh} />}
-          </div>
+          )}
         </div>
       )}
     </main>
+  );
+}
+
+/** Sections a profile may not have: shown once they hold something or the user asks for them. */
+const OPTIONAL_MAIN = ["projects", "certifications", "awards", "volunteer", "publications"] as const;
+const OPTIONAL_SIDE = ["languages", "links"] as const;
+type OptionalSection = (typeof OPTIONAL_MAIN)[number] | (typeof OPTIONAL_SIDE)[number];
+
+function ResumeSections({
+  profile,
+  userId,
+  onChange,
+  info,
+  note,
+  account,
+}: {
+  profile: Profile;
+  userId: string;
+  onChange: () => Promise<void>;
+  info: ReactNode;
+  note: string | null;
+  account: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const [opened, setOpened] = useState<OptionalSection[]>([]);
+  const [newCustom, setNewCustom] = useState(false);
+  const shown = (key: OptionalSection) => profile[key].length > 0 || opened.includes(key);
+  const hidden = [...OPTIONAL_MAIN, ...OPTIONAL_SIDE].filter((key) => !shown(key));
+
+  function open(key: OptionalSection) {
+    setOpened((list) => [...list, key]);
+    requestAnimationFrame(() => document.getElementById(`sec-${key}`)?.scrollIntoView({ block: "nearest" }));
+  }
+
+  const panel = (key: OptionalSection) =>
+    shown(key) && (
+      <ProfileSectionPanel
+        key={key}
+        id={`sec-${key}`}
+        section={key}
+        items={profile[key]}
+        ops={restOps(key)}
+        onChange={onChange}
+        initiallyOpen={opened.includes(key) && profile[key].length === 0}
+      />
+    );
+
+  const experienceOps: SectionOps = {
+    create: (body) => addExperience(userId, body as Omit<WorkExperience, "id">),
+    update: (id, body) => updateExperience(userId, id, body as Omit<WorkExperience, "id">),
+    remove: (id) => deleteExperience(userId, id),
+  };
+  const educationOps: SectionOps = {
+    create: (body) => addEducation(userId, body as Omit<Education, "id">),
+    update: (id, body) => updateEducation(userId, id, body as Omit<Education, "id">),
+    remove: (id) => deleteEducation(userId, id),
+  };
+  // profile-svc has no update route for skills.
+  const skillOps: SectionOps = {
+    create: (body) => addSkill(userId, body as Omit<Skill, "id">),
+    remove: (id) => deleteSkill(userId, id),
+  };
+
+  return (
+    <>
+      <div className="jp-profile-main">
+        {info}
+        {note && <p className="jp-profile-note jp-muted">{note}</p>}
+        <ProfileSectionPanel
+          id="sec-experience"
+          section="experience"
+          title={t("profile.experience.title")}
+          items={profile.experiences}
+          ops={experienceOps}
+          onChange={onChange}
+          emptyText={t("profile.experience.empty")}
+          submitLabel={t("profile.experience.save")}
+        />
+        <ProfileSectionPanel
+          id="sec-education"
+          section="education"
+          title={t("profile.education.title")}
+          items={profile.education}
+          ops={educationOps}
+          onChange={onChange}
+          emptyText={t("profile.education.empty")}
+          submitLabel={t("profile.education.save")}
+        />
+        {OPTIONAL_MAIN.map(panel)}
+        <CustomSectionPanels sections={profile.customSections} onChange={onChange} />
+      </div>
+
+      <div className="jp-profile-side">
+        <Panel title={t("sections.addTitle")} className="jp-addpanel">
+          <p className="jp-muted">{t("sections.addLead")}</p>
+          <div className="jp-addpanel-list">
+            {hidden.map((key) => (
+              <Button key={key} variant="secondary" icon="plus" onClick={() => open(key)}>
+                {sectionName(key)}
+              </Button>
+            ))}
+            <Button
+              variant="secondary"
+              icon="plus"
+              aria-expanded={newCustom}
+              onClick={() => setNewCustom((value) => !value)}
+            >
+              {t("sections.customNew")}
+            </Button>
+          </div>
+          {newCustom && (
+            <SectionForm
+              fields={[{ ...SECTION_FIELDS.custom[0], max: 100, wide: true }]}
+              initial={{ title: "" }}
+              submitLabel={t("sections.save")}
+              failure={t("sections.saveFailed")}
+              onCancel={() => setNewCustom(false)}
+              onSubmit={async (values) => {
+                await createSectionItem("custom-sections", toBody([SECTION_FIELDS.custom[0]], values));
+                await onChange();
+                setNewCustom(false);
+              }}
+            />
+          )}
+        </Panel>
+        <ProfileSectionPanel
+          section="skills"
+          title={t("profile.skills.title")}
+          items={profile.skills}
+          ops={skillOps}
+          onChange={onChange}
+          emptyText={t("profile.skills.empty")}
+          submitLabel={t("profile.skills.save")}
+          deleteLabel={(name) => t("profile.skills.deleteLabel", { name })}
+          addDefaults={{ yearsOfExperience: 1 }}
+        />
+        {OPTIONAL_SIDE.map(panel)}
+        {account}
+      </div>
+    </>
   );
 }
 
@@ -357,415 +498,5 @@ function InfoPanel({
         </form>
       )}
     </Panel>
-  );
-}
-
-/* Shared pieces of the three list sections -------------------------------------------------------- */
-
-/** Runs a save or delete, then refreshes the page data. A failure stays on screen in the section. */
-function useSectionAction(onChange: () => Promise<void>) {
-  const [busy, setBusy] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  async function run(key: string, fallback: string, job: () => Promise<unknown>): Promise<boolean> {
-    setBusy(key);
-    setErr(null);
-    try {
-      await job();
-      await onChange();
-      return true;
-    } catch (e) {
-      setErr(apiErrorMessage(e, fallback));
-      return false;
-    } finally {
-      setBusy(null);
-    }
-  }
-  return { busy, err, setErr, run };
-}
-
-function Section({
-  title,
-  open,
-  onToggle,
-  empty,
-  err,
-  form,
-  children,
-  className,
-}: {
-  title: string;
-  open: boolean;
-  onToggle: () => void;
-  /** Shown instead of the list when there are no items. */
-  empty: string | null;
-  err: string | null;
-  form: ReactNode;
-  children: ReactNode;
-  className?: string;
-}) {
-  const { t } = useTranslation();
-  const formId = useId();
-  return (
-    <Panel
-      title={title}
-      className={className}
-      actions={
-        <Button
-          variant="secondary"
-          icon={open ? "x" : "plus"}
-          aria-expanded={open}
-          aria-controls={formId}
-          onClick={onToggle}
-        >
-          {open ? t("profile.close") : t("profile.add")}
-        </Button>
-      }
-    >
-      {err && (
-        <Alert tone="error" className="jp-panel-alert">
-          {err}
-        </Alert>
-      )}
-      {empty ? <p className="jp-muted">{empty}</p> : children}
-      <div id={formId}>{open && form}</div>
-    </Panel>
-  );
-}
-
-/** Date range such as "3/2020 – present"; a missing end date reads "from …" rather than a dash. */
-function range(start: string | null | undefined, end: string | null | undefined, current = false): string {
-  const from = formatDate(start);
-  const to = current ? i18n.t("profile.present") : formatDate(end);
-  if (from && to) return i18n.t("profile.range", { from, to });
-  if (from) return i18n.t("profile.from", { date: from });
-  return to;
-}
-
-/* Skills ------------------------------------------------------------------------------------------- */
-
-function SkillPanel({ userId, skills, onChange }: { userId: string; skills: Skill[]; onChange: () => Promise<void> }) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [level, setLevel] = useState("3");
-  const [years, setYears] = useState("1");
-  const [errors, setErrors] = useState<Errors>({});
-  const { busy, err, setErr, run } = useSectionAction(onChange);
-
-  async function add(e: FormEvent) {
-    e.preventDefault();
-    const next: Errors = {};
-    if (!name.trim()) next.name = t("profile.skills.nameRequired");
-    const y = Number(years);
-    if (!Number.isInteger(y) || y < 0 || y > 40) next.years = t("profile.skills.yearsInvalid");
-    setErrors(next);
-    if (Object.keys(next).length) return;
-    const ok = await run("add", t("profile.skills.addFailed"), () =>
-      addSkill(userId, { name: name.trim(), proficiency: Number(level), yearsOfExperience: y }),
-    );
-    if (ok) {
-      setName("");
-      setOpen(false);
-    }
-  }
-
-  return (
-    <Section
-      title={t("profile.skills.title")}
-      open={open}
-      onToggle={() => {
-        setOpen((v) => !v);
-        setErrors({});
-        setErr(null);
-      }}
-      empty={skills.length === 0 ? t("profile.skills.empty") : null}
-      err={err}
-      form={
-        <form className="jp-addform" onSubmit={add} noValidate>
-          <Field id="skill-name" label={t("profile.skills.name")} required error={errors.name}>
-            <Input
-              value={name}
-              placeholder={t("profile.skills.namePlaceholder")}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </Field>
-          <Field id="skill-level" label={t("profile.skills.level")} hint={t("profile.skills.levelHint")}>
-            <Select value={level} onChange={(e) => setLevel(e.target.value)}>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <option key={n} value={n}>
-                  {n}/5
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field id="skill-years" label={t("profile.skills.years")} required error={errors.years}>
-            <Input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={40}
-              value={years}
-              onChange={(e) => setYears(e.target.value)}
-            />
-          </Field>
-          <Button type="submit" loading={busy === "add"}>
-            {busy === "add" ? t("profile.saving") : t("profile.skills.save")}
-          </Button>
-        </form>
-      }
-    >
-      <ul className="jp-items">
-        {skills.map((s) => (
-          <li key={s.id} className="jp-item">
-            <div className="jp-item-main">
-              <strong className="jp-item-title">{s.name}</strong>
-              <span className="jp-item-meta">
-                {t("profile.skills.meta", { level: s.proficiency, years: s.yearsOfExperience })}
-              </span>
-            </div>
-            <Button
-              variant="ghost"
-              aria-label={t("profile.skills.deleteLabel", { name: s.name })}
-              loading={busy === s.id}
-              onClick={() => void run(s.id, t("profile.skills.deleteFailed"), () => deleteSkill(userId, s.id))}
-            >
-              {t("profile.delete")}
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </Section>
-  );
-}
-
-/* Work experience ---------------------------------------------------------------------------------- */
-
-const EMPTY_EXP = { company: "", title: "", startDate: "", endDate: "", isCurrent: false, description: "" };
-
-function ExperiencePanel({
-  userId,
-  items,
-  onChange,
-}: {
-  userId: string;
-  items: WorkExperience[];
-  onChange: () => Promise<void>;
-}) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const [f, setF] = useState(EMPTY_EXP);
-  const [errors, setErrors] = useState<Errors>({});
-  const { busy, err, setErr, run } = useSectionAction(onChange);
-  const text =
-    (key: "company" | "title" | "startDate" | "endDate" | "description") => (e: { target: { value: string } }) =>
-      setF({ ...f, [key]: e.target.value });
-
-  async function add(e: FormEvent) {
-    e.preventDefault();
-    const next: Errors = {};
-    if (!f.company.trim()) next.company = t("profile.experience.companyRequired");
-    if (!f.title.trim()) next.title = t("profile.experience.titleRequired");
-    if (!f.startDate) next.startDate = t("profile.experience.startRequired");
-    setErrors(next);
-    if (Object.keys(next).length) return;
-    const ok = await run("add", t("profile.experience.addFailed"), () =>
-      addExperience(userId, {
-        ...f,
-        company: f.company.trim(),
-        title: f.title.trim(),
-        endDate: f.isCurrent ? null : f.endDate,
-      }),
-    );
-    if (ok) {
-      setF(EMPTY_EXP);
-      setOpen(false);
-    }
-  }
-
-  return (
-    <Section
-      title={t("profile.experience.title")}
-      open={open}
-      onToggle={() => {
-        setOpen((v) => !v);
-        setErrors({});
-        setErr(null);
-      }}
-      empty={items.length === 0 ? t("profile.experience.empty") : null}
-      err={err}
-      form={
-        <form className="jp-addform jp-form-grid" onSubmit={add} noValidate>
-          <Field id="exp-company" label={t("profile.experience.company")} required error={errors.company}>
-            <Input value={f.company} onChange={text("company")} />
-          </Field>
-          <Field id="exp-title" label={t("profile.experience.jobTitle")} required error={errors.title}>
-            <Input value={f.title} onChange={text("title")} />
-          </Field>
-          <Field id="exp-start" label={t("profile.experience.start")} required error={errors.startDate}>
-            <Input type="date" value={f.startDate} onChange={text("startDate")} />
-          </Field>
-          {!f.isCurrent && (
-            <Field id="exp-end" label={t("profile.experience.end")} optional>
-              <Input type="date" value={f.endDate} onChange={text("endDate")} />
-            </Field>
-          )}
-          <div className="jp-field--wide">
-            <Checkbox
-              label={t("profile.experience.current")}
-              checked={f.isCurrent}
-              onChange={(e) => setF({ ...f, isCurrent: e.target.checked })}
-            />
-          </div>
-          <Field id="exp-desc" label={t("profile.experience.description")} optional className="jp-field--wide">
-            <Textarea rows={3} value={f.description} onChange={text("description")} />
-          </Field>
-          <div className="jp-form-actions jp-field--wide">
-            <Button type="submit" loading={busy === "add"}>
-              {busy === "add" ? t("profile.saving") : t("profile.experience.save")}
-            </Button>
-          </div>
-        </form>
-      }
-    >
-      <ul className="jp-items">
-        {items.map((x) => (
-          <li key={x.id} className="jp-item">
-            <div className="jp-item-main">
-              <strong className="jp-item-title">{x.title}</strong>
-              <span className="jp-item-sub">{x.company}</span>
-              <span className="jp-item-meta">{range(x.startDate, x.endDate, x.isCurrent)}</span>
-              {x.description && <p className="jp-item-text">{x.description}</p>}
-            </div>
-            <Button
-              variant="ghost"
-              aria-label={t("profile.experience.deleteLabel", { title: x.title })}
-              loading={busy === x.id}
-              onClick={() => void run(x.id, t("profile.experience.deleteFailed"), () => deleteExperience(userId, x.id))}
-            >
-              {t("profile.delete")}
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </Section>
-  );
-}
-
-/* Education ---------------------------------------------------------------------------------------- */
-
-const EMPTY_EDU = { institution: "", degree: "", field: "", startDate: "", endDate: "", grade: "" };
-
-function EducationPanel({
-  userId,
-  items,
-  onChange,
-}: {
-  userId: string;
-  items: Education[];
-  onChange: () => Promise<void>;
-}) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const [f, setF] = useState(EMPTY_EDU);
-  const [errors, setErrors] = useState<Errors>({});
-  const { busy, err, setErr, run } = useSectionAction(onChange);
-  const text = (key: keyof typeof EMPTY_EDU) => (e: { target: { value: string } }) =>
-    setF({ ...f, [key]: e.target.value });
-
-  async function add(e: FormEvent) {
-    e.preventDefault();
-    const next: Errors = {};
-    if (!f.institution.trim()) next.institution = t("profile.education.schoolRequired");
-    if (!f.degree.trim()) next.degree = t("profile.education.degreeRequired");
-    if (!f.field.trim()) next.field = t("profile.education.fieldRequired");
-    if (!f.startDate) next.startDate = t("profile.education.startRequired");
-    setErrors(next);
-    if (Object.keys(next).length) return;
-    const ok = await run("add", t("profile.education.addFailed"), () =>
-      addEducation(userId, { ...f, institution: f.institution.trim(), degree: f.degree.trim(), field: f.field.trim() }),
-    );
-    if (ok) {
-      setF(EMPTY_EDU);
-      setOpen(false);
-    }
-  }
-
-  return (
-    <Section
-      title={t("profile.education.title")}
-      open={open}
-      onToggle={() => {
-        setOpen((v) => !v);
-        setErrors({});
-        setErr(null);
-      }}
-      empty={items.length === 0 ? t("profile.education.empty") : null}
-      err={err}
-      form={
-        <form className="jp-addform jp-form-grid" onSubmit={add} noValidate>
-          <Field
-            id="edu-school"
-            label={t("profile.education.school")}
-            required
-            error={errors.institution}
-            className="jp-field--wide"
-          >
-            <Input value={f.institution} onChange={text("institution")} />
-          </Field>
-          <Field
-            id="edu-degree"
-            label={t("profile.education.degree")}
-            required
-            error={errors.degree}
-            hint={t("profile.education.degreeHint")}
-          >
-            <Input value={f.degree} onChange={text("degree")} />
-          </Field>
-          <Field id="edu-field" label={t("profile.education.field")} required error={errors.field}>
-            <Input value={f.field} onChange={text("field")} />
-          </Field>
-          <Field id="edu-start" label={t("profile.education.start")} required error={errors.startDate}>
-            <Input type="date" value={f.startDate} onChange={text("startDate")} />
-          </Field>
-          <Field id="edu-end" label={t("profile.education.end")} optional>
-            <Input type="date" value={f.endDate} onChange={text("endDate")} />
-          </Field>
-          <Field id="edu-grade" label={t("profile.education.grade")} optional className="jp-field--wide">
-            <Input value={f.grade} onChange={text("grade")} />
-          </Field>
-          <div className="jp-form-actions jp-field--wide">
-            <Button type="submit" loading={busy === "add"}>
-              {busy === "add" ? t("profile.saving") : t("profile.education.save")}
-            </Button>
-          </div>
-        </form>
-      }
-    >
-      <ul className="jp-items">
-        {items.map((x) => (
-          <li key={x.id} className="jp-item">
-            <div className="jp-item-main">
-              <strong className="jp-item-title">
-                {x.degree} · {x.field}
-              </strong>
-              <span className="jp-item-sub">{x.institution}</span>
-              <span className="jp-item-meta">
-                {[range(x.startDate, x.endDate), x.grade ? t("profile.education.gradeNote", { grade: x.grade }) : ""]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
-            </div>
-            <Button
-              variant="ghost"
-              aria-label={t("profile.education.deleteLabel", { school: x.institution })}
-              loading={busy === x.id}
-              onClick={() => void run(x.id, t("profile.education.deleteFailed"), () => deleteEducation(userId, x.id))}
-            >
-              {t("profile.delete")}
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </Section>
   );
 }

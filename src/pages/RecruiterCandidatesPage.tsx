@@ -5,11 +5,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecruiterShell } from "../components/RecruiterShell";
 import { EmailComposerDialog } from "../components/EmailComposerDialog";
 import { InterviewDialog } from "../components/InterviewDialog";
+import { StageBoard } from "../components/StageBoard";
 import {
   Alert,
   Button,
   ButtonLink,
   EmptyState,
+  FilterChip,
   Icon,
   Panel,
   SkeletonRows,
@@ -54,6 +56,12 @@ export default function RecruiterCandidatesPage() {
   // A drag that ends over a column must not also count as a click on the card.
   const draggedRef = useRef(false);
   const [hover, setHover] = useState<ApplicationStatus | null>(null);
+  const view = params.get("view") === "stage" ? "stage" : "status";
+  function setView(next: "status" | "stage") {
+    const merged = new URLSearchParams(params);
+    merged.set("view", next);
+    setParams(merged, { replace: true });
+  }
 
   const jobs = useQuery({
     queryKey: ["recruiter", "jobs", "pipeline", user?.id],
@@ -197,6 +205,14 @@ export default function RecruiterCandidatesPage() {
                 ))}
               </select>
             </label>
+            <div className="jp-recruiter-filters jp-board-switch" role="group" aria-label={t("collab.board.view")}>
+              <FilterChip pressed={view === "status"} onClick={() => setView("status")}>
+                {t("collab.board.byStatus")}
+              </FilterChip>
+              <FilterChip pressed={view === "stage"} onClick={() => setView("stage")}>
+                {t("collab.board.byStage")}
+              </FilterChip>
+            </div>
             <div className="jp-pipeline-stats">
               <span>
                 <strong>{total}</strong> {t("recruiter.candidates.statTotal")}
@@ -210,7 +226,9 @@ export default function RecruiterCandidatesPage() {
             </div>
           </div>
 
-          <Panel title={t("recruiter.candidates.pipelineTitle")}>
+          {view === "stage" && selectedJob && <StageBoard jobId={selectedJob.id} applications={applications} />}
+
+          <Panel className={view === "stage" ? "jp-hidden" : undefined} title={t("recruiter.candidates.pipelineTitle")}>
             <p className="jp-dash-note">{t("recruiter.candidates.pipelineLead")}</p>
             <div className="jp-pipe" role="img" aria-label={t("recruiter.candidates.pipelineAria", { total })}>
               {APPLICATION_STATUSES.map((status) => {
@@ -254,7 +272,7 @@ export default function RecruiterCandidatesPage() {
             <EmptyState title={t("recruiter.candidates.empty")}>{t("recruiter.candidates.emptyText")}</EmptyState>
           )}
 
-          {total > 0 && (
+          {total > 0 && view === "status" && (
             <div className="jp-kanban" role="list" aria-label={t("recruiter.candidates.boardLabel")}>
               {APPLICATION_STATUSES.map((status) => (
                 <section
@@ -419,7 +437,13 @@ export default function RecruiterCandidatesPage() {
         open={Boolean(emailFor)}
         application={emailFor}
         onClose={() => setEmailFor(null)}
-        onSent={() => showToast({ title: t("recruiter.email.sent"), kind: "success" })}
+        onSent={(threadId) =>
+          showToast({
+            title: t("recruiter.email.sent"),
+            kind: "success",
+            href: threadId ? `/inbox?thread=${threadId}` : undefined,
+          })
+        }
       />
       <InterviewDialog
         open={Boolean(interviewFor)}
