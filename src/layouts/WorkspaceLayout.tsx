@@ -9,6 +9,7 @@ import { Icon, type IconName } from "../components/ui/Icon";
 import { cx } from "../components/ui/controls";
 import { fetchMyCompany } from "../lib/companyApi";
 import { isAdmin, isRecruiter } from "../lib/roles";
+import { BrandLogo } from "../components/ui/Brand";
 
 type NavLabelKey =
   | "recruiter.nav.overview"
@@ -16,13 +17,15 @@ type NavLabelKey =
   | "recruiter.nav.jobs"
   | "recruiter.nav.post"
   | "recruiter.nav.interviews"
+  | "recruiter.nav.tasks"
   | "recruiter.nav.templates"
   | "recruiter.nav.company"
   | "admin.nav.overview"
   | "admin.nav.jobs"
   | "admin.nav.users"
   | "invite.navLabel"
-  | "joinRequest.admin.navLabel";
+  | "joinRequest.admin.navLabel"
+  | "accountMenu.inbox";
 
 type NavItem = {
   to: string;
@@ -50,6 +53,18 @@ const RECRUITER_NAV: NavItem[] = [
     labelKey: "recruiter.nav.interviews",
     icon: "calendar",
     match: (p) => p === "/recruiter/interviews",
+  },
+  {
+    to: "/recruiter/tasks",
+    labelKey: "recruiter.nav.tasks",
+    icon: "checkCircle",
+    match: (p) => p === "/recruiter/tasks",
+  },
+  {
+    to: "/inbox",
+    labelKey: "accountMenu.inbox",
+    icon: "inbox",
+    match: (p) => p === "/inbox",
   },
   {
     to: "/recruiter/email-templates",
@@ -142,9 +157,8 @@ export function WorkspaceLayout() {
   return (
     <div className={cx("jp-workspace", open && "is-open")}>
       <header className="jp-workspace-bar">
-        <Link to="/" className="jp-workspace-mark">
-          <b aria-hidden="true">jp</b>
-          <span aria-hidden="true">jobplatform</span>
+        <Link to="/" className="jp-workspace-mark" aria-label={t("nav.homeLabel")}>
+          <BrandLogo />
         </Link>
         <div className="jp-workspace-account">
           <NotificationBell />

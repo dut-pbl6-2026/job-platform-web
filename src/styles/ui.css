@@ -74,7 +74,7 @@
 .jp-muted { color: var(--c-muted); }
 
 .jp-link {
-  color: var(--c-navy);
+  color: var(--c-link);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -106,28 +106,14 @@
   gap: 40px;
 }
 
+.jp-brand { display: block; }
 .jp-mark {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   color: #fff;
-  font-size: var(--fs-h2);
-  font-weight: 800;
-  letter-spacing: -0.02em;
   text-decoration: none;
-  line-height: 1;
 }
 .jp-mark:hover { color: #fff; text-decoration: none; }
-.jp-mark b {
-  display: inline-grid;
-  place-items: center;
-  height: 28px;
-  padding: 0 6px;
-  background: var(--c-amber);
-  color: var(--c-navy);
-  border-radius: 2px;
-  font-weight: 800;
-}
 
 .jp-nav {
   display: flex;
@@ -137,20 +123,29 @@
 }
 
 .jp-nav-link {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
   color: var(--c-on-navy-muted);
   font-weight: 500;
   text-decoration: none;
-  box-shadow: inset 0 -3px 0 transparent;
-  transition: color 0.15s ease, box-shadow 0.15s ease;
+  transition: color 0.15s ease;
 }
 .jp-nav-link:hover { color: #fff; text-decoration: none; }
 .jp-nav-link.is-active {
   color: #fff;
   font-weight: 600;
-  box-shadow: inset 0 -3px 0 var(--c-amber);
+}
+.jp-nav-link.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c-amber);
 }
 .jp-nav-link .jp-devtag {
   background: transparent;
@@ -190,8 +185,9 @@
 .jp-shell-btn:hover { text-decoration: none; }
 .jp-shell-btn--line { background: transparent; border-color: var(--c-navy-line); color: #fff; }
 .jp-shell-btn--line:hover { background: var(--c-navy-strong); color: #fff; }
-.jp-shell-btn--fill { background: #fff; color: var(--c-navy); }
-.jp-shell-btn--fill:hover { background: var(--c-amber-soft); color: var(--c-navy); }
+/* Fixed pair: the button stays white in both themes. */
+.jp-shell-btn--fill { background: #fff; color: var(--c-navy-strong); }
+.jp-shell-btn--fill:hover { background: #fff1c7; color: var(--c-navy-strong); }
 
 .jp-shell-menu {
   display: none;
@@ -270,16 +266,18 @@
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 .jp-btn:hover { text-decoration: none; }
+.jp-btn:active:not(:disabled) { transform: translateY(1px); }
 .jp-btn:disabled { cursor: not-allowed; opacity: 0.55; }
+.jp-btn[aria-busy="true"] { cursor: progress; }
 
 .jp-btn--primary { background: var(--c-navy); color: #fff; }
 .jp-btn--primary:hover:not(:disabled) { background: var(--c-navy-strong); color: #fff; }
 
-.jp-btn--secondary { background: var(--c-surface); border-color: var(--c-control); color: var(--c-navy); }
-.jp-btn--secondary:hover:not(:disabled) { background: var(--c-hover); border-color: var(--c-navy); color: var(--c-navy); }
+.jp-btn--secondary { background: var(--c-surface); border-color: var(--c-control); color: var(--c-link); }
+.jp-btn--secondary:hover:not(:disabled) { background: var(--c-hover); border-color: var(--c-link); color: var(--c-link); }
 
-.jp-btn--ghost { background: transparent; color: var(--c-navy); padding: 0 var(--sp-3); }
-.jp-btn--ghost:hover:not(:disabled) { background: var(--c-hover); color: var(--c-navy-strong); }
+.jp-btn--ghost { background: transparent; color: var(--c-link); padding: 0 var(--sp-3); }
+.jp-btn--ghost:hover:not(:disabled) { background: var(--c-hover); color: var(--c-link); }
 
 .jp-btn--danger { background: var(--c-surface); border-color: var(--c-danger); color: var(--c-danger); }
 .jp-btn--danger:hover:not(:disabled) { background: var(--c-danger-soft); color: var(--c-danger); }
@@ -369,7 +367,14 @@
 .jp-input:focus-visible,
 .jp-select select:focus-visible { outline: var(--focus-ring); outline-offset: 0; border-color: var(--c-navy); }
 .jp-input[aria-invalid="true"] { border-color: var(--c-danger); }
-.jp-input:disabled { background: var(--c-ground); color: var(--c-muted); }
+.jp-input:disabled,
+.jp-select select:disabled {
+  background: var(--c-ground);
+  color: var(--c-muted);
+  cursor: not-allowed;
+}
+.jp-input:read-only { background: var(--c-ground); }
+.jp-select select:disabled + .jp-icon { opacity: 0.5; }
 
 .jp-textarea {
   height: auto;
@@ -438,6 +443,8 @@
 .jp-check:hover .jp-check-box { border-color: var(--c-ink); }
 .jp-check input:checked + .jp-check-box { background: var(--c-navy); border-color: var(--c-navy); color: #fff; }
 .jp-check input:focus-visible + .jp-check-box { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.jp-check input:disabled + .jp-check-box { opacity: 0.55; }
+.jp-check input:disabled ~ .jp-check-label { color: var(--c-muted); }
 .jp-check-label { flex: 1; min-width: 0; }
 .jp-check-count { color: var(--c-muted); font-size: 14px; }
 
@@ -490,14 +497,14 @@
 .jp-alert-text > p { margin: 0; }
 .jp-alert-title + .jp-alert-text { margin-top: 2px; }
 .jp-alert-action { flex: none; align-self: center; }
-.jp-alert--error { background: var(--c-danger-soft); border-color: #f1c4c0; color: #7a1a12; }
+.jp-alert--error { background: var(--c-danger-soft); border-color: var(--c-danger-line); color: var(--c-danger-ink); }
 .jp-alert--error > .jp-icon { color: var(--c-danger); }
-.jp-alert--success { background: var(--c-success-soft); border-color: #bfdccb; color: #14532f; }
+.jp-alert--success { background: var(--c-success-soft); border-color: var(--c-success-line); color: var(--c-success-ink); }
 .jp-alert--success > .jp-icon { color: var(--c-success); }
-.jp-alert--warning { background: var(--c-warning-soft); border-color: #ead9a6; color: #5c3d00; }
+.jp-alert--warning { background: var(--c-warning-soft); border-color: var(--c-warning-line); color: var(--c-warning-ink); }
 .jp-alert--warning > .jp-icon { color: var(--c-warning); }
-.jp-alert--info { background: var(--c-info-soft); border-color: #cbd8ea; color: var(--c-ink); }
-.jp-alert--info > .jp-icon { color: var(--c-navy); }
+.jp-alert--info { background: var(--c-info-soft); border-color: var(--c-info-line); color: var(--c-ink); }
+.jp-alert--info > .jp-icon { color: var(--c-link); }
 
 @media (max-width: 767px) {
   .jp-alert { flex-wrap: wrap; }
@@ -528,7 +535,7 @@
   display: block;
   height: 12px;
   border-radius: 4px;
-  background: linear-gradient(90deg, #e9edf2 25%, #f3f5f8 45%, #e9edf2 65%);
+  background: linear-gradient(90deg, var(--c-rule) 25%, var(--c-hover) 45%, var(--c-rule) 65%);
   background-size: 300% 100%;
   animation: jp-shimmer 1.4s ease-in-out infinite;
 }
@@ -553,7 +560,7 @@
 .jp-status--success { color: var(--c-success); }
 .jp-status--warning { color: var(--c-warning); }
 .jp-status--danger { color: var(--c-danger); }
-.jp-status--info { color: var(--c-navy); }
+.jp-status--info { color: var(--c-link); }
 .jp-status--neutral { color: var(--c-muted); }
 
 .jp-new {
@@ -627,7 +634,7 @@
   gap: 6px;
   min-height: 32px;
   margin-bottom: var(--sp-3);
-  color: var(--c-navy);
+  color: var(--c-link);
   font-weight: 600;
   text-decoration: none;
 }
@@ -753,7 +760,7 @@
 }
 
 .jp-row-link { color: inherit; text-decoration: none; }
-.jp-row-link:hover { color: var(--c-navy); text-decoration: underline; text-underline-offset: 3px; }
+.jp-row-link:hover { color: var(--c-link); text-decoration: underline; text-underline-offset: 3px; }
 .jp-row-link:focus-visible { outline: none; }
 /* The whole row opens the job; the title stays the one link in the tab order. */
 .jp-row-link::after { content: ""; position: absolute; inset: 0; }
@@ -889,7 +896,7 @@
   border: 1px solid var(--c-control);
   border-radius: 999px;
   background: var(--c-surface);
-  color: var(--c-navy);
+  color: var(--c-link);
   font: inherit;
   cursor: pointer;
 }
@@ -913,7 +920,7 @@
   display: inline-grid;
   place-items: center;
   background: var(--c-amber);
-  color: var(--c-navy);
+  color: var(--c-on-amber);
   font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.02em;
@@ -975,7 +982,7 @@
 }
 .jp-account-item:hover {
   background: var(--c-hover);
-  color: var(--c-navy);
+  color: var(--c-link);
   text-decoration: none;
 }
 .jp-account-signout {
@@ -1003,3 +1010,100 @@
   }
   .jp-shell--authed .jp-shell-menu { order: 3; margin-left: var(--sp-2); }
 }
+
+@media (max-width: 640px) {
+  /* Narrow screens: header actions stack, form grids collapse, buttons may wrap their label. */
+  .jp-pagehead-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .jp-pagehead-actions {
+    flex-wrap: wrap;
+  }
+
+  .jp-form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .jp-panel {
+    padding: var(--sp-3);
+  }
+
+  .jp-btn {
+    white-space: normal;
+  }
+}
+
+/* Amber fills keep dark text in both themes: light ink on amber fails contrast. */
+.jp-chip[aria-pressed="true"],
+.jp-chip--removable:hover {
+  color: var(--c-on-amber);
+}
+
+/* Tabs: a navy text row with an amber marker under the selected one. */
+.jp-tabs { display: flex; gap: var(--sp-1); border-bottom: 1px solid var(--c-rule); overflow-x: auto; }
+.jp-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: var(--tap);
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--c-muted);
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.jp-tab:hover { color: var(--c-ink); }
+.jp-tab.is-active { border-bottom-color: var(--c-amber); color: var(--c-ink); }
+.jp-tab:focus-visible { outline-offset: -2px; }
+.jp-tab-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c-amber); }
+.jp-tab-count {
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--c-hover);
+  font-size: var(--fs-caption);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* Square icon-only button; the accessible name comes from aria-label. */
+.jp-btn.jp-iconly { width: var(--tap); padding: 0; flex: none; }
+
+/* Light formatting of user-written descriptions. */
+.jp-rich { display: grid; gap: var(--sp-1); max-width: 68ch; overflow-wrap: anywhere; }
+.jp-rich p { margin: 0; }
+.jp-rich ul { display: grid; gap: 2px; margin: 0; padding-left: 20px; }
+/* The bookmark sits above the row-wide link so it can be pressed on its own. */
+.jp-row-main:has(> .jp-save) { position: relative; padding-right: 52px; }
+.jp-row-main > .jp-save { position: absolute; z-index: 1; top: 50%; right: 0; translate: 0 -50%; }
+.jp-row-main > .jp-save:active:not(:disabled) { transform: none; }
+.jp-save.jp-btn--ghost { color: var(--c-muted); }
+.jp-save.is-saved { color: var(--c-link); }
+.jp-save.is-saved .jp-icon { fill: currentColor; }
+
+/* An empty page body reads as a surface, not as floating text. */
+.jp-page > .jp-empty { background: var(--c-surface); border: 1px solid var(--c-rule); border-radius: var(--radius-panel); }
+/* Headings and panels focused by script must not draw a ring. */
+[tabindex="-1"]:focus-visible,
+h2[tabindex="-1"]:focus-visible,
+legend[tabindex="-1"]:focus-visible,
+h2[tabindex="-1"]:focus,
+legend[tabindex="-1"]:focus { outline: none; box-shadow: none; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--c-link); }
+/* Laptop widths: give the job title room. */
+@media (min-width: 1001px) and (max-width: 1500px) {
+  .jp-board { --board-cols: minmax(0, 1fr) 132px 168px 108px 118px 100px; }
+}
+
+/* A board sharing its row with a filter rail has less room than the page does. */
+.jp-board { container-type: inline-size; }
+@container (max-width: 1040px) {
+  .jp-board-head, .jp-row { --board-cols: minmax(0, 1fr) 100px 124px 90px 100px 100px; column-gap: var(--sp-3); }
+}
+.jp-resend { display: grid; gap: var(--sp-3); }

@@ -4,6 +4,7 @@ import ReactDOM from "react-dom/client";
 import "./i18n";
 import App from "./App";
 import { MOCKS_ENABLED } from "./lib/config";
+import { applyStoredTheme } from "./lib/theme";
 import "./styles/fonts.css";
 import "./styles/tokens.css"; // tokens and base rules first: everything below reads them
 import "./styles/ui.css"; // shared components (.jp-*)
@@ -14,6 +15,9 @@ import "./styles/engagement.css";
 import "./styles/score.css";
 import "./styles/authform.css";
 import "./styles/account.css";
+import "./styles/cvBuilder.css";
+import "./styles/emailInbox.css";
+import "./styles/collaboration.css";
 import "./styles/admin.css";
 import "./styles/recruiter.css";
 import "./styles/home.css";
@@ -36,6 +40,8 @@ if (!MOCKS_ENABLED) {
     /* storage unavailable (blocked cookies / private mode): nothing to clean */
   }
 }
+
+applyStoredTheme();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

@@ -358,7 +358,7 @@ export default function RegisterPage() {
             {t("auth.register.stepOf", { current: step + 1, total: steps.length })}
           </span>
           {step < LAST_STEP ? (
-            <Button key="next" type="button" icon="arrowRight" onClick={goNext}>
+            <Button key="next" type="button" iconEnd="arrowRight" onClick={goNext}>
               {t("auth.register.next")}
             </Button>
           ) : (

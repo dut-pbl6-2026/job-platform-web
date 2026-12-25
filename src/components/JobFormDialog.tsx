@@ -242,7 +242,13 @@ export function JobFormDialog({
             {t("recruiter.post.wizard.progress", { current: step + 1, total: steps.length })}
           </span>
           {step < LAST_STEP ? (
-            <Button key="next" type="button" icon="arrowRight" onClick={goNext} disabled={loading || failed || missing}>
+            <Button
+              key="next"
+              type="button"
+              iconEnd="arrowRight"
+              onClick={goNext}
+              disabled={loading || failed || missing}
+            >
               {t("recruiter.post.wizard.next")}
             </Button>
           ) : (
