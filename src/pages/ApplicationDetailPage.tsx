@@ -68,45 +68,39 @@ export default function ApplicationDetailPage() {
 
   if (query.isPending) {
     return (
-      <>
-        <main className="jp-page">
-          <BackLink to="/applications">{t("nav.myApplications")}</BackLink>
-          <SkeletonBlock height={360} label={t("applications.loading")} />
-        </main>
-      </>
+      <main className="jp-page">
+        <BackLink to="/applications">{t("nav.myApplications")}</BackLink>
+        <SkeletonBlock height={360} label={t("applications.loading")} />
+      </main>
     );
   }
 
   if (notFound) {
     return (
-      <>
-        <main className="jp-page jp-page--narrow">
-          <EmptyState
-            title={t("applications.detail.notFound")}
-            action={<ButtonLink to="/applications">{t("applications.detail.backToList")}</ButtonLink>}
-          />
-        </main>
-      </>
+      <main className="jp-page jp-page--narrow">
+        <EmptyState
+          title={t("applications.detail.notFound")}
+          action={<ButtonLink to="/applications">{t("applications.detail.backToList")}</ButtonLink>}
+        />
+      </main>
     );
   }
 
   if (failure || !app) {
     return (
-      <>
-        <main className="jp-page jp-page--narrow">
-          <BackLink to="/applications">{t("nav.myApplications")}</BackLink>
-          <Alert
-            tone="error"
-            action={
-              <Button variant="secondary" loading={query.isFetching} onClick={() => void query.refetch()}>
-                {query.isFetching ? t("jobs.retrying") : t("jobs.retry")}
-              </Button>
-            }
-          >
-            {failure}
-          </Alert>
-        </main>
-      </>
+      <main className="jp-page jp-page--narrow">
+        <BackLink to="/applications">{t("nav.myApplications")}</BackLink>
+        <Alert
+          tone="error"
+          action={
+            <Button variant="secondary" loading={query.isFetching} onClick={() => void query.refetch()}>
+              {query.isFetching ? t("jobs.retrying") : t("jobs.retry")}
+            </Button>
+          }
+        >
+          {failure}
+        </Alert>
+      </main>
     );
   }
 
@@ -117,101 +111,99 @@ export default function ApplicationDetailPage() {
   const updated = formatDateTime(app.updatedAt);
 
   return (
-    <>
-      <main className="jp-page">
-        <PageHead
-          back={<BackLink to="/applications">{t("nav.myApplications")}</BackLink>}
-          title={app.jobTitle || t("applications.detail.fallbackTitle")}
-          lead={[company, app.location ? locationLabel(app.location) : null].filter(Boolean).join(" · ") || undefined}
-          actions={
-            app.jobId ? (
-              <ButtonLink to={`/jobs/${app.jobId}`} variant="secondary">
-                {t("applications.detail.viewJob")}
-              </ButtonLink>
-            ) : undefined
-          }
-        />
+    <main className="jp-page">
+      <PageHead
+        back={<BackLink to="/applications">{t("nav.myApplications")}</BackLink>}
+        title={app.jobTitle || t("applications.detail.fallbackTitle")}
+        lead={[company, app.location ? locationLabel(app.location) : null].filter(Boolean).join(" · ") || undefined}
+        actions={
+          app.jobId ? (
+            <ButtonLink to={`/jobs/${app.jobId}`} variant="secondary">
+              {t("applications.detail.viewJob")}
+            </ButtonLink>
+          ) : undefined
+        }
+      />
 
-        <div className="jp-detail-grid">
-          <div className="jp-detail-main">
-            <section className="jp-detail-section">
-              <h2 className="jp-h3">{t("applications.detail.letter")}</h2>
-              {letter ? (
-                <p className="jp-prose">{letter}</p>
-              ) : (
-                <p className="jp-muted">{t("applications.detail.noLetter")}</p>
-              )}
-            </section>
-
-            {history.length > 0 && (
-              <section className="jp-detail-section">
-                <h2 className="jp-h3">{t("applications.detail.history")}</h2>
-                <ol className="jp-history">
-                  {history.map((h) => (
-                    <li key={h.id} className="jp-history-row">
-                      <span className="jp-history-time">{formatDateTime(h.changedAt)}</span>
-                      <span className="jp-history-status">
-                        <ApplicationStatusMark status={h.status} />
-                      </span>
-                      {h.note && <span className="jp-history-note">{h.note}</span>}
-                    </li>
-                  ))}
-                </ol>
-              </section>
+      <div className="jp-detail-grid">
+        <div className="jp-detail-main">
+          <section className="jp-detail-section">
+            <h2 className="jp-h3">{t("applications.detail.letter")}</h2>
+            {letter ? (
+              <p className="jp-prose">{letter}</p>
+            ) : (
+              <p className="jp-muted">{t("applications.detail.noLetter")}</p>
             )}
-          </div>
+          </section>
 
-          <div className="jp-detail-side">
-            <Panel title={t("applications.detail.statusPanel")} className="jp-detail-apply">
-              <p className="jp-app-status">
-                <ApplicationStatusMark status={app.status} />
-              </p>
-              <dl className="jp-detail-kv">
-                {submitted && (
-                  <div>
-                    <dt>{t("applications.detail.submittedAt")}</dt>
-                    <dd>{submitted}</dd>
-                  </div>
-                )}
-                {updated && updated !== submitted && (
-                  <div>
-                    <dt>{t("applications.detail.updatedAt")}</dt>
-                    <dd>{updated}</dd>
-                  </div>
-                )}
-              </dl>
-            </Panel>
-
-            <Panel title={t("applications.detail.cvPanel")} className="jp-detail-company-panel">
-              {app.cvUrl ? (
-                <>
-                  <Button
-                    variant="secondary"
-                    icon="download"
-                    block
-                    loading={cvBusy}
-                    onClick={() => void openCv(app.cvUrl!, app.cvFileName)}
-                    className="jp-cv-button"
-                  >
-                    <span className="jp-cv-name">
-                      {cvBusy
-                        ? t("applications.detail.downloading")
-                        : app.cvFileName || t("applications.detail.downloadCv")}
+          {history.length > 0 && (
+            <section className="jp-detail-section">
+              <h2 className="jp-h3">{t("applications.detail.history")}</h2>
+              <ol className="jp-history">
+                {history.map((h) => (
+                  <li key={h.id} className="jp-history-row">
+                    <span className="jp-history-time">{formatDateTime(h.changedAt)}</span>
+                    <span className="jp-history-status">
+                      <ApplicationStatusMark status={h.status} />
                     </span>
-                  </Button>
-                  {cvErr && (
-                    <Alert tone="error" className="jp-cv-error">
-                      {cvErr}
-                    </Alert>
-                  )}
-                </>
-              ) : (
-                <p className="jp-cv-plain">{app.cvFileName || t("applications.detail.cvFallback")}</p>
-              )}
-            </Panel>
-          </div>
+                    {h.note && <span className="jp-history-note">{h.note}</span>}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
         </div>
-      </main>
-    </>
+
+        <div className="jp-detail-side">
+          <Panel title={t("applications.detail.statusPanel")} className="jp-detail-apply">
+            <p className="jp-app-status">
+              <ApplicationStatusMark status={app.status} />
+            </p>
+            <dl className="jp-detail-kv">
+              {submitted && (
+                <div>
+                  <dt>{t("applications.detail.submittedAt")}</dt>
+                  <dd>{submitted}</dd>
+                </div>
+              )}
+              {updated && updated !== submitted && (
+                <div>
+                  <dt>{t("applications.detail.updatedAt")}</dt>
+                  <dd>{updated}</dd>
+                </div>
+              )}
+            </dl>
+          </Panel>
+
+          <Panel title={t("applications.detail.cvPanel")} className="jp-detail-company-panel">
+            {app.cvUrl ? (
+              <>
+                <Button
+                  variant="secondary"
+                  icon="download"
+                  block
+                  loading={cvBusy}
+                  onClick={() => void openCv(app.cvUrl!, app.cvFileName)}
+                  className="jp-cv-button"
+                >
+                  <span className="jp-cv-name">
+                    {cvBusy
+                      ? t("applications.detail.downloading")
+                      : app.cvFileName || t("applications.detail.downloadCv")}
+                  </span>
+                </Button>
+                {cvErr && (
+                  <Alert tone="error" className="jp-cv-error">
+                    {cvErr}
+                  </Alert>
+                )}
+              </>
+            ) : (
+              <p className="jp-cv-plain">{app.cvFileName || t("applications.detail.cvFallback")}</p>
+            )}
+          </Panel>
+        </div>
+      </div>
+    </main>
   );
 }

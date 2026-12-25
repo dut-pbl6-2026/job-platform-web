@@ -74,15 +74,16 @@ export function Donut({
 export function ActivityBars({ points, label }: { points: ActivityPoint[]; label: string }) {
   const max = Math.max(1, ...points.map((point) => point.value));
   return (
-    <div className="jp-activity" role="img" aria-label={`${label}: ${points.map((p) => `${p.label} ${p.value}`).join(", ")}`}>
+    <div
+      className="jp-activity"
+      role="img"
+      aria-label={`${label}: ${points.map((p) => `${p.label} ${p.value}`).join(", ")}`}
+    >
       {points.map((point) => (
         <div className="jp-activity-col" key={point.label}>
           <span className="jp-activity-value">{point.value || ""}</span>
           <span className="jp-activity-track">
-            <span
-              className="jp-activity-fill"
-              style={{ height: `${Math.round((point.value / max) * 100)}%` }}
-            />
+            <span className="jp-activity-fill" style={{ height: `${Math.round((point.value / max) * 100)}%` }} />
           </span>
           <span className="jp-activity-label">{point.label}</span>
         </div>

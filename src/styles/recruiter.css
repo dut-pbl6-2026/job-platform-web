@@ -197,8 +197,8 @@
   word-break: break-all;
 }
 
-/* Company join requests: one card per request. The list view has no applicant identity, so a card
-   shows the state and the dates only. */
+/* Company join requests: one card per request. The requester's name leads the card (the admin decides
+   who joins), then the email, then the state and the dates. */
 .jp-join-requests {
   list-style: none;
   margin: 0 0 var(--sp-4);
@@ -222,6 +222,25 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-2);
+}
+
+.jp-join-request-who {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-1) var(--sp-3);
+}
+
+.jp-join-request-name {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.jp-join-request-email {
+  font-size: 14px;
+  color: var(--c-muted);
+  overflow-wrap: anywhere;
 }
 
 .jp-join-request-meta {

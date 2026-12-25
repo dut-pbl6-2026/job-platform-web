@@ -287,6 +287,15 @@ export default function RecruiterCandidatesPage() {
                     {grouped[status].map((application) => {
                       const next = flowMap[application.status] ?? [];
                       const name = application.applicantName || application.applicantEmail;
+                      const activateCard = (target: EventTarget | null) => {
+                        // A card opens the application page; the identity links and its controls keep their own targets.
+                        if (draggedRef.current) {
+                          draggedRef.current = false;
+                          return;
+                        }
+                        if ((target as HTMLElement).closest("a,button,select,input,label")) return;
+                        navigate(`/recruiter/applications/${application.id}`);
+                      };
                       return (
                         <article
                           key={application.id}
@@ -306,14 +315,11 @@ export default function RecruiterCandidatesPage() {
                               draggedRef.current = false;
                             }, 300);
                           }}
-                          onClick={(event) => {
-                            // A card opens the application page; the identity links and its controls keep their own targets.
-                            if (draggedRef.current) {
-                              draggedRef.current = false;
-                              return;
-                            }
-                            if ((event.target as HTMLElement).closest("a,button,select,input,label")) return;
-                            navigate(`/recruiter/applications/${application.id}`);
+                          onClick={(event) => activateCard(event.target)}
+                          onKeyDown={(event) => {
+                            if (event.key !== "Enter" && event.key !== " ") return;
+                            event.preventDefault();
+                            activateCard(event.target);
                           }}
                         >
                           <div className="jp-cand-top">

@@ -120,7 +120,7 @@
     {
       // Contextual overrides such as .jp-health .jp-table-wrap are deliberately more specific than the base
       // rule. Where both match, the more specific one wins regardless of source order, so there is no bug.
-      "includes": ["src/styles/admin.css", "src/styles/ui.css"],
+      "includes": ["src/styles/**/*.css"],
       "linter": {
         "rules": {
           "style": {

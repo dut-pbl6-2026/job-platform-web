@@ -25,7 +25,7 @@ async function seedTokens(page: Page) {
 async function mockMe(page: Page) {
   const authHeaders: string[] = [];
   await page.route("**/api/auth/me", (route) => {
-    const auth = route.request().headers()["authorization"] ?? "";
+    const auth = route.request().headers().authorization ?? "";
     authHeaders.push(auth);
     if (auth === "Bearer new-access") route.fulfill({ json: ME });
     else route.fulfill({ status: 401, json: { message: "expired" } });
