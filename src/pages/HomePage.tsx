@@ -16,6 +16,8 @@ import { isAdmin, isRecruiter, isUser } from "../lib/roles";
 import { JOB_CATEGORIES, categoryLabel, employmentTypeLabel, locationLabel } from "../lib/labels";
 import { loadErrorMessage } from "../lib/http";
 import { safeHttpUrl } from "../lib/safeUrl";
+import { RecentApplications } from "../components/RecentApplications";
+import { RecommendedJobs } from "../components/RecommendedJobs";
 import { SearchBar } from "../components/SearchBar";
 import { Alert, ButtonLink, EmptyState, Icon, SkeletonRows, cx } from "../components/ui";
 import type { IconName } from "../components/ui";
@@ -85,15 +87,6 @@ export default function HomePage() {
   });
   const categories = useQuery({ queryKey: queryKeys.categories, queryFn: fetchCategories });
 
-  const recruiterHref = isRecruiter(user?.role) ? "/recruiter" : "/register-company";
-  const secondary =
-    isAuthenticated && isRecruiter(user?.role)
-      ? { to: "/recruiter", label: t("home.ctaRecruiterDashboard") }
-      : isAuthenticated && isAdmin(user?.role)
-        ? { to: "/admin", label: t("home.ctaAdmin") }
-        : isAuthenticated && isUser(user?.role)
-          ? { to: "/applications", label: t("home.ctaMyApplications") }
-          : { to: "/register-company", label: t("home.ctaPostJob") };
   // The employer panel must not point a signed-in candidate at the guest-only company sign-up.
   const panel = isRecruiter(user?.role)
     ? { to: "/recruiter", label: t("home.ctaRecruiterDashboard") }
@@ -108,7 +101,7 @@ export default function HomePage() {
   const heroMore = Math.max(0, (jobTotal ?? 0) - featured.length);
 
   return (
-    <main className="jp-home">
+    <main className={cx("jp-home", candidateSignedIn && "is-candidate")}>
       <section className="jp-home-hero">
         <div className="jp-home-hero-inner">
           <div className="jp-home-hero-copy">
@@ -136,13 +129,6 @@ export default function HomePage() {
                   {t(item.key)}
                 </Link>
               ))}
-            </div>
-
-            <div className="jp-home-actions">
-              <ButtonLink to="/jobs">{t("home.ctaBrowse")}</ButtonLink>
-              <ButtonLink to={isAuthenticated ? secondary.to : recruiterHref} variant="secondary">
-                {isAuthenticated ? secondary.label : t("home.ctaPostJob")}
-              </ButtonLink>
             </div>
 
             <ul className="jp-home-trust">
@@ -241,6 +227,13 @@ export default function HomePage() {
       </section>
 
       <div className="jp-home-body">
+        {candidateSignedIn && (
+          <>
+            <RecentApplications />
+            <RecommendedJobs />
+          </>
+        )}
+
         <section className="jp-home-section" aria-labelledby="home-categories">
           <div className="jp-home-section-head">
             <div>
@@ -339,34 +332,36 @@ export default function HomePage() {
           )}
         </section>
 
-        <section className="jp-home-section jp-home-how" aria-labelledby="home-how">
-          <h2 className="jp-h2" id="home-how">
-            {t("home.howTitle")}
-          </h2>
-          <ol className="jp-steps">
-            <li>
-              <span className="jp-step-icon">
-                <Icon name="search" size={22} />
-              </span>
-              <strong>{t("home.how1Title")}</strong>
-              <span>{t("home.how1Text")}</span>
-            </li>
-            <li>
-              <span className="jp-step-icon">
-                <Icon name="upload" size={22} />
-              </span>
-              <strong>{t("home.how2Title")}</strong>
-              <span>{t("home.how2Text")}</span>
-            </li>
-            <li>
-              <span className="jp-step-icon">
-                <Icon name="chart" size={22} />
-              </span>
-              <strong>{t("home.how3Title")}</strong>
-              <span>{t("home.how3Text")}</span>
-            </li>
-          </ol>
-        </section>
+        {!candidateSignedIn && (
+          <section className="jp-home-section jp-home-how" aria-labelledby="home-how">
+            <h2 className="jp-h2" id="home-how">
+              {t("home.howTitle")}
+            </h2>
+            <ol className="jp-steps">
+              <li>
+                <span className="jp-step-icon">
+                  <Icon name="search" size={22} />
+                </span>
+                <strong>{t("home.how1Title")}</strong>
+                <span>{t("home.how1Text")}</span>
+              </li>
+              <li>
+                <span className="jp-step-icon">
+                  <Icon name="upload" size={22} />
+                </span>
+                <strong>{t("home.how2Title")}</strong>
+                <span>{t("home.how2Text")}</span>
+              </li>
+              <li>
+                <span className="jp-step-icon">
+                  <Icon name="chart" size={22} />
+                </span>
+                <strong>{t("home.how3Title")}</strong>
+                <span>{t("home.how3Text")}</span>
+              </li>
+            </ol>
+          </section>
+        )}
 
         <section className="jp-home-section" aria-labelledby="home-companies">
           <div className="jp-home-section-head">
@@ -420,32 +415,30 @@ export default function HomePage() {
           )}
         </section>
 
-        <section className={cx("jp-home-recruiter", candidateSignedIn && "is-note")} aria-labelledby="home-recruiter">
-          <div className="jp-home-recruiter-copy">
-            <h2 className="jp-h2" id="home-recruiter">
-              {t("home.recruiterTitle")}
-            </h2>
-            <p className="jp-home-recruiter-lead">{t("home.recruiterLead")}</p>
-            <ul className="jp-home-facts">
-              <li>
-                <Icon name="plus" size={16} /> {t("home.recruiterFactPost")}
-              </li>
-              <li>
-                <Icon name="users" size={16} /> {t("home.recruiterFactApplicants")}
-              </li>
-              <li>
-                <Icon name="building" size={16} /> {t("home.recruiterFactCompany")}
-              </li>
-            </ul>
-          </div>
-          {candidateSignedIn ? (
-            <p className="jp-home-recruiter-note">{t("home.recruiterCandidateNote")}</p>
-          ) : (
+        {!candidateSignedIn && (
+          <section className="jp-home-recruiter" aria-labelledby="home-recruiter">
+            <div className="jp-home-recruiter-copy">
+              <h2 className="jp-h2" id="home-recruiter">
+                {t("home.recruiterTitle")}
+              </h2>
+              <p className="jp-home-recruiter-lead">{t("home.recruiterLead")}</p>
+              <ul className="jp-home-facts">
+                <li>
+                  <Icon name="plus" size={16} /> {t("home.recruiterFactPost")}
+                </li>
+                <li>
+                  <Icon name="users" size={16} /> {t("home.recruiterFactApplicants")}
+                </li>
+                <li>
+                  <Icon name="building" size={16} /> {t("home.recruiterFactCompany")}
+                </li>
+              </ul>
+            </div>
             <ButtonLink to={panel.to} size="lg">
               {panel.label}
             </ButtonLink>
-          )}
-        </section>
+          </section>
+        )}
       </div>
     </main>
   );

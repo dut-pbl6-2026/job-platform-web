@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { JobSearchParams, SearchFacets } from "../types/job";
 import { EMPLOYMENT_OPTIONS, EXPERIENCE_OPTIONS, SALARY_BANDS_VND, splitCsv, toggleCsv } from "../lib/searchFilters";
@@ -88,6 +88,19 @@ function Radio({
   );
 }
 
+/** A group that starts folded unless one of its filters is on. */
+function FilterGroup({ title, active, children }: { title: string; active: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(active);
+  return (
+    <details className="jp-filter-group" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="jp-filter-title">{title}</summary>
+      <fieldset className="jp-filter-group" aria-label={title}>
+        {children}
+      </fieldset>
+    </details>
+  );
+}
+
 /**
  * Filter groups for the board: salary, level, type, skills. Category and place have their own rows
  * above the board. Every change goes straight to the URL (`onChange`), the single source of truth.
@@ -163,8 +176,7 @@ export function AdvancedFilters({ params, facets, onChange }: Props) {
         ))}
       </fieldset>
 
-      <fieldset className="jp-filter-group">
-        <legend className="jp-filter-title">{t("jobs.filters.typeGroup")}</legend>
+      <FilterGroup title={t("jobs.filters.typeGroup")} active={selectedTypes.length > 0}>
         {EMPLOYMENT_OPTIONS.map((value) => (
           <Checkbox
             key={value}
@@ -174,10 +186,9 @@ export function AdvancedFilters({ params, facets, onChange }: Props) {
             onChange={() => onChange({ employmentType: toggleCsv(params.employmentType, value) || undefined })}
           />
         ))}
-      </fieldset>
+      </FilterGroup>
 
-      <fieldset className="jp-filter-group">
-        <legend className="jp-filter-title">{t("jobs.filters.skillsGroup")}</legend>
+      <FilterGroup title={t("jobs.filters.skillsGroup")} active={selectedSkills.length > 0}>
         <label className="jp-sr" htmlFor={`${uid}-skill`}>
           {t("jobs.filters.addSkill")}
         </label>
@@ -222,7 +233,7 @@ export function AdvancedFilters({ params, facets, onChange }: Props) {
             onChange={(e) => onChange({ skillOp: e.target.checked ? "and" : undefined })}
           />
         )}
-      </fieldset>
+      </FilterGroup>
     </div>
   );
 }

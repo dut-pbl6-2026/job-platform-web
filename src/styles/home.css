@@ -836,3 +836,16 @@
     width: 100%;
   }
 }
+
+/* A signed-in candidate came back to search and check, not to be sold the product. */
+.jp-home.is-candidate .jp-home-art,
+.jp-home.is-candidate .jp-home-stats,
+.jp-home.is-candidate .jp-home-trust,
+.jp-home.is-candidate .jp-home-lead { display: none; }
+.jp-home.is-candidate .jp-home-hero-inner { grid-template-columns: minmax(0, 1fr); padding-block: var(--sp-8) var(--sp-6); }
+.jp-home.is-candidate .jp-home-body { padding-top: var(--sp-8); gap: var(--sp-12); }
+.jp-home.is-candidate .jp-home-body > .jp-reco { margin: 0; }
+.jp-home.is-candidate .jp-home-title { font-size: 30px; max-width: none; }
+.jp-home.is-candidate .jp-home-kicker,
+.jp-home.is-candidate .jp-home-title br { display: none; }
+.jp-home.is-candidate .jp-home-hero::after { display: none; }

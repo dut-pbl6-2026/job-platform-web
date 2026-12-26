@@ -343,7 +343,6 @@ export function JobFormDialog({
                     <legend id="post-step-basics" ref={stepRef} tabIndex={-1}>
                       {t("recruiter.post.wizard.basicsTitle")}
                     </legend>
-                    <p className="jp-wizard-lead">{t("recruiter.post.wizard.basicsLead")}</p>
 
                     <Field id="post-title" label={t("recruiter.post.titleLabel")} required error={errors.title}>
                       <Input
@@ -421,7 +420,6 @@ export function JobFormDialog({
                     <legend id="post-step-content" ref={stepRef} tabIndex={-1}>
                       {t("recruiter.post.wizard.contentTitle")}
                     </legend>
-                    <p className="jp-wizard-lead">{t("recruiter.post.wizard.contentLead")}</p>
 
                     <Field
                       id="post-description"
@@ -432,7 +430,7 @@ export function JobFormDialog({
                     >
                       <Textarea
                         id="post-description"
-                        rows={6}
+                        rows={4}
                         value={form.description}
                         onChange={(e) => set("description", e.target.value)}
                       />
@@ -441,7 +439,7 @@ export function JobFormDialog({
                     <Field id="post-requirements" label={t("recruiter.post.requirementsLabel")} optional>
                       <Textarea
                         id="post-requirements"
-                        rows={4}
+                        rows={3}
                         value={form.requirements}
                         onChange={(e) => set("requirements", e.target.value)}
                       />
@@ -455,7 +453,7 @@ export function JobFormDialog({
                     >
                       <Textarea
                         id="post-benefits"
-                        rows={3}
+                        rows={2}
                         value={form.benefits}
                         onChange={(e) => set("benefits", e.target.value)}
                       />

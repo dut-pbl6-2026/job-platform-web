@@ -47,12 +47,15 @@ export default function ConnectedAppsPage() {
           ))}
         </div>
         <aside className="jp-apps-aside">
-          <h2 className="jp-h3">{t("connectedApps.aboutTitle")}</h2>
-          <ul>
-            <li>{t("connectedApps.about1")}</li>
-            <li>{t("connectedApps.about2")}</li>
-            <li>{t("connectedApps.about3")}</li>
-          </ul>
+          {/* The one warning worth reading unasked; how access works is a click away. */}
+          <p>{t("connectedApps.about3")}</p>
+          <details>
+            <summary>{t("connectedApps.aboutTitle")}</summary>
+            <ul>
+              <li>{t("connectedApps.about1")}</li>
+              <li>{t("connectedApps.about2")}</li>
+            </ul>
+          </details>
         </aside>
       </div>
     </main>

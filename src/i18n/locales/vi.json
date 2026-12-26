@@ -202,7 +202,9 @@
     "title": "Ngành nghề",
     "loadFailed": "Chưa tải được danh mục ngành nghề nên chưa lọc theo ngành được.",
     "retrying": "Đang thử lại…",
-    "retry": "Thử lại"
+    "retry": "Thử lại",
+    "more": "Thêm {{count}} ngành",
+    "less": "Thu gọn"
   },
   "jobs": {
     "title": "Việc làm",
@@ -773,6 +775,12 @@
       "email": "Email",
       "role": "Vai trò",
       "company": "Công ty"
+    },
+    "completeness": {
+      "title": "Hồ sơ đã có {{done}}/{{total}} mục",
+      "headline": "Chức danh",
+      "phone": "Số điện thoại",
+      "summary": "Giới thiệu"
     }
   },
   "resumeScore": {
@@ -890,19 +898,15 @@
       "applicantsFailed": "Chưa tải được",
       "applicantsCount": "{{count}} hồ sơ",
       "chartTitle": "Hồ sơ theo tin",
-      "chartLead": "Số hồ sơ đã nhận cho các tin gần nhất.",
       "chartEmpty": "Chưa có tin nào để thống kê.",
       "quickTitle": "Việc cần làm",
       "chartNoData": "Chưa có hồ sơ nào cho các tin này.",
       "companyTitle": "Công ty của bạn",
       "companyLink": "Xem hồ sơ công ty",
       "statusTitle": "Trạng thái hồ sơ",
-      "statusLead": "Tỉ lệ hồ sơ theo trạng thái trong các tin gần đây.",
       "statusCenter": "hồ sơ",
       "statusEmpty": "Chưa có hồ sơ nào để thống kê.",
-      "activityTitle": "Hoạt động 7 ngày",
-      "activityLead": "Số hồ sơ nhận được mỗi ngày.",
-      "recentLead": "Hiệu quả từng tin: số hồ sơ, trạng thái và ngày đăng."
+      "activityTitle": "Hoạt động 7 ngày"
     },
     "jobs": {
       "title": "Quản lý tin tuyển dụng",
@@ -996,10 +1000,8 @@
         "label": "Các bước đăng tin",
         "basicsTitle": "Thông tin cơ bản",
         "basicsHint": "Vị trí và địa điểm",
-        "basicsLead": "Đây là những gì ứng viên dùng để lọc và tìm thấy tin của bạn.",
         "contentTitle": "Mô tả & lương",
         "contentHint": "Nội dung và khoảng lương",
-        "contentLead": "Viết đủ để ứng viên biết họ sẽ làm gì, cần gì, và mức lương bạn trả.",
         "publishTitle": "Xem lại tin",
         "publishHint": "Kiểm tra lần cuối",
         "publishLead": "Đây là cách tin của bạn hiển thị với ứng viên. Kiểm tra lần cuối rồi đăng.",
@@ -1484,7 +1486,6 @@
     "kicker": "Việc làm trên toàn quốc",
     "title": "Tìm việc phù hợp, tuyển người đúng.",
     "lead": "Tìm việc theo vị trí, kỹ năng và địa điểm; nhà tuyển dụng đăng tin và quản lý hồ sơ ứng viên trên cùng một nền tảng.",
-    "ctaBrowse": "Xem tất cả việc làm",
     "ctaPostJob": "Đăng tuyển miễn phí",
     "ctaRecruiterDashboard": "Vào bảng điều khiển",
     "ctaAdmin": "Vào quản trị",
@@ -1508,7 +1509,6 @@
     "recruiterFactApplicants": "Quản lý hồ sơ ứng viên",
     "recruiterFactCompany": "Hồ sơ công ty công khai",
     "ctaManageJobs": "Quản lý tin tuyển dụng",
-    "recruiterCandidateNote": "Tài khoản ứng viên không đăng tin được. Nhà tuyển dụng đăng ký riêng bằng email công ty, sau khi đăng xuất khỏi tài khoản này.",
     "popular": "Tìm nhiều:",
     "popularReact": "React",
     "popularMarketing": "Marketing",
@@ -1548,7 +1548,8 @@
     "companiesLead": "Những công ty đang tuyển trên nền tảng",
     "companyView": "Xem tin",
     "titleLead": "Tìm việc phù hợp,",
-    "titleAccent": "tuyển người đúng."
+    "titleAccent": "tuyển người đúng.",
+    "myApplications": "Đơn gần đây"
   },
   "workspace": {
     "home": "Về trang chủ",
@@ -1603,7 +1604,6 @@
     "saved": "Đã lưu thông tin công ty.",
     "saveFailed": "Chưa lưu được thông tin công ty. Nội dung bạn nhập vẫn được giữ.",
     "memberReason": "Chỉ quản trị viên công ty được sửa thông tin công ty.",
-    "memberReadOnly": "Thông tin công ty chỉ đọc",
     "teamTitle": "Cộng tác",
     "teamLead": "Quản lý mã mời và yêu cầu tham gia công ty.",
     "logoHint": "Địa chỉ http(s), ví dụ https://congty.vn/logo.png.",
@@ -1650,7 +1650,12 @@
       "online": "Trực tuyến",
       "onsite": "Tại văn phòng",
       "phone": "Điện thoại"
-    }
+    },
+    "viewGroup": "Cách xem",
+    "viewList": "Danh sách",
+    "viewMonth": "Lịch tháng",
+    "upcoming": "Sắp tới",
+    "past": "Đã qua"
   },
   "bell": {
     "label": "Thông báo",

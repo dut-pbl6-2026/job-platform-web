@@ -134,29 +134,24 @@ function MemberView({ company }: { company: CompanyDetail }) {
       <Alert tone="info" className="jp-panel-alert">
         {t("company.memberReason")}
       </Alert>
-      <fieldset className="jp-form-grid jp-company-fieldset" disabled aria-label={t("company.memberReadOnly")}>
-        <Field id="company-name" label={t("company.name")}>
-          <Input value={company.name} readOnly />
-        </Field>
-        <Field id="company-tax" label={t("company.taxCode")}>
-          <Input value={company.taxCode ?? ""} readOnly />
-        </Field>
-        <Field id="company-industry" label={t("company.industry")}>
-          <Input value={company.industry ?? ""} readOnly />
-        </Field>
-        <Field id="company-size" label={t("company.size")}>
-          <Input value={company.size ?? ""} readOnly />
-        </Field>
-        <Field id="company-address" label={t("company.address")} className="jp-field--wide">
-          <Input value={company.address ?? ""} readOnly />
-        </Field>
-        <Field id="company-website" label={t("company.website")} className="jp-field--wide">
-          <Input value={company.website ?? ""} readOnly />
-        </Field>
-        <Field id="company-description" label={t("company.description")} className="jp-field--wide">
-          <Textarea rows={5} value={company.description ?? ""} readOnly />
-        </Field>
-      </fieldset>
+      <dl className="jp-review-list">
+        {(
+          [
+            [t("company.name"), company.name],
+            [t("company.taxCode"), company.taxCode],
+            [t("company.industry"), company.industry],
+            [t("company.size"), company.size],
+            [t("company.address"), company.address],
+            [t("company.website"), company.website],
+            [t("company.description"), company.description],
+          ] as const
+        ).map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value?.trim() || t("common.notProvided")}</dd>
+          </div>
+        ))}
+      </dl>
     </Panel>
   );
 }
@@ -262,7 +257,7 @@ function CompanyEditor({ company, onSaved }: { company: CompanyDetail; onSaved: 
         >
           <Textarea rows={6} value={form.description} onChange={(e) => set("description", e.target.value)} />
         </Field>
-        <div className="jp-form-actions jp-field--wide">
+        <div className="jp-form-actions jp-form-actions--sticky jp-field--wide">
           <Button type="submit" loading={saving}>
             {saving ? t("company.saving") : t("company.save")}
           </Button>

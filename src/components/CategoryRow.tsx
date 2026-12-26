@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Category, SearchFacets } from "../types/job";
 import { JOB_CATEGORIES } from "../lib/labels";
 import { Button, FilterChip } from "./ui";
+
+const FIRST_ROW = 6;
 
 type Props = {
   /** GET /api/categories: a chip is enabled once its backend category is known. */
@@ -23,13 +26,18 @@ type Props = {
 export function CategoryRow({ categories, selectedName, facets, loadFailed, retrying, onRetry, onSelect }: Props) {
   const { t } = useTranslation();
   const known = (name: string) => categories.some((c) => c.name.toLowerCase() === name.toLowerCase());
+  const [all, setAll] = useState(false);
+  // One row by default; a selected category further down the list still shows.
+  const visible = JOB_CATEGORIES.filter(
+    (cat, index) => all || index < FIRST_ROW || cat.name.toLowerCase() === selectedName?.toLowerCase(),
+  );
   const countOf = (name: string) => facets?.category?.find((b) => b.value.toLowerCase() === name.toLowerCase())?.count;
 
   return (
     <div className="jp-cats">
       <h2 className="jp-sr">{t("categories.title")}</h2>
       <ul className="jp-cats-list">
-        {JOB_CATEGORIES.map((cat) => {
+        {visible.map((cat) => {
           const enabled = known(cat.name);
           const pressed = enabled && selectedName?.toLowerCase() === cat.name.toLowerCase();
           return (
@@ -45,6 +53,11 @@ export function CategoryRow({ categories, selectedName, facets, loadFailed, retr
             </li>
           );
         })}
+        <li>
+          <Button variant="ghost" aria-expanded={all} onClick={() => setAll((value) => !value)}>
+            {all ? t("categories.less") : t("categories.more", { count: JOB_CATEGORIES.length - visible.length })}
+          </Button>
+        </li>
       </ul>
       {loadFailed && (
         <p className="jp-cats-error" role="alert">

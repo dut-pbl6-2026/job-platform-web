@@ -313,3 +313,5 @@
 @media (max-width: 767px) {
   .jp-recruiter-row-actions { text-align: left; }
 }
+
+.jp-dash-grid + .jp-chart-grid { margin-top: var(--sp-6); }

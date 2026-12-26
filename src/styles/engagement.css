@@ -927,3 +927,7 @@ a.jp-cand-avatar:hover { text-decoration: none; box-shadow: 0 0 0 2px var(--c-na
 
 .jp-cand-name { overflow-wrap: anywhere; white-space: normal; }
 
+/* Interviews open as a list; the month grid is one click away. */
+.jp-cal-views { grid-column: 1 / -1; display: flex; gap: var(--sp-2); }
+.jp-cal-wrap.is-list { grid-template-columns: minmax(0, 860px); }
+.jp-cal-list-wrap > section + section { margin-top: var(--sp-6); }

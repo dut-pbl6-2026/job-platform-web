@@ -233,3 +233,24 @@ test("a kanban card moves from the keyboard, without dragging", async ({ page })
   await expect.poll(() => moves).toEqual([{ status: "reviewed" }]);
   await expect(page).toHaveURL(/\/recruiter\/candidates/);
 });
+
+test("home shows a signed-in candidate their latest applications first", async ({ page }) => {
+  await signIn(page, "User");
+  await page.route(
+    (url) => url.pathname === "/api/applications/me",
+    (route) =>
+      route.fulfill({
+        json: {
+          items: [
+            { id: APPLICATION_ID, jobId: JOB_ID, jobTitle: JOB.title, status: "reviewed", createdAt: JOB.createdAt },
+          ],
+          total: 1,
+          page: 1,
+          size: 3,
+        },
+      }),
+  );
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Đơn gần đây" })).toBeInViewport();
+  await expect(page.getByRole("list", { name: "Đơn gần đây" }).getByRole("link", { name: JOB.title })).toBeVisible();
+});
