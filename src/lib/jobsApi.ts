@@ -21,6 +21,8 @@ export function normalizeJob(raw: object): Job {
   const employment = s("employmentType");
   const experience = s("experienceLevel");
   return {
+    postedByMe: typeof o.postedByMe === "boolean" ? o.postedByMe : undefined,
+    canManage: typeof o.canManage === "boolean" ? o.canManage : undefined,
     ...o,
     id: String(o.id ?? ""),
     title: s("title") ?? "",

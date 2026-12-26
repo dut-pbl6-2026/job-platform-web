@@ -20,3 +20,20 @@ export function formatDateTime(iso: string | null | undefined): string {
   const time = d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false });
   return `${time} ${d.toLocaleDateString("vi-VN")}`;
 }
+
+/** Local date + time from a form → the UTC ISO instant the API stores. "" when unparseable. */
+export function localDateTimeToUtcIso(date: string, time: string): string {
+  const local = new Date(`${date}T${time}:00`);
+  return Number.isNaN(local.getTime()) ? "" : local.toISOString();
+}
+
+/** "03/2022", or "" when the value is missing or not a date. */
+export function formatMonth(iso: string | null | undefined): string {
+  const d = toDate(iso);
+  return d ? `${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}` : "";
+}
+
+/** "14:05 31/1", for feeds where the year would be noise. "" when the value is missing or not a date. */
+export function formatDayTime(iso: string | null | undefined): string {
+  return formatDateTime(iso).replace(/\/\d{4}$/, "");
+}

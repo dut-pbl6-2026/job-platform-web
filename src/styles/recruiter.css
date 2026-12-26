@@ -291,7 +291,7 @@
 }
 .jp-match-score-value {
   min-width: 2ch;
-  color: var(--c-navy);
+  color: var(--c-link);
   font-size: var(--fs-title);
   font-weight: 800;
   text-align: center;

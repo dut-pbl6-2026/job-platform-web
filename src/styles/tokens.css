@@ -4,6 +4,7 @@
  */
 
 :root {
+  color-scheme: light;
   /* Color: every hue has one fixed job (plan §2.1 rule 6). */
   --c-navy: #133a6b;          /* shell bar, column header, primary action */
   --c-navy-strong: #0e2c52;   /* hover / pressed of navy */
@@ -14,6 +15,7 @@
   --c-rule: #dde3eb;          /* row rules, borders */
   --c-amber: #f5b400;         /* "your selection": fill or band only, never text on white */
   --c-amber-soft: #fff6d9;    /* selected row */
+  --c-on-amber: #14202e;     /* text on amber fills, in both themes */
   --c-new: #d2232a;           /* "New" marker, always square + word */
   --c-danger: #b42318;        /* errors, always with icon + text */
   --c-success: #1f7a4d;       /* approved / done, with text */
@@ -27,6 +29,13 @@
   --c-success-soft: #eef7f2;
   --c-warning-soft: #fcf6e6;
   --c-info-soft: #eef3fa;
+  --c-danger-line: #f1c4c0;
+  --c-success-line: #bfdccb;
+  --c-warning-line: #ead9a6;
+  --c-info-line: #cbd8ea;
+  --c-danger-ink: #7a1a12;
+  --c-success-ink: #14532f;
+  --c-warning-ink: #5c3d00;
 
   /* Type: one family, five steps. */
   --font-sans: "Be Vietnam Pro", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -43,6 +52,7 @@
   --sp-2: 8px;
   --sp-3: 12px;
   --sp-4: 16px;
+  --sp-5: 20px;
   --sp-6: 24px;
   --sp-8: 32px;
   --sp-12: 48px;
@@ -54,6 +64,9 @@
   --focus-ring: 2px solid var(--c-navy);
   --focus-ring-on-navy: 2px solid var(--c-amber);
   --focus-offset: 2px;
+  --c-link: var(--c-navy);
+  /* The Vialo lockup: navy on light surfaces, white on dark ones. */
+  --c-brand: #133a6b;
 }
 
 /* Base */
@@ -70,7 +83,7 @@ html {
 }
 
 a {
-  color: var(--c-navy);
+  color: var(--c-link);
   text-decoration: none;
 }
 a:hover { text-decoration: underline; }
@@ -129,4 +142,45 @@ html {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/*
+ * Dark theme, opt-in through <html data-theme="dark"> (see lib/theme.ts). Every value is a token
+ * override, so components keep reading the same names. Navy stays a dark surface (white text on it);
+ * --c-link is the one text color that must lighten to keep 4.5:1 on the dark ground.
+ */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --c-navy: #1d4b85;
+  --c-navy-strong: #163a69;
+  --c-ground: #0b1220;
+  --c-surface: #111a2a;
+  --c-ink: #e6edf6;
+  --c-muted: #a7b4c6;
+  --c-rule: #253248;
+  --c-amber: #f5b400;
+  --c-amber-soft: #3a2f0e;
+  --c-new: #ff6b6b;
+  --c-danger: #ff8a80;
+  --c-success: #66d19e;
+  --c-warning: #f2c14e;
+  --c-on-navy-muted: #c9d6ea;
+  --c-navy-line: #3f5d84;
+  --c-control: #55657c;
+  --c-row-rule: #1c2637;
+  --c-hover: #172236;
+  --c-danger-soft: #3a1512;
+  --c-success-soft: #102a20;
+  --c-warning-soft: #2e2408;
+  --c-info-soft: #16233a;
+  --c-danger-line: #5b2620;
+  --c-success-line: #1f4a36;
+  --c-warning-line: #4a3a12;
+  --c-info-line: #243a5c;
+  --c-danger-ink: #fecaca;
+  --c-success-ink: #bbf7d0;
+  --c-warning-ink: #fde68a;
+  --c-link: #8fb6e8;
+  --c-brand: #ffffff;
 }
