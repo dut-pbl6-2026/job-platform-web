@@ -252,10 +252,9 @@ export default function HomePage() {
           </div>
           <ul className="jp-home-cats">
             {JOB_CATEGORIES.map((cat) => {
-              const found = (categories.data ?? []).find((c) => c.name.toLowerCase() === cat.name.toLowerCase());
               return (
                 <li key={cat.name}>
-                  <Link className="jp-cattile" to={`/jobs?category=${encodeURIComponent(found?.id ?? cat.name)}`}>
+                  <Link className="jp-cattile" to={`/jobs?category=${encodeURIComponent(cat.name)}`}>
                     <span className="jp-cattile-icon">
                       <Icon name={CATEGORY_ICONS[cat.name]} size={22} />
                     </span>
