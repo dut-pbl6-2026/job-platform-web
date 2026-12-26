@@ -6,6 +6,7 @@ import { RecruiterShell } from "../components/RecruiterShell";
 import { EmailComposerDialog } from "../components/EmailComposerDialog";
 import { InterviewDialog } from "../components/InterviewDialog";
 import { StageBoard } from "../components/StageBoard";
+import { DecisionDialog, isDecision, type Decision } from "../components/DecisionDialog";
 import {
   Alert,
   Button,
@@ -16,7 +17,7 @@ import {
   Panel,
   SkeletonRows,
   SkeletonBlock,
-  StatusMark,
+  ActionMenu,
   cx,
 } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
@@ -64,6 +65,7 @@ export default function RecruiterCandidatesPage() {
   const [emailFor, setEmailFor] = useState<Application | null>(null);
   const [interviewFor, setInterviewFor] = useState<Application | null>(null);
   const [dragging, setDragging] = useState<Application | null>(null);
+  const [decision, setDecision] = useState<Decision | null>(null);
   // A drag that ends over a column must not also count as a click on the card.
   const draggedRef = useRef(false);
   const [hover, setHover] = useState<ApplicationStatus | null>(null);
@@ -208,13 +210,18 @@ export default function RecruiterCandidatesPage() {
     const application = dragging;
     setDragging(null);
     if (application.status === status || !canMove(application, status)) return;
-    move.mutate({ id: application.id, next: status });
+    moveTo(application, status);
+  }
+
+  function moveTo(application: Application, next: ApplicationStatus) {
+    const name = application.applicantName || application.applicantEmail || t("recruiter.candidates.anonymous");
+    if (isDecision(next)) setDecision({ id: application.id, name, next });
+    else move.mutate({ id: application.id, next });
   }
 
   return (
     <RecruiterShell
       title={t("recruiter.candidates.title")}
-      lead={t("recruiter.candidates.lead")}
       actions={
         <ButtonLink to="/recruiter/jobs?new=1" icon="plus">
           {t("recruiter.jobs.newJob")}
@@ -276,7 +283,6 @@ export default function RecruiterCandidatesPage() {
           {view === "stage" && selectedJob && <StageBoard jobId={selectedJob.id} applications={applications} />}
 
           <Panel className={view === "stage" ? "jp-hidden" : undefined} title={t("recruiter.candidates.pipelineTitle")}>
-            <p className="jp-dash-note">{t("recruiter.candidates.pipelineLead")}</p>
             <div className="jp-pipe" role="img" aria-label={t("recruiter.candidates.pipelineAria", { total })}>
               {APPLICATION_STATUSES.map((status) => {
                 const count = columnCount(status);
@@ -383,6 +389,8 @@ export default function RecruiterCandidatesPage() {
                           onClick={(event) => activateCard(event.target)}
                           onKeyDown={(event) => {
                             if (event.key !== "Enter" && event.key !== " ") return;
+                            // Controls inside the card (and their menu, which bubbles here) keep their keys.
+                            if ((event.target as HTMLElement).closest("a,button")) return;
                             event.preventDefault();
                             activateCard(event.target);
                           }}
@@ -403,11 +411,44 @@ export default function RecruiterCandidatesPage() {
                                 <span>{application.applicantEmail}</span>
                               )}
                             </div>
-                            {typeof application.score === "number" && (
-                              <span className="jp-cand-score" title={t("recruiter.candidates.scoreTitle")}>
-                                {Math.round(application.score)}
-                              </span>
-                            )}
+                            <ActionMenu
+                              label={t("recruiter.applications.actionsOf", {
+                                name: name || t("recruiter.candidates.anonymous"),
+                              })}
+                              items={[
+                                {
+                                  label: t("recruiter.candidates.openApplication"),
+                                  icon: "file",
+                                  to: `/recruiter/applications/${application.id}`,
+                                },
+                                // Moving without a mouse: the same steps a drag can reach.
+                                ...next.map((target) => ({
+                                  label: t("decision.confirm", { status: STATUS_LABEL[target] }),
+                                  icon: "arrowRight" as const,
+                                  tone: target === "rejected" ? ("danger" as const) : undefined,
+                                  onSelect: () => moveTo(application, target),
+                                })),
+                                {
+                                  label: t("recruiter.applications.email"),
+                                  icon: "mail",
+                                  onSelect: () => setEmailFor(application),
+                                },
+                                ...(canScheduleInterview(application.status)
+                                  ? [
+                                      {
+                                        label: t("recruiter.applications.schedule"),
+                                        icon: "calendar" as const,
+                                        onSelect: () => setInterviewFor(application),
+                                      },
+                                    ]
+                                  : []),
+                                {
+                                  label: t("recruiter.candidates.openJob"),
+                                  icon: "external",
+                                  to: `/recruiter/jobs/${application.jobId}/applications`,
+                                },
+                              ]}
+                            />
                           </div>
 
                           <p className="jp-cand-meta">
@@ -415,66 +456,12 @@ export default function RecruiterCandidatesPage() {
                               <Icon name="clock" size={13} />
                               {formatDate(application.createdAt)}
                             </span>
-                            {application.coverLetter && (
-                              <span title={application.coverLetter}>
-                                <Icon name="file" size={13} />
-                                {t("recruiter.candidates.hasLetter")}
+                            {typeof application.score === "number" && (
+                              <span className="jp-cand-score" title={t("recruiter.candidates.scoreTitle")}>
+                                {Math.round(application.score)}
                               </span>
                             )}
                           </p>
-
-                          <div className="jp-cand-actions">
-                            <button
-                              type="button"
-                              className="jp-icon-btn"
-                              title={t("recruiter.email.title")}
-                              aria-label={t("recruiter.candidates.emailAria", { name: name || "" })}
-                              onClick={() => setEmailFor(application)}
-                            >
-                              <Icon name="mail" size={16} />
-                            </button>
-                            {canScheduleInterview(application.status) && (
-                              <button
-                                type="button"
-                                className="jp-icon-btn"
-                                title={t("recruiter.interview.title")}
-                                aria-label={t("recruiter.candidates.scheduleAria", { name: name || "" })}
-                                onClick={() => setInterviewFor(application)}
-                              >
-                                <Icon name="calendar" size={16} />
-                              </button>
-                            )}
-                            <Link
-                              className="jp-icon-btn"
-                              title={t("recruiter.candidates.openApplication")}
-                              aria-label={t("recruiter.candidates.openApplication")}
-                              to={`/recruiter/applications/${application.id}`}
-                            >
-                              <Icon name="file" size={16} />
-                            </Link>
-                            <Link
-                              className="jp-icon-btn"
-                              title={t("recruiter.candidates.openJob")}
-                              aria-label={t("recruiter.candidates.openJob")}
-                              to={`/recruiter/jobs/${application.jobId}/applications`}
-                            >
-                              <Icon name="external" size={16} />
-                            </Link>
-                          </div>
-
-                          {next.length === 0 && (
-                            <StatusMark
-                              tone={
-                                application.status === "rejected"
-                                  ? "danger"
-                                  : application.status === "cancelled"
-                                    ? "neutral"
-                                    : "success"
-                              }
-                            >
-                              {t("recruiter.candidates.closed")}
-                            </StatusMark>
-                          )}
                         </article>
                       );
                     })}
@@ -499,6 +486,12 @@ export default function RecruiterCandidatesPage() {
         </>
       )}
 
+      <DecisionDialog
+        decision={decision}
+        busy={move.isPending}
+        onClose={() => setDecision(null)}
+        onConfirm={({ id, next }) => move.mutate({ id, next }, { onSettled: () => setDecision(null) })}
+      />
       <EmailComposerDialog
         open={Boolean(emailFor)}
         application={emailFor}

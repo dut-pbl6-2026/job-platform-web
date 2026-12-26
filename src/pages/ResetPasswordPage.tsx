@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ExpiredLink } from "../components/ExpiredLink";
 import { Alert, AuthLayout, Button, Field, Input, PasswordInput, PasswordRules } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
 import { validatePassword } from "../lib/validation";
@@ -12,7 +13,7 @@ type FieldErrors = { token?: string; pwd?: string; confirm?: string };
 export default function ResetPasswordPage() {
   const { t } = useTranslation();
   useDocumentTitle(t("auth.reset.title"));
-  const { resetPassword } = useAuth();
+  const { resetPassword, forgotPassword } = useAuth();
   const nav = useNavigate();
   const [params] = useSearchParams();
   const prefilled = useMemo(() => params.get("token") || "", [params]);
@@ -32,7 +33,6 @@ export default function ResetPasswordPage() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setErr(null);
-    setExpired(false);
     setMsg(null);
     const fe: FieldErrors = {};
     if (!token.trim()) fe.token = t("auth.reset.tokenRequired");
@@ -53,13 +53,23 @@ export default function ResetPasswordPage() {
     } catch (ex: unknown) {
       if (httpStatus(ex) === 401) {
         setExpired(true);
-        setErr(t("auth.reset.invalidToken"));
       } else {
         setErr(apiErrorMessage(ex, t("auth.reset.failed")));
       }
     } finally {
       setLoading(false);
     }
+  }
+
+  if (expired) {
+    return (
+      <ExpiredLink
+        send={forgotPassword}
+        sentMessage={t("auth.forgot.sent")}
+        rateLimitedMessage={t("auth.forgot.rateLimited")}
+        failedMessage={t("auth.forgot.failed")}
+      />
+    );
   }
 
   return (
@@ -72,32 +82,22 @@ export default function ResetPasswordPage() {
         </Link>
       }
     >
-      {err && (
-        <Alert
-          tone="error"
-          action={
-            expired ? (
-              <Link className="jp-link" to="/forgot-password">
-                {t("auth.reset.getNewLink")}
-              </Link>
-            ) : undefined
-          }
-        >
-          {err}
-        </Alert>
-      )}
+      {err && <Alert tone="error">{err}</Alert>}
       {msg && <Alert tone="success">{msg}</Alert>}
 
       <form className="jp-form" onSubmit={onSubmit} noValidate>
-        <Field
-          id="reset-token"
-          label={t("auth.reset.tokenLabel")}
-          required
-          hint={prefilled ? t("auth.reset.tokenPrefilled") : t("auth.reset.tokenHint")}
-          error={fieldErr.token}
-        >
-          <Input autoComplete="off" spellCheck={false} value={token} onChange={(e) => setToken(e.target.value)} />
-        </Field>
+        {/* From the email link the code is already known: nothing to show or retype. */}
+        {!prefilled && (
+          <Field
+            id="reset-token"
+            label={t("auth.reset.tokenLabel")}
+            required
+            hint={t("auth.reset.tokenHint")}
+            error={fieldErr.token}
+          >
+            <Input autoComplete="off" spellCheck={false} value={token} onChange={(e) => setToken(e.target.value)} />
+          </Field>
+        )}
 
         <Field
           id="reset-pwd"

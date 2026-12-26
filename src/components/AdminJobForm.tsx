@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, Field, Icon, Input, Select, Textarea } from "./ui";
@@ -90,6 +90,7 @@ export function AdminJobForm({
   busyLabel,
   onSubmit,
   onCancel,
+  onDirtyChange,
 }: {
   idPrefix: string;
   initial?: PendingJob | null;
@@ -97,6 +98,8 @@ export function AdminJobForm({
   busyLabel: string;
   onSubmit: (input: AdminJobInput) => Promise<void>;
   onCancel: () => void;
+  /** Tells a surrounding dialog whether closing it would lose typed changes. */
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<Draft>(() => toDraft(initial));
@@ -107,6 +110,12 @@ export function AdminJobForm({
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const id = (name: string) => `${idPrefix}-${name}`;
+
+  const [baseline] = useState(() => JSON.stringify(toDraft(initial)));
+  const dirty = JSON.stringify(draft) !== baseline;
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();

@@ -19,7 +19,7 @@ export default function InterviewsPage() {
 
   return (
     <main className="jp-page">
-      <PageHead title={t("interviews.title")} lead={t("interviews.lead")} />
+      <PageHead title={t("interviews.title")} />
       {interviews.isPending && <SkeletonBlock height={380} label={t("interviews.loading")} />}
       {interviews.isError && (
         <Alert

@@ -108,7 +108,7 @@
   background: var(--c-surface);
   border: 1px solid var(--c-rule);
   border-radius: var(--radius-panel);
-  overflow: hidden;
+  overflow-x: auto;
 }
 .jp-table { width: 100%; border-collapse: collapse; }
 .jp-table thead th {
@@ -146,15 +146,6 @@
 .jp-user-name span { display: block; font-size: 14px; font-weight: 400; color: var(--c-muted); }
 .jp-table .jp-table-actions { text-align: right; }
 .jp-table-actions .jp-muted { font-size: 14px; }
-
-.jp-confirm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--sp-2) var(--sp-3);
-}
-.jp-confirm-text { font-size: 14px; font-weight: 600; }
 
 .jp-user-filters {
   display: grid;
@@ -194,7 +185,7 @@
     color: var(--c-muted);
   }
   .jp-table--users tbody td.jp-table-actions { flex: 1 1 100%; margin-top: var(--sp-3); text-align: left; }
-  .jp-table--users .jp-confirm { justify-content: flex-start; }
+
   .jp-table--users .jp-table-actions .jp-btn { flex: 1 1 auto; }
 }
 
@@ -255,21 +246,21 @@
 .jp-queue-detail .jp-detail-section + .jp-detail-section { margin: 0; padding: 0; border: 0; }
 .jp-queue-detail .jp-detail-section .jp-h3 { font-size: var(--fs-body); }
 
-.jp-queue-reject {
-  display: grid;
-  gap: var(--sp-3);
-  max-width: 720px;
-  padding: var(--sp-4) var(--sp-6) var(--sp-6);
-  border-top: 1px solid var(--c-row-rule);
-}
-
 /* Job management: status column, edit form and delete confirmations under a row ----------------------- */
 
-.jp-queue--manage { --queue-cols: minmax(0, 1fr) 120px 156px 96px 360px; }
+.jp-queue--manage { --queue-cols: minmax(0, 1fr) 120px 156px 96px 180px; }
 .jp-job-filters { grid-template-columns: minmax(0, 1fr) 240px auto; }
 .jp-queue-more { padding-top: var(--sp-2); border-top: 1px solid var(--c-row-rule); }
-.jp-queue-edit { background: var(--c-surface); }
-.jp-queue-edit > .jp-h3 { margin: 0; font-size: var(--fs-body); }
+/* A long form in a dialog: save stays in reach at the bottom of the scrolling body. */
+.jp-queue-edit .jp-form-actions {
+  position: sticky;
+  bottom: calc(-1 * var(--sp-6));
+  margin: 0 calc(-1 * var(--sp-6)) calc(-1 * var(--sp-6));
+  padding: var(--sp-4) var(--sp-6);
+  background: var(--c-surface);
+  border-top: 1px solid var(--c-rule);
+}
+.jp-modal-body > .jp-queue-detail { padding: 0; border: 0; background: none; }
 
 .jp-jobform { display: grid; gap: var(--sp-4); }
 .jp-jobform-panel { margin-bottom: var(--sp-6); }
@@ -290,22 +281,7 @@
 }
 .jp-jobform-salary .jp-error { margin-top: var(--sp-2); }
 
-.jp-queue-confirm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3) var(--sp-6);
-  padding: var(--sp-4) var(--sp-6);
-  background: var(--c-ground);
-  border-top: 1px solid var(--c-row-rule);
-}
-.jp-queue-confirm-title { margin: 0; font-weight: 600; }
-.jp-queue-confirm-text { margin: 2px 0 0; max-width: 64ch; font-size: 14px; color: var(--c-muted); }
 /* Purge cannot be undone: the band turns to the danger tint and the warning reads in the danger ink. */
-.jp-queue-confirm--strong { background: var(--c-danger-soft); }
-.jp-queue-confirm--strong .jp-queue-confirm-title,
-.jp-queue-confirm--strong .jp-queue-confirm-text { color: var(--c-danger); }
 
 @media (max-width: 1099px) {
   .jp-queue { --queue-cols: minmax(0, 1fr) 160px 110px; }
@@ -313,9 +289,7 @@
   .jp-queue-row { padding-inline: var(--sp-4); }
   .jp-queue-head-actions { display: none; }
   .jp-queue-actions { grid-column: 1 / -1; justify-content: flex-start; padding-top: var(--sp-3); }
-  .jp-queue-detail,
-  .jp-queue-reject,
-  .jp-queue-confirm { padding-inline: var(--sp-4); }
+  .jp-queue-detail { padding-inline: var(--sp-4); }
   .jp-queue--manage { --queue-cols: minmax(0, 1fr) 128px 160px 100px; }
   .jp-job-filters { grid-template-columns: minmax(0, 1fr) auto; }
 }
@@ -325,7 +299,7 @@
   .jp-jobform-trio { grid-template-columns: minmax(0, 1fr); }
   .jp-jobform-salary-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .jp-jobform-salary-row > :last-child { grid-column: 1 / -1; }
-  .jp-queue-confirm .jp-form-actions { width: 100%; }
+
 }
 
 /* Below 768px: title and company, then category and age, then the three actions. */

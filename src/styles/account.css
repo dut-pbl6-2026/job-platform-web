@@ -228,15 +228,7 @@
 .jp-item-actions .jp-btn--ghost { color: var(--c-muted); }
 .jp-item-actions .jp-btn--ghost:hover:not(:disabled) { color: var(--c-link); }
 .jp-item-actions .jp-btn--ghost:disabled { opacity: 0.3; }
-.jp-item-confirm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--sp-2);
-  font-size: 14px;
-}
-.jp-item-confirm > span { flex: 1 1 100%; text-align: right; overflow-wrap: anywhere; }
+
 .jp-item.is-editing { display: block; }
 .jp-item.is-editing .jp-addform { margin: 0; padding: 0; border: 0; }
 .jp-item-link { overflow-wrap: anywhere; font-size: 14px; }
@@ -309,7 +301,8 @@
 .jp-apps-list { display: grid; gap: var(--sp-4); min-width: 0; }
 .jp-apps-none { background: var(--c-surface); border: 1px solid var(--c-rule); border-radius: var(--radius-panel); }
 .jp-apps-aside { font-size: 14px; color: var(--c-muted); }
-.jp-apps-aside h2 { margin-bottom: var(--sp-3); }
+.jp-apps-aside > p { margin: 0 0 var(--sp-2); }
+.jp-apps-aside summary { display: flex; align-items: center; min-height: var(--tap); cursor: pointer; font-weight: 600; color: var(--c-link); }
 .jp-apps-aside ul { display: grid; gap: var(--sp-2); margin: 0; padding-left: 20px; }
 .jp-app-card { background: var(--c-surface); border: 1px solid var(--c-rule); border-radius: var(--radius-panel); }
 .jp-app-card-head {
@@ -323,7 +316,7 @@
 }
 .jp-app-card-head > div:first-child { min-width: 0; overflow-wrap: anywhere; }
 .jp-app-card-head p { margin: 2px 0 0; font-size: 14px; }
-.jp-app-card-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); font-size: 14px; }
+
 .jp-app-card-scopes {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -354,3 +347,19 @@
 @media (max-width: 1099px) {
   .jp-apps-layout { grid-template-columns: minmax(0, 1fr); }
 }
+
+.jp-progress {
+  width: 100%;
+  height: 6px;
+  margin-bottom: var(--sp-3);
+  border: 0;
+  border-radius: 999px;
+  background: var(--c-rule);
+  overflow: hidden;
+  appearance: none;
+}
+.jp-progress::-webkit-progress-bar { background: var(--c-rule); }
+.jp-progress::-webkit-progress-value { background: var(--c-amber); }
+.jp-progress::-moz-progress-bar { background: var(--c-amber); }
+.jp-missing { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin: 0; padding: 0; list-style: none; }
+.jp-missing .jp-textbtn { display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); }

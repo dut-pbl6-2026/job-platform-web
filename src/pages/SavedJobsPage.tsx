@@ -34,7 +34,6 @@ export default function SavedJobsPage() {
     <main className="jp-page">
       <PageHead
         title={t("savedJobs.title")}
-        lead={t("savedJobs.lead")}
         actions={<ButtonLink to="/jobs">{t("jobs.detail.viewBoard")}</ButtonLink>}
       />
       {saved.isPending && <SkeletonRows rows={5} label={t("savedJobs.loading")} />}

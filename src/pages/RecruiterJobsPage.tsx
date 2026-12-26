@@ -4,7 +4,16 @@ import { Link, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecruiterShell } from "../components/RecruiterShell";
 import { JobFormDialog } from "../components/JobFormDialog";
-import { Alert, Button, ButtonLink, EmptyState, FilterChip, Pagination, SkeletonRows } from "../components/ui";
+import {
+  ActionMenu,
+  Alert,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  FilterChip,
+  Pagination,
+  SkeletonRows,
+} from "../components/ui";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { formatDate } from "../lib/dates";
 import { apiErrorMessage, loadErrorMessage } from "../lib/http";
@@ -67,12 +76,13 @@ export default function RecruiterJobsPage() {
     staleTime: 0,
   });
   const client = useQueryClient();
-  const [removing, setRemoving] = useState<Job | null>(null);
+  // Closing and removing both stop applications, so both ask first. Reopening does not.
+  const [confirming, setConfirming] = useState<{ job: Job; kind: "close" | "remove" } | null>(null);
   const remove = useMutation({
     mutationFn: (id: string) => deleteJob(id),
     onSuccess: (_, id) => {
       showToast({ title: t("recruiter.jobs.removed"), kind: "success" });
-      setRemoving(null);
+      setConfirming(null);
       forgetJob(client, id);
       void client.invalidateQueries({ queryKey: ["recruiter", "jobs"] });
     },
@@ -82,11 +92,13 @@ export default function RecruiterJobsPage() {
   const openState = useMutation({
     mutationFn: ({ job, open }: { job: Job; open: boolean }) => (open ? reopenJob(job.id) : closeJob(job.id)),
     onSuccess: (_, { job, open }) => {
+      setConfirming(null);
       showToast({ title: t(open ? "recruiter.jobs.reopened" : "recruiter.jobs.closedToast"), kind: "success" });
       client.removeQueries({ queryKey: ["job", job.id] });
       void client.invalidateQueries({ queryKey: ["recruiter", "jobs"] });
     },
     onError: (error: unknown, { open }) =>
+      open &&
       showToast({
         title: apiErrorMessage(error, t(open ? "recruiter.jobs.reopenFailed" : "recruiter.jobs.closeFailed")),
         kind: "error",
@@ -112,7 +124,6 @@ export default function RecruiterJobsPage() {
   return (
     <RecruiterShell
       title={t("recruiter.jobs.title")}
-      lead={t("recruiter.jobs.lead")}
       actions={
         <Button icon="plus" onClick={() => openDialog(null)}>
           {t("recruiter.jobs.newJob")}
@@ -144,28 +155,6 @@ export default function RecruiterJobsPage() {
 
       {data && data.items.length === 0 && (
         <EmptyState title={status ? t("recruiter.jobs.emptyFiltered") : t("recruiter.jobs.empty")} />
-      )}
-
-      {removing && (
-        <div className="jp-recruiter-confirm" role="alertdialog" aria-labelledby="remove-job-title">
-          <div>
-            <p className="jp-recruiter-confirm-title" id="remove-job-title">
-              {t("recruiter.jobs.removeTitle", { title: removing.title })}
-            </p>
-            <p className="jp-recruiter-confirm-text">{t("recruiter.jobs.removeText")}</p>
-            {remove.isError && (
-              <p className="jp-error">{apiErrorMessage(remove.error, t("recruiter.jobs.removeFailed"))}</p>
-            )}
-          </div>
-          <div className="jp-recruiter-confirm-actions">
-            <Button variant="secondary" onClick={() => setRemoving(null)} disabled={remove.isPending}>
-              {t("recruiter.jobs.removeCancel")}
-            </Button>
-            <Button variant="danger" loading={remove.isPending} onClick={() => remove.mutate(removing.id)}>
-              {remove.isPending ? t("recruiter.jobs.removing") : t("recruiter.jobs.removeConfirm")}
-            </Button>
-          </div>
-        </div>
       )}
 
       {data && data.items.length > 0 && (
@@ -210,48 +199,46 @@ export default function RecruiterJobsPage() {
                       <td className="jp-recruiter-row-actions" data-label={t("recruiter.jobs.colActions")}>
                         {!removed && (
                           <>
-                            <ButtonLink variant="secondary" size="sm" to={`/recruiter/jobs/${job.id}/team`}>
-                              {t("collab.job.title")}
-                            </ButtonLink>
                             {job.canManage === false ? (
                               <span className="jp-muted jp-recruiter-poster">{t("recruiter.jobs.cannotManage")}</span>
                             ) : (
-                              <>
-                                <Button variant="secondary" size="sm" onClick={() => openDialog(job.id)}>
-                                  {t("recruiter.jobs.edit")}
-                                </Button>
-                                {job.status === "active" && (
-                                  <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    loading={busy}
-                                    onClick={() => openState.mutate({ job, open: false })}
-                                  >
-                                    {t("recruiter.jobs.close")}
-                                  </Button>
-                                )}
-                                {job.status === "closed" && (
-                                  <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    loading={busy}
-                                    onClick={() => openState.mutate({ job, open: true })}
-                                  >
-                                    {t("recruiter.jobs.reopen")}
-                                  </Button>
-                                )}
-                                <Button
-                                  variant="danger"
-                                  size="sm"
-                                  onClick={() => {
-                                    remove.reset();
-                                    setRemoving(job);
-                                  }}
-                                >
-                                  {t("recruiter.jobs.remove")}
-                                </Button>
-                              </>
+                              <Button variant="secondary" onClick={() => openDialog(job.id)}>
+                                {t("recruiter.jobs.edit")}
+                              </Button>
                             )}
+                            <ActionMenu
+                              label={t("recruiter.jobs.more", { title: job.title })}
+                              disabled={busy}
+                              items={[
+                                { label: t("collab.job.title"), icon: "users", to: `/recruiter/jobs/${job.id}/team` },
+                                ...(job.canManage === false
+                                  ? []
+                                  : [
+                                      job.status === "closed"
+                                        ? {
+                                            label: t("recruiter.jobs.reopen"),
+                                            onSelect: () => openState.mutate({ job, open: true }),
+                                          }
+                                        : {
+                                            label: t("recruiter.jobs.close"),
+                                            disabled: job.status !== "active",
+                                            onSelect: () => {
+                                              openState.reset();
+                                              setConfirming({ job, kind: "close" });
+                                            },
+                                          },
+                                      {
+                                        label: t("recruiter.jobs.remove"),
+                                        icon: "trash" as const,
+                                        tone: "danger" as const,
+                                        onSelect: () => {
+                                          remove.reset();
+                                          setConfirming({ job, kind: "remove" });
+                                        },
+                                      },
+                                    ]),
+                              ]}
+                            />
                           </>
                         )}
                       </td>
@@ -264,6 +251,32 @@ export default function RecruiterJobsPage() {
           <Pagination page={data.page - 1} totalPages={data.totalPages} onPage={(p) => patch({ page: p + 1 })} />
         </>
       )}
+
+      <ConfirmDialog
+        open={confirming?.kind === "close"}
+        title={t("recruiter.jobs.closeTitle", { title: confirming?.job.title ?? "" })}
+        cancelLabel={t("recruiter.jobs.closeCancel")}
+        confirmLabel={t("recruiter.jobs.close")}
+        busy={openState.isPending}
+        error={openState.isError ? apiErrorMessage(openState.error, t("recruiter.jobs.closeFailed")) : null}
+        onConfirm={() => confirming && openState.mutate({ job: confirming.job, open: false })}
+        onClose={() => setConfirming(null)}
+      >
+        <p>{t("recruiter.jobs.closeText")}</p>
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={confirming?.kind === "remove"}
+        title={t("recruiter.jobs.removeTitle", { title: confirming?.job.title ?? "" })}
+        cancelLabel={t("recruiter.jobs.removeCancel")}
+        confirmLabel={t("recruiter.jobs.removeConfirm")}
+        busyLabel={t("recruiter.jobs.removing")}
+        busy={remove.isPending}
+        error={remove.isError ? apiErrorMessage(remove.error, t("recruiter.jobs.removeFailed")) : null}
+        onConfirm={() => confirming && remove.mutate(confirming.job.id)}
+        onClose={() => setConfirming(null)}
+      >
+        <p>{t("recruiter.jobs.removeText")}</p>
+      </ConfirmDialog>
 
       <JobFormDialog
         open={dialogOpen}

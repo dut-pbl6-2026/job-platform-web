@@ -110,9 +110,9 @@ test("company settings: a member sees read-only fields and the reason", async ({
   );
   await page.goto("/recruiter/company");
   await expect(page.getByText("Chỉ quản trị viên công ty được sửa thông tin công ty.")).toBeVisible();
-  const name = page.getByLabel("Tên công ty");
-  await expect(name).toBeDisabled();
-  await expect(name).toHaveValue("Công ty thử nghiệm");
+  // Read-only facts, not a form of disabled inputs.
+  await expect(page.locator(".jp-review-list")).toContainText("Công ty thử nghiệm");
+  await expect(page.locator("main").getByRole("textbox")).toHaveCount(0);
 });
 
 test("company settings: the company admin can save the profile", async ({ page }) => {
@@ -291,10 +291,8 @@ test("home: a signed-in candidate is not sent to the guest-only company sign-up"
     0,
   );
   await expect(page.getByRole("heading", { level: 1, name: "Tìm việc phù hợp, tuyển người đúng." })).toBeVisible();
-  await expect(
-    page.getByText(
-      "Tài khoản ứng viên không đăng tin được. Nhà tuyển dụng đăng ký riêng bằng email công ty, sau khi đăng xuất khỏi tài khoản này.",
-    ),
-  ).toBeVisible();
+  // No marketing for someone already in: search is the hero's one action.
+  await expect(page.locator(".jp-home-recruiter")).toHaveCount(0);
+  await expect(page.locator(".jp-home-how")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Đăng tuyển miễn phí" })).toHaveCount(0);
 });

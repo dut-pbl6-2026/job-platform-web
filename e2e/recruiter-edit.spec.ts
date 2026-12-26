@@ -185,7 +185,11 @@ test("recruiter removes a job after an explicit confirmation", async ({ page }) 
   });
 
   await page.goto("/recruiter/jobs");
-  await page.getByRole("button", { name: "Gỡ tin" }).first().click();
+  await page
+    .getByRole("button", { name: /^Thao tác với / })
+    .first()
+    .click();
+  await page.getByRole("menuitem", { name: "Gỡ tin" }).click();
 
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("Gỡ tin “Lập trình viên React”?");
@@ -214,7 +218,11 @@ test("cancelling the removal keeps the job", async ({ page }) => {
   });
 
   await page.goto("/recruiter/jobs");
-  await page.getByRole("button", { name: "Gỡ tin" }).first().click();
+  await page
+    .getByRole("button", { name: /^Thao tác với / })
+    .first()
+    .click();
+  await page.getByRole("menuitem", { name: "Gỡ tin" }).click();
   await page.getByRole("button", { name: "Giữ tin" }).click();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   expect(deleted).toBe(false);

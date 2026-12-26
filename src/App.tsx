@@ -117,6 +117,16 @@ export default function App() {
                 />
                 <Route path="/verify-email" element={<VerifyEmailPage />} />
 
+                {/* A focused task: its own shell, without the site navigation. */}
+                <Route
+                  path="/jobs/:id/apply"
+                  element={
+                    <ProtectedRoute applicantOnly>
+                      <ApplyPage />
+                    </ProtectedRoute>
+                  }
+                />
+
                 <Route element={<AuthedLayout />}>
                   <Route path="/profile" element={<ProfilePage />} />
                   <Route
@@ -162,15 +172,6 @@ export default function App() {
                       </ProtectedRoute>
                     }
                   />
-                  <Route
-                    path="/jobs/:id/apply"
-                    element={
-                      <ProtectedRoute applicantOnly>
-                        <ApplyPage />
-                      </ProtectedRoute>
-                    }
-                  />
-
                   <Route
                     path="/recruiter"
                     element={

@@ -95,6 +95,8 @@ type FieldProps = {
   error?: string | null;
   required?: boolean;
   optional?: boolean;
+  /** Id of a description rendered outside the field (one rule line under a pair of fields). */
+  describedBy?: string;
   className?: string;
   children: ReactElement;
 };
@@ -103,11 +105,21 @@ type FieldProps = {
  * A labelled control. The single child receives `id`, `aria-describedby` (hint, then error) and
  * `aria-invalid`, so the label, hint and error are announced with the control.
  */
-export function Field({ id, label, hint, error, required, optional, className, children }: FieldProps) {
+export function Field({
+  id,
+  label,
+  hint,
+  error,
+  required,
+  optional,
+  describedBy: extra,
+  className,
+  children,
+}: FieldProps) {
   const { t } = useTranslation();
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
-  const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
+  const describedBy = [hintId, errorId, extra].filter(Boolean).join(" ") || undefined;
   const child = Children.only(children);
   const control = isValidElement<Record<string, unknown>>(child)
     ? cloneElement(child, {

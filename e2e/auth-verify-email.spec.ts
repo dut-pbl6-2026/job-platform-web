@@ -5,7 +5,7 @@ async function offlineBackend(page: Page) {
 }
 
 test.describe("registration and email verification", () => {
-  test("registration answers 202: no session is stored, the notice is shown on login", async ({ page }) => {
+  test("registration answers 202: no session is stored, the inbox state is shown", async ({ page }) => {
     await offlineBackend(page);
     const logins: string[] = [];
     await page.route("**/api/auth/login", (route) => {
@@ -19,15 +19,15 @@ test.describe("registration and email verification", () => {
     });
     await page.goto("/register");
 
-    await page.getByRole("button", { name: "Tiếp tục" }).click();
     await page.getByLabel("Họ và tên").fill("Nguyễn Văn An");
     await page.getByLabel("Email").fill("an@e2e.local");
     await page.locator("#reg-pwd").fill("Passw0rd!e2e");
-    await page.locator("#reg-confirm").fill("Passw0rd!e2e");
-    await page.getByRole("button", { name: "Tiếp tục" }).click();
     await page.getByRole("button", { name: "Đăng ký ứng viên" }).click();
 
-    await expect(page).toHaveURL(/\/login$/);
+    // The form gives way to the inbox state: the address, one way on, and a resend.
+    await expect(page.getByRole("heading", { name: "Kiểm tra email" })).toBeVisible();
+    await expect(page.getByText("an@e2e.local")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Đăng nhập" })).toHaveAttribute("href", "/login");
     await expect(page.getByText("Kiểm tra email để xác minh tài khoản của bạn.")).toBeVisible();
     expect(registerBody).toMatchObject({ email: "an@e2e.local", role: "User" });
     // No tokens and no user id from the 202 response: nothing is stored and nothing is logged in.
@@ -49,7 +49,7 @@ test.describe("registration and email verification", () => {
     await page.goto("/verify-email?token=valid-token-e2e");
 
     await expect(page.getByText("Email của bạn đã được xác minh.")).toBeVisible();
-    await expect(page.getByRole("link", { name: "đăng nhập", exact: true })).toHaveAttribute("href", "/login");
+    await expect(page.getByRole("link", { name: "Đăng nhập", exact: true })).toHaveAttribute("href", "/login");
     expect(bodies).toEqual([{ token: "valid-token-e2e" }]);
   });
 
@@ -65,7 +65,7 @@ test.describe("registration and email verification", () => {
     await expect(page.getByText("Email của bạn đã được xác minh.")).toBeVisible();
     await page.waitForTimeout(300);
     expect(calls).toBe(1);
-    await expect(page.getByText("Liên kết xác minh này không hợp lệ")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Liên kết đã hết hạn" })).toHaveCount(0);
   });
 
   test("verify-email with an invalid, expired or used token (422) shows a message and a link back to login", async ({
@@ -80,9 +80,10 @@ test.describe("registration and email verification", () => {
     );
     await page.goto("/verify-email?token=expired-e2e");
 
-    await expect(page.getByText("Liên kết xác minh này không hợp lệ, đã hết hạn hoặc đã được sử dụng.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Liên kết đã hết hạn" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Gửi liên kết mới" })).toBeEnabled();
     await expect(page.getByText("Email của bạn đã được xác minh.")).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Quay lại đăng nhập" }).first()).toHaveAttribute("href", "/login");
+    await expect(page.getByRole("link", { name: "Quay về đăng nhập" })).toHaveAttribute("href", "/login");
   });
 
   test("verify-email without a token shows the invalid-link message and sends nothing", async ({ page }) => {
@@ -94,7 +95,7 @@ test.describe("registration and email verification", () => {
     });
     await page.goto("/verify-email");
 
-    await expect(page.getByText("Liên kết xác minh này không hợp lệ")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Liên kết đã hết hạn" })).toBeVisible();
     expect(calls).toBe(0);
   });
 

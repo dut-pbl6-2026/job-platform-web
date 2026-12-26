@@ -1,9 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   Alert,
-  ApplicationStatusMark,
   Button,
   ButtonLink,
   EmptyState,
@@ -12,21 +11,20 @@ import {
   Pagination,
   SkeletonRows,
 } from "../components/ui";
+import { ApplicationRow } from "../components/ApplicationRow";
 import { useAuth } from "../contexts/AuthContext";
 import { isUser } from "../lib/roles";
 import { fetchMyApplications } from "../lib/applicationsApi";
-import { formatDate } from "../lib/dates";
 import { loadErrorMessage } from "../lib/http";
-import { locationLabel } from "../lib/labels";
 import { queryKeys } from "../lib/queryClient";
-import type { Application, ApplicationStatus } from "../types/application";
-import { APPLICATION_STATUSES, STATUS_LABEL } from "../types/application";
+import type { ApplicationStatus } from "../types/application";
+import { KNOWN_APPLICATION_STATUSES, STATUS_LABEL } from "../types/application";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 const PAGE_SIZE = 8;
 
 function parseStatus(raw: string | null): ApplicationStatus | "" {
-  return APPLICATION_STATUSES.find((s) => s === raw) ?? "";
+  return KNOWN_APPLICATION_STATUSES.find((s) => s === raw) ?? "";
 }
 
 export default function ApplicationHistoryPage() {
@@ -78,13 +76,13 @@ export default function ApplicationHistoryPage() {
 
   return (
     <main className="jp-page">
-      <PageHead title={t("applications.heading")} lead={t("applications.lead")} />
+      <PageHead title={t("applications.heading")} />
 
       <div className="jp-filter-row" role="group" aria-label={t("applications.filterGroup")}>
         <FilterChip pressed={!status} onClick={() => setFilter("")}>
           {t("applications.all")}
         </FilterChip>
-        {APPLICATION_STATUSES.map((s) => (
+        {KNOWN_APPLICATION_STATUSES.map((s) => (
           <FilterChip key={s} pressed={status === s} onClick={() => setFilter(s)}>
             {STATUS_LABEL[s]}
           </FilterChip>
@@ -147,45 +145,5 @@ export default function ApplicationHistoryPage() {
         </>
       )}
     </main>
-  );
-}
-
-function ApplicationRow({ app }: { app: Application }) {
-  const { t } = useTranslation();
-  // app-svc stores the job's title on the application; it is missing only when the job was
-  // removed from job-svc before the title could be kept. Company and place are unknown then too.
-  const jobGone = !app.jobTitle?.trim();
-  const company = app.companyName?.trim() || t("common.notProvided");
-  return (
-    <li className="jp-app-row">
-      <div className="jp-row-main">
-        <h3 className="jp-row-title">
-          <Link to={`/applications/${app.id}`} className="jp-row-link">
-            {jobGone ? t("applications.jobGone") : app.jobTitle}
-          </Link>
-        </h3>
-        {jobGone ? null : (
-          <p className="jp-row-company" title={company}>
-            {company}
-          </p>
-        )}
-      </div>
-      <span className="jp-cell">
-        {jobGone ? null : (
-          <>
-            <span className="jp-sr">{t("applications.srLocation")}</span>
-            {locationLabel(app.location)}
-          </>
-        )}
-      </span>
-      <span className="jp-cell jp-cell--date">
-        <span className="jp-sr">{t("applications.srDate")}</span>
-        {formatDate(app.createdAt) || t("common.notProvided")}
-      </span>
-      <span className="jp-cell jp-cell--status">
-        <span className="jp-sr">{t("applications.srStatus")}</span>
-        <ApplicationStatusMark status={app.status} />
-      </span>
-    </li>
   );
 }

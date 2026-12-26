@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecruiterShell } from "../components/RecruiterShell";
 import { ActivityFeed, Scorecards, StagePicker } from "../components/CollaborationExtras";
@@ -10,7 +10,18 @@ import { ScoreReport } from "../components/ScoreReport";
 import { CvViewer } from "../components/CvViewer";
 import { EmailComposerDialog } from "../components/EmailComposerDialog";
 import { InterviewDialog } from "../components/InterviewDialog";
-import { Alert, BackLink, Button, Panel, SkeletonBlock, StatusMark } from "../components/ui";
+import { DecisionDialog, isDecision, type Decision } from "../components/DecisionDialog";
+import {
+  ActionMenu,
+  Alert,
+  BackLink,
+  Button,
+  Icon,
+  SkeletonBlock,
+  StatusMark,
+  cx,
+  type ActionItem,
+} from "../components/ui";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { useJobReadOnly } from "../lib/people";
 import { fetchApplicationById, fetchStatusFlow, updateApplicationStatus } from "../lib/applicationsApi";
@@ -20,10 +31,15 @@ import { apiErrorMessage, httpStatus, loadErrorMessage } from "../lib/http";
 import { canScheduleInterview, STATUS_LABEL, type Application, type ApplicationStatus } from "../types/application";
 import { showToast } from "../lib/toastBus";
 
+/** The forward path of an application; rejected and cancelled leave it. */
+const PIPELINE: ApplicationStatus[] = ["pending", "reviewed", "shortlisted", "accepted"];
+
+type PanelKey = "profile" | "score" | "interviews" | "notes" | "tasks" | "activity";
+
 /**
- * One application in full: the AI report behind the score, the cover letter, and the CV the candidate
- * submitted rendered by the browser's PDF viewer inside the page (no new tab). The table stays a
- * scanning surface; everything that needs reading lives here.
+ * One application in full, on one screen: the status pipeline on top, the CV the candidate submitted on
+ * the left, and everything about them in one tabbed panel on the right. One primary button moves the
+ * application forward; every other action is in the menu beside it.
  */
 export default function RecruiterApplicationDetailPage() {
   const { t } = useTranslation();
@@ -31,8 +47,8 @@ export default function RecruiterApplicationDetailPage() {
   const queryClient = useQueryClient();
   const [emailOpen, setEmailOpen] = useState(false);
   const [interviewOpen, setInterviewOpen] = useState(false);
-  const [view, setView] = useState<"profile" | "score" | "interviews" | "activity">("profile");
-  const [side, setSide] = useState<"notes" | "tasks" | "assignees">("notes");
+  const [decision, setDecision] = useState<Decision | null>(null);
+  const [view, setView] = useState<PanelKey>("profile");
 
   const application = useQuery({
     queryKey: ["recruiter", "application", id],
@@ -78,16 +94,53 @@ export default function RecruiterApplicationDetailPage() {
 
   const next = (flow.data?.[app?.status ?? "pending"] ?? []) as ApplicationStatus[];
   const scoreStatus = (app?.scoringStatus ?? "").toLowerCase();
+  const advance = next.find((status) => status !== "rejected");
+
+  function move(status: ApplicationStatus) {
+    if (isDecision(status)) setDecision({ id: app!.id, name, next: status });
+    else update.mutate({ next: status });
+  }
+
+  const actions: ActionItem[] = app
+    ? [
+        ...next
+          .filter((status) => status !== advance)
+          .map((status) => ({
+            label: t("decision.confirm", { status: STATUS_LABEL[status] }),
+            icon: status === "rejected" ? ("x" as const) : ("arrowRight" as const),
+            tone: status === "rejected" ? ("danger" as const) : undefined,
+            onSelect: () => move(status),
+          })),
+        { label: t("recruiter.applications.email"), icon: "mail", onSelect: () => setEmailOpen(true) },
+        ...(canScheduleInterview(app.status)
+          ? [
+              {
+                label: t("recruiter.applications.schedule"),
+                icon: "calendar" as const,
+                onSelect: () => setInterviewOpen(true),
+              },
+            ]
+          : []),
+        { label: t("collab.job.title"), icon: "users", to: `/recruiter/jobs/${app.jobId}/team` },
+      ]
+    : [];
+
+  // A rejected or cancelled application stopped somewhere on the path; the mark says where it ended.
+  const reached = app ? PIPELINE.indexOf(app.status) : -1;
 
   return (
     <RecruiterShell
+      className="jp-appview"
       title={name}
       lead={
         app
-          ? t("recruiter.applicationDetail.lead", {
-              job: job.data?.title ?? t("recruiter.applicationDetail.jobFallback"),
-              date: formatDate(app.createdAt),
-            })
+          ? [
+              job.data?.title ?? t("recruiter.applicationDetail.jobFallback"),
+              formatDate(app.createdAt),
+              app.applicantEmail,
+            ]
+              .filter(Boolean)
+              .join(" · ")
           : undefined
       }
       back={
@@ -98,14 +151,12 @@ export default function RecruiterApplicationDetailPage() {
       actions={
         app ? (
           <>
-            <Button variant="secondary" icon="mail" onClick={() => setEmailOpen(true)}>
-              {t("recruiter.applications.email")}
-            </Button>
-            {canScheduleInterview(app.status) && (
-              <Button variant="secondary" icon="calendar" onClick={() => setInterviewOpen(true)}>
-                {t("recruiter.applications.schedule")}
+            {advance && (
+              <Button loading={update.isPending} iconEnd="arrowRight" onClick={() => move(advance)}>
+                {t("decision.confirm", { status: STATUS_LABEL[advance] })}
               </Button>
             )}
+            <ActionMenu label={t("recruiter.applicationDetail.more")} items={actions} />
           </>
         ) : undefined
       }
@@ -128,66 +179,30 @@ export default function RecruiterApplicationDetailPage() {
       )}
 
       {app && (
-        <div className="jp-app-detail">
-          <div className="jp-app-detail-bar">
-            <StatusMark
-              tone={
-                app.status === "rejected"
-                  ? "danger"
-                  : app.status === "accepted"
-                    ? "success"
-                    : app.status === "cancelled"
-                      ? "neutral"
-                      : "info"
-              }
-            >
-              {STATUS_LABEL[app.status]}
-            </StatusMark>
-            <span className="jp-apps-email">{app.applicantEmail ?? ""}</span>
+        <>
+          <div className="jp-app-status">
+            {reached >= 0 ? (
+              <ol className="jp-pipeline" aria-label={t("recruiter.applicationDetail.pipeline")}>
+                {PIPELINE.map((status, index) => (
+                  <li
+                    key={status}
+                    className={cx(index < reached && "is-done", index === reached && "is-current")}
+                    aria-current={index === reached ? "step" : undefined}
+                  >
+                    {index < reached && <Icon name="check" size={14} />}
+                    {STATUS_LABEL[status]}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <StatusMark tone={app.status === "rejected" ? "danger" : "neutral"}>
+                {STATUS_LABEL[app.status]}
+              </StatusMark>
+            )}
             {typeof app.score === "number" && (
               <button type="button" className="jp-textbtn" onClick={() => setView("score")}>
                 {t("collab.application.score", { score: Math.round(app.score) })}
               </button>
-            )}
-            <span className="jp-spacer" />
-            <StagePicker
-              applicationId={app.id}
-              jobId={app.jobId}
-              stageId={app.pipelineStageId ?? null}
-              readOnly={readOnly}
-            />
-            <Link className="jp-link" to={`/recruiter/jobs/${app.jobId}/team`}>
-              {t("collab.job.title")}
-            </Link>
-            {next.length > 0 ? (
-              <form
-                className="jp-apps-status"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const form = new FormData(e.currentTarget);
-                  const value = String(form.get("next") ?? "") as ApplicationStatus;
-                  if (value) update.mutate({ next: value });
-                }}
-              >
-                <label className="jp-sr-only" htmlFor="detail-next">
-                  {t("recruiter.applications.updateStatusLabel")}
-                </label>
-                <select id="detail-next" name="next" className="jp-input" defaultValue="" required>
-                  <option value="" disabled>
-                    {t("recruiter.applications.chooseNext")}
-                  </option>
-                  {next.map((s) => (
-                    <option key={s} value={s}>
-                      {STATUS_LABEL[s]}
-                    </option>
-                  ))}
-                </select>
-                <Button type="submit" size="sm" loading={update.isPending}>
-                  {t("recruiter.applications.update")}
-                </Button>
-              </form>
-            ) : (
-              <span className="jp-muted">{t("recruiter.applications.ended")}</span>
             )}
           </div>
 
@@ -198,87 +213,81 @@ export default function RecruiterApplicationDetailPage() {
                 : apiErrorMessage(update.error, t("recruiter.applications.updateFailed"))}
             </Alert>
           )}
-
           {readOnly && <Alert tone="info">{t("collab.readOnly")}</Alert>}
 
-          <div className="jp-workbench">
-            <Tabs
-              label={t("recruiter.applicationDetail.documentTitle")}
-              items={[
-                { key: "profile", label: t("collab.application.profile") },
-                { key: "score", label: t("recruiter.applicationDetail.scoreTitle") },
-                { key: "interviews", label: t("collab.application.interviews") },
-                { key: "activity", label: t("collab.application.activity") },
-              ]}
-              value={view}
-              onChange={setView}
-            >
-              {view === "profile" && (
-                <>
-                  <Panel title={t("recruiter.applicationDetail.coverTitle")}>
+          <div className="jp-appview-grid">
+            <section className="jp-appview-cv" aria-label={t("recruiter.applicationDetail.cvTitle")}>
+              {app.cvUrl ? (
+                <CvViewer cvUrl={app.cvUrl} fileName={app.cvFileName} />
+              ) : (
+                <p className="jp-cv-empty">{t("recruiter.applicationDetail.cvEmpty")}</p>
+              )}
+            </section>
+
+            <div className="jp-appview-panel">
+              <Tabs
+                label={t("collab.application.teamwork")}
+                items={[
+                  { key: "profile", label: t("collab.application.profile") },
+                  { key: "score", label: t("recruiter.applicationDetail.scoreTab") },
+                  { key: "interviews", label: t("collab.application.interviews") },
+                  { key: "notes", label: t("collab.application.notes") },
+                  { key: "tasks", label: t("collab.tasks.title") },
+                  { key: "activity", label: t("collab.application.activity") },
+                ]}
+                value={view}
+                onChange={setView}
+              >
+                {view === "profile" && (
+                  <div className="jp-appview-stack">
+                    <h2 className="jp-h3">{t("recruiter.applicationDetail.coverTitle")}</h2>
                     {app.coverLetter ? (
                       <p className="jp-app-cover">{app.coverLetter}</p>
                     ) : (
                       <p className="jp-muted">{t("recruiter.applicationDetail.coverEmpty")}</p>
                     )}
-                  </Panel>
-                  <Panel title={t("recruiter.applicationDetail.cvTitle")}>
-                    {app.cvUrl ? (
-                      <CvViewer cvUrl={app.cvUrl} fileName={app.cvFileName} />
+                    <StagePicker
+                      applicationId={app.id}
+                      jobId={app.jobId}
+                      stageId={app.pipelineStageId ?? null}
+                      readOnly={readOnly}
+                    />
+                    <AssignmentsPanel applicationId={app.id} readOnly={readOnly} />
+                  </div>
+                )}
+                {view === "score" && (
+                  <div className="jp-appview-stack">
+                    <h2 className="jp-h3">{t("recruiter.applicationDetail.scoreTitle")}</h2>
+                    <p className="jp-muted jp-score-note">{t("recruiter.applications.scoreNote")}</p>
+                    {app.scoreDetail ? (
+                      <ScoreReport detail={app.scoreDetail} showSuggestions={false} />
+                    ) : scoreStatus === "failed" ? (
+                      <Alert tone="warning">{t("recruiter.applicationDetail.scoreFailed")}</Alert>
                     ) : (
-                      <p className="jp-muted">{t("recruiter.applicationDetail.cvEmpty")}</p>
+                      <Alert tone="info">
+                        {scoreStatus === "done"
+                          ? t("recruiter.applicationDetail.scoreNoDetail")
+                          : t("recruiter.applicationDetail.scorePending")}
+                      </Alert>
                     )}
-                  </Panel>
-                </>
-              )}
-              {view === "score" && (
-                <Panel title={t("recruiter.applicationDetail.scoreTitle")}>
-                  <p className="jp-muted jp-score-note">{t("recruiter.applications.scoreNote")}</p>
-                  {app.scoreDetail ? (
-                    <ScoreReport detail={app.scoreDetail} showSuggestions={false} />
-                  ) : scoreStatus === "failed" ? (
-                    <Alert tone="warning">{t("recruiter.applicationDetail.scoreFailed")}</Alert>
-                  ) : (
-                    <Alert tone="info">
-                      {scoreStatus === "done"
-                        ? t("recruiter.applicationDetail.scoreNoDetail")
-                        : t("recruiter.applicationDetail.scorePending")}
-                    </Alert>
-                  )}
-                </Panel>
-              )}
-              {view === "interviews" && (
-                <Panel>
-                  <Scorecards applicationId={app.id} jobId={app.jobId} readOnly={readOnly} />
-                </Panel>
-              )}
-              {view === "activity" && (
-                <Panel>
-                  <ActivityFeed scope="applications" id={app.id} />
-                </Panel>
-              )}
-            </Tabs>
-
-            <aside className="jp-workbench-side" aria-label={t("collab.application.teamwork")}>
-              <Tabs
-                label={t("collab.application.teamwork")}
-                items={[
-                  { key: "notes", label: t("collab.application.notes") },
-                  { key: "tasks", label: t("collab.tasks.title") },
-                  { key: "assignees", label: t("collab.assignments.title") },
-                ]}
-                value={side}
-                onChange={setSide}
-              >
-                {side === "notes" && <NotesPanel applicationId={app.id} readOnly={readOnly} />}
-                {side === "tasks" && <TasksPanel applicationId={app.id} jobId={app.jobId} readOnly={readOnly} />}
-                {side === "assignees" && <AssignmentsPanel applicationId={app.id} readOnly={readOnly} />}
+                  </div>
+                )}
+                {view === "interviews" && <Scorecards applicationId={app.id} jobId={app.jobId} readOnly={readOnly} />}
+                {view === "notes" && <NotesPanel applicationId={app.id} readOnly={readOnly} />}
+                {view === "tasks" && <TasksPanel applicationId={app.id} jobId={app.jobId} readOnly={readOnly} />}
+                {view === "activity" && <ActivityFeed scope="applications" id={app.id} />}
               </Tabs>
-            </aside>
+            </div>
           </div>
-        </div>
+        </>
       )}
 
+      <DecisionDialog
+        decision={decision}
+        busy={update.isPending}
+        onClose={() => setDecision(null)}
+        onConfirm={({ next }) => update.mutate({ next }, { onSettled: () => setDecision(null) })}
+      />
       <EmailComposerDialog
         open={emailOpen}
         application={app as Application | null}

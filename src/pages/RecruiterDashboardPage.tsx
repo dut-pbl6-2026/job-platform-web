@@ -119,7 +119,6 @@ export default function RecruiterDashboardPage() {
   return (
     <RecruiterShell
       title={t("recruiter.dashboard.title")}
-      lead={t("recruiter.dashboard.lead")}
       actions={
         <ButtonLink to="/recruiter/jobs?new=1" icon="plus">
           {t("recruiter.jobs.newJob")}
@@ -162,63 +161,6 @@ export default function RecruiterDashboardPage() {
         </div>
       </div>
 
-      <div className="jp-chart-grid">
-        <Panel title={t("recruiter.dashboard.statusTitle")}>
-          <p className="jp-dash-note">{t("recruiter.dashboard.statusLead")}</p>
-          {applications.length === 0 ? (
-            <p className="jp-muted">{t("recruiter.dashboard.statusEmpty")}</p>
-          ) : (
-            <Donut
-              label={t("recruiter.dashboard.statusTitle")}
-              centerValue={statusTotal.toLocaleString("vi-VN")}
-              centerLabel={t("recruiter.dashboard.statusCenter")}
-              slices={KNOWN_APPLICATION_STATUSES.map((status) => ({
-                label: STATUS_LABEL[status],
-                value: statusCounts[status],
-                color: STATUS_COLORS[status],
-              }))}
-            />
-          )}
-        </Panel>
-
-        <Panel title={t("recruiter.dashboard.activityTitle")}>
-          <p className="jp-dash-note">{t("recruiter.dashboard.activityLead")}</p>
-          <ActivityBars points={activity} label={t("recruiter.dashboard.activityTitle")} />
-        </Panel>
-
-        <Panel
-          title={t("recruiter.dashboard.chartTitle")}
-          actions={
-            <Link className="jp-link" to="/recruiter/jobs">
-              {t("recruiter.dashboard.viewAll")}
-            </Link>
-          }
-        >
-          <p className="jp-dash-note">{t("recruiter.dashboard.chartLead")}</p>
-          {recentJobs.length === 0 || applicantTotals.every((value) => value === 0) ? (
-            <p className="jp-muted">{t("recruiter.dashboard.chartNoData")}</p>
-          ) : (
-            <div className="jp-bars">
-              {chartJobs.map(({ job, count }) => (
-                <div className="jp-bar-row" key={job.id}>
-                  <div className="jp-bar-main">
-                    <Link className="jp-bar-label" to={`/recruiter/jobs/${job.id}/applications`}>
-                      {job.title}
-                    </Link>
-                    <div className="jp-bar-track">
-                      {count > 0 && (
-                        <span className="jp-bar-fill" style={{ width: `${Math.round((count / maxChart) * 100)}%` }} />
-                      )}
-                    </div>
-                  </div>
-                  <span className="jp-bar-value">{count}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </Panel>
-      </div>
-
       <div className="jp-dash-grid">
         <Panel
           title={t("recruiter.dashboard.recent")}
@@ -228,7 +170,6 @@ export default function RecruiterDashboardPage() {
             </Link>
           }
         >
-          <p className="jp-dash-note">{t("recruiter.dashboard.recentLead")}</p>
           {recent.isPending && <SkeletonRows rows={3} label={t("recruiter.dashboard.loadingRecent")} />}
           {recent.isError && (
             <Alert tone="error">{loadErrorMessage(recent.error, t("recruiter.dashboard.recentWhat"))}</Alert>
@@ -333,6 +274,60 @@ export default function RecruiterDashboardPage() {
             </Panel>
           )}
         </div>
+      </div>
+
+      <div className="jp-chart-grid">
+        <Panel title={t("recruiter.dashboard.statusTitle")}>
+          {applications.length === 0 ? (
+            <p className="jp-muted">{t("recruiter.dashboard.statusEmpty")}</p>
+          ) : (
+            <Donut
+              label={t("recruiter.dashboard.statusTitle")}
+              centerValue={statusTotal.toLocaleString("vi-VN")}
+              centerLabel={t("recruiter.dashboard.statusCenter")}
+              slices={KNOWN_APPLICATION_STATUSES.map((status) => ({
+                label: STATUS_LABEL[status],
+                value: statusCounts[status],
+                color: STATUS_COLORS[status],
+              }))}
+            />
+          )}
+        </Panel>
+
+        <Panel title={t("recruiter.dashboard.activityTitle")}>
+          <ActivityBars points={activity} label={t("recruiter.dashboard.activityTitle")} />
+        </Panel>
+
+        <Panel
+          title={t("recruiter.dashboard.chartTitle")}
+          actions={
+            <Link className="jp-link" to="/recruiter/jobs">
+              {t("recruiter.dashboard.viewAll")}
+            </Link>
+          }
+        >
+          {recentJobs.length === 0 || applicantTotals.every((value) => value === 0) ? (
+            <p className="jp-muted">{t("recruiter.dashboard.chartNoData")}</p>
+          ) : (
+            <div className="jp-bars">
+              {chartJobs.map(({ job, count }) => (
+                <div className="jp-bar-row" key={job.id}>
+                  <div className="jp-bar-main">
+                    <Link className="jp-bar-label" to={`/recruiter/jobs/${job.id}/applications`}>
+                      {job.title}
+                    </Link>
+                    <div className="jp-bar-track">
+                      {count > 0 && (
+                        <span className="jp-bar-fill" style={{ width: `${Math.round((count / maxChart) * 100)}%` }} />
+                      )}
+                    </div>
+                  </div>
+                  <span className="jp-bar-value">{count}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </Panel>
       </div>
     </RecruiterShell>
   );

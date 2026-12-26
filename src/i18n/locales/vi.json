@@ -21,15 +21,12 @@
   "companySignup": {
     "documentTitle": "Đăng ký công ty",
     "title": "Đăng ký công ty",
-    "lead": "Tạo tài khoản quản trị công ty bằng email công ty. Chúng tôi sẽ gửi liên kết xác minh tới email này.",
     "fullName": "Họ và tên người đại diện",
     "companyName": "Tên công ty",
     "taxCode": "Mã số thuế",
-    "taxCodeHint": "Không bắt buộc. Mã số thuế không được trùng với công ty đã đăng ký.",
     "emailLabel": "Email công ty",
-    "emailHint": "Dùng email tên miền của công ty, không dùng email cá nhân như Gmail, Yahoo, Outlook.",
+    "emailHint": "Không dùng Gmail, Yahoo, Outlook.",
     "passwordLabel": "Mật khẩu",
-    "confirmPasswordLabel": "Nhập lại mật khẩu",
     "submit": "Đăng ký công ty",
     "submitting": "Đang gửi…",
     "accepted": "Kiểm tra email để tiếp tục đăng ký công ty.",
@@ -80,12 +77,14 @@
       "ended": "Yêu cầu đã được xử lý.",
       "stateChanged": "Yêu cầu vừa thay đổi hoặc đã hết thời gian chờ. Danh sách đã được làm mới.",
       "linkUnavailable": "Chưa liên kết được tài khoản với công ty. Yêu cầu vẫn ở trạng thái chờ, hãy thử lại.",
-      "decideFailed": "Chưa xử lý được yêu cầu. Vui lòng thử lại."
+      "decideFailed": "Chưa xử lý được yêu cầu. Vui lòng thử lại.",
+      "rejectTitle": "Từ chối {{who}}?",
+      "thisRequest": "yêu cầu này",
+      "rejectBody": "Người này sẽ không tham gia được công ty bằng yêu cầu này. Không hoàn tác được."
     },
     "mine": {
       "documentTitle": "Yêu cầu tham gia công ty",
       "title": "Yêu cầu tham gia công ty",
-      "lead": "Theo dõi yêu cầu tham gia công ty đã gửi khi bạn đăng ký bằng email công ty.",
       "panelTitle": "Yêu cầu của bạn",
       "loading": "Đang tải yêu cầu tham gia",
       "loadWhat": "yêu cầu tham gia của bạn",
@@ -127,7 +126,8 @@
     "removeFilter": "Bỏ lọc {{label}}",
     "openMenu": "Mở menu",
     "closeMenu": "Đóng menu",
-    "cancel": "Huỷ"
+    "cancel": "Huỷ",
+    "close": "Đóng"
   },
   "nav": {
     "homeLabel": "Vialo, về trang chủ",
@@ -201,7 +201,9 @@
     "title": "Ngành nghề",
     "loadFailed": "Chưa tải được danh mục ngành nghề nên chưa lọc theo ngành được.",
     "retrying": "Đang thử lại…",
-    "retry": "Thử lại"
+    "retry": "Thử lại",
+    "more": "Thêm {{count}} ngành",
+    "less": "Thu gọn"
   },
   "jobs": {
     "title": "Việc làm",
@@ -298,7 +300,6 @@
       "applyNow": "Ứng tuyển ngay",
       "checkFit": "Kiểm tra độ phù hợp CV",
       "loginToApply": "Đăng nhập để ứng tuyển",
-      "loginNote": "Đăng nhập xong, bạn vào thẳng trang nộp hồ sơ cho tin này.",
       "recruiterCannotApply": "Tài khoản nhà tuyển dụng không nộp hồ sơ được. Hãy đăng nhập bằng tài khoản ứng viên.",
       "adminCannotApply": "Tài khoản quản trị không nộp hồ sơ được. Hãy đăng nhập bằng tài khoản ứng viên.",
       "otherCannotApply": "Tài khoản này không nộp hồ sơ được.",
@@ -306,7 +307,10 @@
       "companyName": "Tên công ty",
       "industry": "Ngành",
       "address": "Địa chỉ",
-      "website": "Website"
+      "website": "Website",
+      "applied": "Đã ứng tuyển",
+      "viewApplication": "Xem đơn ứng tuyển",
+      "similar": "Xem việc tương tự"
     }
   },
   "route": {
@@ -329,7 +333,6 @@
     },
     "login": {
       "title": "Đăng nhập",
-      "lead": "Đăng nhập để ứng tuyển và theo dõi đơn của bạn.",
       "noAccount": "Chưa có tài khoản?",
       "createAccount": "Tạo tài khoản",
       "afterLoginNotice": "Đăng nhập xong, bạn quay lại trang đang xem.",
@@ -345,20 +348,16 @@
     },
     "register": {
       "title": "Tạo tài khoản",
-      "lead": "Chọn vai trò rồi điền thông tin của bạn.",
       "haveAccount": "Đã có tài khoản?",
       "loginLink": "Đăng nhập",
       "afterAuthNotice": "Tạo tài khoản xong, bạn quay lại trang đang xem.",
       "inviteCode": "Mã mời của công ty",
-      "inviteHint": "Nhập mã 12 ký tự do người tạo công ty cấp, dạng XXXX-XXXX-XXXX. Mã chỉ dùng được với địa chỉ email mà người tạo công ty đã nhập.",
+      "inviteHint": "12 ký tự, do công ty cấp riêng cho email của bạn.",
       "inviteEmailLabel": "Email nhận mã mời",
-      "inviteEmailHint": "Đây phải là địa chỉ mà người tạo công ty đã nhập khi cấp mã. Địa chỉ này cũng là email đăng nhập của bạn.",
-      "companyPrompt": "Bạn đại diện cho một công ty?",
       "companyLink": "Đăng ký công ty",
       "fullName": "Họ và tên",
       "emailLabel": "Email",
       "passwordLabel": "Mật khẩu",
-      "confirmPasswordLabel": "Nhập lại mật khẩu",
       "submitting": "Đang tạo tài khoản…",
       "submitRecruiter": "Đăng ký nhà tuyển dụng",
       "submitCandidate": "Đăng ký ứng viên",
@@ -368,26 +367,7 @@
       "inviteInvalid": "Mã mời không hợp lệ, đã dùng hoặc đã hết hạn.",
       "inviteUnavailable": "Chưa kiểm tra được mã mời. Vui lòng thử lại sau.",
       "verifyNotice": "Kiểm tra email để xác minh tài khoản của bạn.",
-      "recruiterReadyNotice": "Tài khoản nhà tuyển dụng đã sẵn sàng. Hãy đăng nhập.",
-      "roleCandidateHint": "Tìm việc, nộp hồ sơ và theo dõi lịch phỏng vấn.",
-      "roleRecruiterHint": "Cần mã mời từ công ty để tạo tài khoản tuyển dụng.",
-      "back": "Quay lại",
-      "next": "Tiếp tục",
-      "stepOf": "Bước {{current}}/{{total}}",
-      "wizard": {
-        "label": "Các bước tạo tài khoản",
-        "roleTitle": "Bạn là ai?",
-        "roleHint": "Chọn vai trò",
-        "credentialsTitle": "Thông tin đăng nhập",
-        "credentialsHint": "Tên, email, mật khẩu",
-        "reviewTitle": "Xem lại",
-        "reviewHint": "Tạo tài khoản",
-        "roleQuestion": "Bạn tham gia với vai trò nào?",
-        "recruiterNote": "Dùng đúng email mà công ty đã gửi kèm mã mời.",
-        "candidateNote": "Email này dùng để đăng nhập và nhận thông báo về hồ sơ.",
-        "reviewQuestion": "Kiểm tra lần cuối",
-        "reviewLead": "Tài khoản sẽ được tạo với thông tin dưới đây."
-      }
+      "recruiterReadyNotice": "Tài khoản nhà tuyển dụng đã sẵn sàng. Hãy đăng nhập."
     },
     "forgot": {
       "title": "Quên mật khẩu",
@@ -403,15 +383,12 @@
       "title": "Đặt lại mật khẩu",
       "lead": "Mã đặt lại dùng được một lần và có hiệu lực 15 phút.",
       "backToLogin": "Quay lại đăng nhập",
-      "getNewLink": "Nhận liên kết mới",
       "tokenRequired": "Hãy dán mã đặt lại từ email",
       "tokenLabel": "Mã đặt lại",
-      "tokenPrefilled": "Đã điền từ liên kết trong email.",
       "tokenHint": "Dán mã trong email đặt lại mật khẩu.",
       "newPasswordLabel": "Mật khẩu mới",
       "confirmNewPasswordLabel": "Nhập lại mật khẩu mới",
       "success": "Đặt lại mật khẩu thành công. Vui lòng đăng nhập.",
-      "invalidToken": "Mã đặt lại không hợp lệ hoặc đã hết hạn.",
       "failed": "Đặt lại thất bại. Vui lòng thử lại.",
       "submitting": "Đang xử lý…",
       "submit": "Đặt lại mật khẩu"
@@ -424,10 +401,8 @@
       "title": "Xác minh email của bạn",
       "backToLogin": "Quay lại đăng nhập",
       "verifying": "Đang xác minh email của bạn…",
-      "successBefore": "Email của bạn đã được xác minh. Bây giờ bạn có thể",
-      "successLogin": "đăng nhập",
-      "successAfter": ".",
-      "invalid": "Liên kết xác minh này không hợp lệ, đã hết hạn hoặc đã được sử dụng."
+      "successLogin": "Đăng nhập",
+      "success": "Email của bạn đã được xác minh."
     },
     "resend": {
       "sent": "Nếu email này đang chờ xác minh, một liên kết mới đã được gửi.",
@@ -437,17 +412,22 @@
       "send": "Gửi lại email xác minh"
     },
     "layout": {
-      "eyebrow": "VIỆC LÀM TRÊN TOÀN QUỐC",
       "sloganLead": "Tìm việc phù hợp,",
       "sloganAccent": "tuyển người đúng.",
-      "lead": "Một tài khoản cho cả hành trình: hồ sơ, đơn ứng tuyển, lịch phỏng vấn và trao đổi với nhà tuyển dụng.",
-      "point1": "Hồ sơ và CV trong một nơi",
-      "point2": "Theo dõi ứng viên theo từng bước",
-      "point3": "Lời mời phỏng vấn kèm tệp lịch",
       "boardTitle": "Bảng việc làm",
       "boardRow1": "Hồ sơ mới đang chờ xem",
       "boardRow2": "Lịch phỏng vấn sắp tới",
       "boardRow3": "Tin đang tuyển"
+    },
+    "inbox": {
+      "title": "Kiểm tra email",
+      "otherEmail": "Dùng email khác"
+    },
+    "expired": {
+      "title": "Liên kết đã hết hạn",
+      "line": "Nhập email để nhận liên kết mới.",
+      "send": "Gửi liên kết mới",
+      "backToLogin": "Quay về đăng nhập"
     }
   },
   "validation": {
@@ -568,9 +548,6 @@
   "apply": {
     "documentTitle": "Ứng tuyển",
     "documentTitleWithJob": "Ứng tuyển · {{title}}",
-    "notCandidate": "Chỉ tài khoản ứng viên mới nộp hồ sơ được.",
-    "backToJobShort": "Về tin tuyển dụng",
-    "backToJob": "Quay lại tin tuyển dụng",
     "loading": "Đang tải tin tuyển dụng",
     "loadWhat": "tin tuyển dụng",
     "loadFallback": "Không tải được tin tuyển dụng.",
@@ -583,12 +560,8 @@
     "position": "Vị trí",
     "company": "Công ty",
     "cvSent": "File CV đã gửi",
-    "doneNote": "Nhà tuyển dụng sẽ xem CV của bạn. Theo dõi kết quả ở mục Đơn của tôi.",
     "viewMyApplications": "Xem đơn của tôi",
     "findOthers": "Tìm việc khác",
-    "pageTitle": "Gửi hồ sơ ứng tuyển",
-    "lead": "Chọn CV, viết thêm thư xin việc nếu muốn, rồi gửi.",
-    "jobBoardLabel": "Tin bạn đang ứng tuyển",
     "cvLabel": "File CV",
     "cvHint": "PDF, DOC hoặc DOCX, tối đa 5 MB.",
     "changeFile": "{{size}} · bấm để chọn file khác",
@@ -596,61 +569,67 @@
     "dropHint": "hoặc kéo thả file vào đây",
     "removeFile": "Bỏ file này",
     "coverLabel": "Thư xin việc",
-    "coverCounter": "{{length}}/{{max}} ký tự",
     "coverPlaceholder": "Ví dụ: Tôi muốn ứng tuyển vì…",
-    "submitStep": "Gửi hồ sơ",
     "submitting": "Đang gửi…",
     "submit": "Gửi hồ sơ",
     "back": "Quay lại",
     "next": "Tiếp tục",
     "wizard": {
       "label": "Các bước nộp hồ sơ",
-      "profileTitle": "Hồ sơ của bạn",
-      "profileHint": "Kiểm tra thông tin",
-      "documentsTitle": "CV & thư giới thiệu",
-      "documentsHint": "Tệp đính kèm",
-      "reviewTitle": "Xem lại & gửi",
-      "reviewHint": "Xác nhận",
-      "progress": "Bước {{current}}/{{total}}"
+      "documentsTitle": "CV và lời nhắn",
+      "reviewTitle": "Xem lại & gửi"
     },
     "profile": {
-      "title": "Kiểm tra hồ sơ trước khi gửi",
-      "lead": "Nhà tuyển dụng nhận được hồ sơ này cùng CV của bạn, nên thông tin cần chính xác và đầy đủ.",
-      "requiredNote": "Thông tin hồ sơ không phải phần tuỳ chọn: tên, vị trí mong muốn, kỹ năng và giới thiệu giúp nhà tuyển dụng đánh giá bạn nhanh hơn. Hãy xem lại và bổ sung nếu còn thiếu.",
+      "title": "Hồ sơ gửi kèm",
       "loading": "Đang tải hồ sơ",
-      "loadError": "Chưa tải được hồ sơ. Bạn vẫn có thể mở trang hồ sơ để kiểm tra.",
-      "noHeadline": "Chưa có vị trí mong muốn",
-      "edit": "Sửa hồ sơ",
+      "loadError": "Chưa tải được hồ sơ. Bạn vẫn có thể gửi CV.",
+      "edit": "Sửa",
       "email": "Email",
       "phone": "Số điện thoại",
       "skills": "Kỹ năng",
-      "summary": "Giới thiệu bản thân",
-      "empty": "Chưa cập nhật",
-      "missingTitle": "Hồ sơ còn thiếu:",
+      "summary": "Giới thiệu",
+      "missingTitle": "Còn thiếu",
       "complete": "Hồ sơ đã có đủ thông tin chính.",
-      "completeNow": "Bổ sung ngay",
-      "confirm": "Tôi đã kiểm tra và cập nhật hồ sơ của mình",
-      "confirmMissing": "Bạn chưa xác nhận đã kiểm tra hồ sơ.",
-      "headline": "Vị trí mong muốn"
+      "headline": "Vị trí mong muốn",
+      "drawerTitle": "Sửa hồ sơ"
     },
     "documents": {
-      "title": "Chọn CV và lời nhắn",
-      "lead": "CV là bắt buộc; thư giới thiệu giúp bạn nói rõ vì sao phù hợp với vị trí này."
+      "title": "CV và lời nhắn"
     },
     "review": {
       "title": "Xem lại trước khi gửi",
-      "lead": "Kiểm tra nhanh một lần. Sau khi gửi, hồ sơ không sửa được.",
       "candidate": "Ứng viên",
-      "cvMissing": "Chưa chọn CV",
       "coverEmpty": "Không gửi kèm thư giới thiệu",
-      "profileNote": "Hồ sơ và CV của bạn sẽ được gửi tới nhà tuyển dụng cùng đơn ứng tuyển này.",
-      "backToProfile": "Quay lại bước hồ sơ"
+      "final": "Gửi rồi không sửa được."
+    },
+    "exit": "Thoát",
+    "stay": "Ở lại",
+    "leaveTitle": "Thoát mà chưa gửi hồ sơ?",
+    "leaveBody": "File và lời nhắn vừa nhập sẽ không được giữ lại.",
+    "cv": {
+      "sourceLabel": "CV gửi đi",
+      "builder": "Từ trình tạo CV",
+      "upload": "Tải file lên",
+      "preview": "Xem trước",
+      "previewTitle": "Xem trước CV",
+      "edit": "Sửa CV",
+      "create": "Tạo CV",
+      "createHint": "Chưa có CV? Tạo trong trình tạo",
+      "empty": "CV trong trình tạo chưa có nội dung.",
+      "loading": "Đang tải CV",
+      "loadWhat": "CV từ trình tạo",
+      "preparing": "Đang tạo file PDF…",
+      "tooLarge": "CV tạo ra lớn hơn 5 MB. Bỏ bớt nội dung hoặc tải file khác.",
+      "chooseError": "CV từ trình tạo chưa dùng được. Sửa CV hoặc tải file lên.",
+      "returnTo": "Đang nộp hồ sơ: {{title}}",
+      "return": "Quay lại nộp hồ sơ",
+      "unavailable": "Chưa tạo được PDF lúc này. Thử lại hoặc tải file lên.",
+      "renderFailed": "Không tạo được PDF từ CV này. Sửa CV hoặc tải file lên."
     }
   },
   "applications": {
     "title": "Đơn ứng tuyển của tôi",
     "heading": "Đơn của tôi",
-    "lead": "Theo dõi trạng thái từng lần ứng tuyển.",
     "candidateOnly": "Trang này dành cho người tìm việc.",
     "filterGroup": "Lọc theo trạng thái",
     "all": "Tất cả",
@@ -707,7 +686,6 @@
   },
   "profile": {
     "title": "Hồ sơ của tôi",
-    "lead": "Hồ sơ là nguồn dữ liệu cho CV và đơn ứng tuyển của bạn.",
     "loadWhat": "hồ sơ",
     "loading": "Đang tải hồ sơ",
     "add": "Thêm",
@@ -789,13 +767,18 @@
       "deleteFailed": "Chưa xóa được học vấn. Vui lòng thử lại.",
       "deleteLabel": "Xóa học vấn {{school}}"
     },
-    "leadAdmin": "Thông tin cá nhân và tài khoản quản trị của bạn.",
     "cvOptional": "Kỹ năng, kinh nghiệm và học vấn không bắt buộc với nhà tuyển dụng; chỉ điền nếu bạn muốn.",
     "account": {
       "title": "Tài khoản",
       "email": "Email",
       "role": "Vai trò",
       "company": "Công ty"
+    },
+    "completeness": {
+      "title": "Hồ sơ đã có {{done}}/{{total}} mục",
+      "headline": "Chức danh",
+      "phone": "Số điện thoại",
+      "summary": "Giới thiệu"
     }
   },
   "resumeScore": {
@@ -893,7 +876,6 @@
     },
     "dashboard": {
       "title": "Tổng quan tuyển dụng",
-      "lead": "Tin đang đăng, hồ sơ nhận được và việc cần xử lý.",
       "countWhat": "số liệu tin tuyển dụng",
       "tiles": {
         "active": "Tin đang mở",
@@ -914,23 +896,18 @@
       "applicantsFailed": "Chưa tải được",
       "applicantsCount": "{{count}} hồ sơ",
       "chartTitle": "Hồ sơ theo tin",
-      "chartLead": "Số hồ sơ đã nhận cho các tin gần nhất.",
       "chartEmpty": "Chưa có tin nào để thống kê.",
       "quickTitle": "Việc cần làm",
       "chartNoData": "Chưa có hồ sơ nào cho các tin này.",
       "companyTitle": "Công ty của bạn",
       "companyLink": "Xem hồ sơ công ty",
       "statusTitle": "Trạng thái hồ sơ",
-      "statusLead": "Tỉ lệ hồ sơ theo trạng thái trong các tin gần đây.",
       "statusCenter": "hồ sơ",
       "statusEmpty": "Chưa có hồ sơ nào để thống kê.",
-      "activityTitle": "Hoạt động 7 ngày",
-      "activityLead": "Số hồ sơ nhận được mỗi ngày.",
-      "recentLead": "Hiệu quả từng tin: số hồ sơ, trạng thái và ngày đăng."
+      "activityTitle": "Hoạt động 7 ngày"
     },
     "jobs": {
       "title": "Quản lý tin tuyển dụng",
-      "lead": "Tin của công ty bạn, theo trạng thái.",
       "newJob": "Đăng tin mới",
       "filterGroup": "Lọc theo trạng thái",
       "all": "Tất cả",
@@ -965,7 +942,11 @@
       "removed": "Đã gỡ tin khỏi bảng việc làm.",
       "removeFailed": "Không gỡ được tin. Vui lòng thử lại.",
       "byColleague": "Đồng nghiệp đăng",
-      "cannotManage": "Chỉ người đăng được sửa"
+      "cannotManage": "Chỉ người đăng được sửa",
+      "more": "Thao tác với {{title}}",
+      "closeTitle": "Đóng tin “{{title}}”?",
+      "closeText": "Tin ngừng nhận hồ sơ mới. Hồ sơ đã nộp vẫn được giữ và bạn có thể mở lại.",
+      "closeCancel": "Giữ mở"
     },
     "post": {
       "title": "Đăng tin tuyển dụng",
@@ -1017,10 +998,8 @@
         "label": "Các bước đăng tin",
         "basicsTitle": "Thông tin cơ bản",
         "basicsHint": "Vị trí và địa điểm",
-        "basicsLead": "Đây là những gì ứng viên dùng để lọc và tìm thấy tin của bạn.",
         "contentTitle": "Mô tả & lương",
         "contentHint": "Nội dung và khoảng lương",
-        "contentLead": "Viết đủ để ứng viên biết họ sẽ làm gì, cần gì, và mức lương bạn trả.",
         "publishTitle": "Xem lại tin",
         "publishHint": "Kiểm tra lần cuối",
         "publishLead": "Đây là cách tin của bạn hiển thị với ứng viên. Kiểm tra lần cuối rồi đăng.",
@@ -1038,7 +1017,6 @@
       "titleWithJob": "Hồ sơ ứng viên: {{title}}",
       "jobRemoved": "Tin này đã gỡ khỏi bảng việc làm. Bạn vẫn xem được các hồ sơ đã nhận.",
       "jobClosed": "Tin này đã đóng và không nhận hồ sơ mới. Bạn vẫn xử lý được các hồ sơ đã nhận.",
-      "lead": "Xem hồ sơ, tải CV và cập nhật trạng thái theo quy trình.",
       "back": "Tin tuyển dụng",
       "filterGroup": "Lọc theo trạng thái hồ sơ",
       "statusChanged": "Trạng thái hồ sơ đã thay đổi. Danh sách vừa được làm mới, hãy thử lại.",
@@ -1052,9 +1030,6 @@
       "letter": "Thư ứng tuyển",
       "viewCv": "Xem CV",
       "cvFailed": "Không tải được CV. Vui lòng thử lại.",
-      "updateStatusLabel": "Cập nhật trạng thái",
-      "chooseNext": "Chọn trạng thái mới",
-      "update": "Cập nhật",
       "ended": "Đã kết thúc quy trình",
       "statusToast": "Đã cập nhật trạng thái ứng viên thành: {{status}}",
       "scoreLabel": "Điểm phù hợp AI",
@@ -1072,12 +1047,12 @@
       "colActions": "Thao tác",
       "open": "Xem hồ sơ",
       "scoreShort": "AI",
-      "scoreLink": "Xem chi tiết điểm AI của {{name}}",
-      "profileLink": "Xem hồ sơ công khai của {{name}}"
+      "profileLink": "Xem hồ sơ công khai của {{name}}",
+      "statusOf": "{{status}} — đổi trạng thái của {{name}}",
+      "actionsOf": "Thao tác với {{name}}"
     },
     "candidates": {
       "title": "Quản lý ứng viên",
-      "lead": "Kéo thả thẻ giữa các cột để chuyển trạng thái. Mỗi cột là một bước trong quy trình.",
       "loadingJobs": "Đang tải tin tuyển dụng",
       "loadWhat": "danh sách ứng viên",
       "noJobs": "Chưa có tin nào để quản lý ứng viên",
@@ -1090,7 +1065,6 @@
       "loadMore": "Tải thêm hồ sơ",
       "statInterview": "đang ở vòng phỏng vấn",
       "pipelineTitle": "Dòng ứng viên",
-      "pipelineLead": "Tỉ lệ hồ sơ ở mỗi bước của tin đang chọn.",
       "pipelineAria": "Phân bố {{total}} hồ sơ theo trạng thái",
       "loading": "Đang tải hồ sơ",
       "empty": "Chưa có hồ sơ cho tin này",
@@ -1099,11 +1073,7 @@
       "columnLabel": "{{status}}, {{count}} hồ sơ",
       "anonymous": "Ứng viên",
       "scoreTitle": "Điểm phù hợp tự động",
-      "hasLetter": "Có thư giới thiệu",
-      "emailAria": "Gửi email cho {{name}}",
-      "scheduleAria": "Đặt lịch phỏng vấn với {{name}}",
       "openJob": "Mở danh sách hồ sơ của tin",
-      "closed": "Đã kết thúc",
       "columnEmpty": "Chưa có hồ sơ",
       "moved": "Đã chuyển sang {{status}}",
       "stale": "Trạng thái vừa thay đổi ở nơi khác. Danh sách đã được tải lại.",
@@ -1163,12 +1133,10 @@
       "resendFailed": "Vẫn chưa gửi được thư mời. Thử lại sau ít phút."
     },
     "interviews": {
-      "title": "Lịch phỏng vấn",
-      "lead": "Tất cả buổi phỏng vấn bạn đã đặt cho ứng viên."
+      "title": "Lịch phỏng vấn"
     },
     "templates": {
       "title": "Mẫu email",
-      "lead": "Lưu sẵn những email bạn gửi nhiều lần, rồi chọn mẫu khi soạn thư cho ứng viên.",
       "new": "Mẫu mới",
       "placeholderNote": "Khi gửi, hệ thống thay các biến bằng thông tin thật của hồ sơ:",
       "loading": "Đang tải mẫu email",
@@ -1199,7 +1167,6 @@
     },
     "applicationDetail": {
       "documentTitle": "Hồ sơ ứng viên",
-      "lead": "Ứng tuyển {{job}} · {{date}}",
       "jobFallback": "tin tuyển dụng",
       "back": "Danh sách hồ sơ",
       "loading": "Đang tải hồ sơ",
@@ -1218,7 +1185,10 @@
       "cvFrameTitle": "CV của ứng viên",
       "cvNoPreview": "Chỉ xem trước được tệp PDF. Hồ sơ này dùng định dạng khác.",
       "cvDownload": "Tải CV",
-      "cvReady": "CV đã hiển thị"
+      "cvReady": "CV đã hiển thị",
+      "more": "Thao tác khác",
+      "pipeline": "Trạng thái hồ sơ",
+      "scoreTab": "Điểm AI"
     }
   },
   "admin": {
@@ -1237,7 +1207,6 @@
     },
     "dashboard": {
       "title": "Bảng quản trị",
-      "lead": "Số liệu nền tảng và tình trạng các dịch vụ.",
       "approveCount": "Duyệt {{total}} tin chờ duyệt",
       "loading": "Đang tải số liệu",
       "statsWhat": "số liệu thống kê",
@@ -1290,7 +1259,6 @@
     },
     "users": {
       "title": "Người dùng",
-      "lead": "Tìm, lọc, kích hoạt hoặc vô hiệu hóa tài khoản.",
       "searchLabel": "Tìm người dùng",
       "nameOrEmail": "Tên hoặc email",
       "role": "Vai trò",
@@ -1317,19 +1285,15 @@
       "adminNoAction": "Không áp dụng cho quản trị viên",
       "verbDeactivate": "Vô hiệu hóa",
       "verbActivate": "Kích hoạt",
-      "confirmGroup": "Xác nhận {{verb}} {{email}}",
       "confirmQuestion": "{{verb}} tài khoản này?",
       "actionLabel": "{{verb}} {{email}}",
       "saving": "Đang lưu…",
-      "confirm": "Xác nhận",
-      "cancel": "Hủy",
       "doneActivated": "Đã kích hoạt tài khoản {{email}}.",
       "doneDeactivated": "Đã vô hiệu hóa tài khoản {{email}}.",
       "updateFailed": "Chưa cập nhật được tài khoản. Vui lòng thử lại."
     },
     "jobs": {
       "title": "Quản lý tin",
-      "lead": "Tìm, đọc và sửa tin tuyển dụng; gỡ tin vi phạm kèm lý do và khôi phục khi cần.",
       "create": "Tạo tin",
       "createTitle": "Tạo tin mới",
       "createNote": "Tin do quản trị viên tạo được đăng ngay, không qua bước duyệt.",
@@ -1357,7 +1321,6 @@
       "srCategory": "Danh mục: ",
       "srPosted": "Đăng: ",
       "showContent": "Xem nội dung",
-      "hideContent": "Ẩn nội dung",
       "approve": "Duyệt",
       "approveLabel": "Duyệt tin {{title}}",
       "reject": "Từ chối",
@@ -1367,7 +1330,6 @@
       "delete": "Xóa",
       "deleteLabel": "Xóa tin {{title}}",
       "purge": "Xóa vĩnh viễn",
-      "purgeLabel": "Xóa vĩnh viễn tin {{title}}",
       "editJob": "Sửa tin",
       "deleteJob": "Xóa tin",
       "rejectReason": "Lý do từ chối",
@@ -1383,7 +1345,6 @@
       "deleteConfirm": "Xác nhận xóa",
       "purgeTitle": "Xóa vĩnh viễn tin này?",
       "purgeText": "Tin sẽ bị xóa hẳn khỏi cơ sở dữ liệu. Thao tác này không thể hoàn tác.",
-      "purgeConfirmLabel": "Xác nhận xóa vĩnh viễn tin {{title}}",
       "purgeConfirm": "Xóa vĩnh viễn",
       "deleted": "Đã xóa tin “{{title}}”.",
       "purged": "Đã xóa vĩnh viễn tin “{{title}}”.",
@@ -1403,8 +1364,6 @@
       "saveChanges": "Lưu thay đổi",
       "savingChanges": "Đang lưu…",
       "takedown": "Gỡ tin",
-      "takedownLabel": "Gỡ tin {{title}}",
-      "takedownGroup": "Gỡ tin {{title}}",
       "takedownTitle": "Gỡ tin này khỏi bảng công khai?",
       "takedownText": "Tin sẽ biến mất khỏi tìm kiếm và bảng việc làm công khai. Công ty vẫn thấy tin trong khu vực quản lý, và bạn có thể khôi phục sau.",
       "takedownReason": "Lý do gỡ tin",
@@ -1420,13 +1379,13 @@
       "moderationDetail": "Đã gỡ lúc {{date}} với lý do: {{reason}}",
       "restore": "Khôi phục",
       "restoreLabel": "Khôi phục tin {{title}}",
-      "restoreConfirmLabel": "Xác nhận khôi phục tin {{title}}",
       "restoreTitle": "Khôi phục tin này?",
       "restoreText": "Tin sẽ trở lại bảng việc làm công khai nếu chưa bị xóa vĩnh viễn. Lý do gỡ trước đó vẫn được giữ trong lịch sử.",
       "restoring": "Đang khôi phục…",
       "restoreConfirm": "Xác nhận khôi phục",
       "restored": "Đã khôi phục tin “{{title}}”.",
-      "restoreFailed": "Chưa khôi phục được tin. Vui lòng thử lại."
+      "restoreFailed": "Chưa khôi phục được tin. Vui lòng thử lại.",
+      "more": "Thao tác với tin {{title}}"
     },
     "form": {
       "titleLabel": "Tiêu đề tin",
@@ -1525,7 +1484,6 @@
     "kicker": "Việc làm trên toàn quốc",
     "title": "Tìm việc phù hợp, tuyển người đúng.",
     "lead": "Tìm việc theo vị trí, kỹ năng và địa điểm; nhà tuyển dụng đăng tin và quản lý hồ sơ ứng viên trên cùng một nền tảng.",
-    "ctaBrowse": "Xem tất cả việc làm",
     "ctaPostJob": "Đăng tuyển miễn phí",
     "ctaRecruiterDashboard": "Vào bảng điều khiển",
     "ctaAdmin": "Vào quản trị",
@@ -1549,7 +1507,6 @@
     "recruiterFactApplicants": "Quản lý hồ sơ ứng viên",
     "recruiterFactCompany": "Hồ sơ công ty công khai",
     "ctaManageJobs": "Quản lý tin tuyển dụng",
-    "recruiterCandidateNote": "Tài khoản ứng viên không đăng tin được. Nhà tuyển dụng đăng ký riêng bằng email công ty, sau khi đăng xuất khỏi tài khoản này.",
     "popular": "Tìm nhiều:",
     "popularReact": "React",
     "popularMarketing": "Marketing",
@@ -1589,7 +1546,8 @@
     "companiesLead": "Những công ty đang tuyển trên nền tảng",
     "companyView": "Xem tin",
     "titleLead": "Tìm việc phù hợp,",
-    "titleAccent": "tuyển người đúng."
+    "titleAccent": "tuyển người đúng.",
+    "myApplications": "Đơn gần đây"
   },
   "workspace": {
     "home": "Về trang chủ",
@@ -1627,7 +1585,6 @@
     "findOnBoard": "Tìm trên bảng việc làm",
     "recruiterDocumentTitle": "Nhà tuyển dụng: Công ty",
     "recruiterTitle": "Công ty của bạn",
-    "recruiterLead": "Thông tin công ty hiển thị công khai cùng các tin tuyển dụng.",
     "mineWhat": "thông tin công ty của bạn",
     "noCompanyTitle": "Chưa có thông tin công ty",
     "noCompanyText": "Tài khoản của bạn chưa gắn với công ty nào, nên chưa xem được hồ sơ công ty.",
@@ -1645,7 +1602,6 @@
     "saved": "Đã lưu thông tin công ty.",
     "saveFailed": "Chưa lưu được thông tin công ty. Nội dung bạn nhập vẫn được giữ.",
     "memberReason": "Chỉ quản trị viên công ty được sửa thông tin công ty.",
-    "memberReadOnly": "Thông tin công ty chỉ đọc",
     "teamTitle": "Cộng tác",
     "teamLead": "Quản lý mã mời và yêu cầu tham gia công ty.",
     "logoHint": "Địa chỉ http(s), ví dụ https://congty.vn/logo.png.",
@@ -1655,7 +1611,6 @@
   "interviews": {
     "documentTitle": "Lịch phỏng vấn",
     "title": "Lịch phỏng vấn của bạn",
-    "lead": "Những buổi phỏng vấn nhà tuyển dụng đã mời. Thư mời cũng được gửi tới email của bạn.",
     "loading": "Đang tải lịch phỏng vấn",
     "loadWhat": "lịch phỏng vấn",
     "previousMonth": "Tháng trước",
@@ -1693,7 +1648,12 @@
       "online": "Trực tuyến",
       "onsite": "Tại văn phòng",
       "phone": "Điện thoại"
-    }
+    },
+    "viewGroup": "Cách xem",
+    "viewList": "Danh sách",
+    "viewMonth": "Lịch tháng",
+    "upcoming": "Sắp tới",
+    "past": "Đã qua"
   },
   "bell": {
     "label": "Thông báo",
@@ -1708,7 +1668,6 @@
   },
   "candidateProfile": {
     "title": "Hồ sơ ứng viên",
-    "lead": "Thông tin công khai ứng viên chia sẻ với nhà tuyển dụng.",
     "loading": "Đang tải hồ sơ",
     "loadWhat": "hồ sơ ứng viên",
     "empty": "Chưa có hồ sơ công khai",
@@ -1812,7 +1771,6 @@
   "emailInbox": {
     "documentTitle": "Hộp thư",
     "title": "Hộp thư",
-    "lead": "Trao đổi email theo từng đơn ứng tuyển.",
     "loading": "Đang tải hộp thư",
     "loadWhat": "hộp thư",
     "retry": "Thử lại",
@@ -1873,7 +1831,8 @@
       "edit": "Sửa",
       "editLabel": "Sửa ghi chú",
       "hint": "Gõ @ để nhắc đồng nghiệp",
-      "mentionList": "Gợi ý đồng nghiệp"
+      "mentionList": "Gợi ý đồng nghiệp",
+      "deleteTitle": "Xóa ghi chú này?"
     },
     "assignments": {
       "title": "Phân công",
@@ -1888,7 +1847,6 @@
     },
     "tasks": {
       "pageTitle": "Công việc của tôi",
-      "pageLead": "Các đầu việc được giao cho bạn trên mọi đơn ứng tuyển.",
       "applicationTitle": "Công việc của đơn này",
       "title": "Công việc",
       "filterStatus": "Trạng thái",
@@ -1934,7 +1892,9 @@
         "complete": "Hoàn thành",
         "cancel": "Hủy việc",
         "reopen": "Mở lại"
-      }
+      },
+      "cancelTitle": "Hủy việc “{{name}}”?",
+      "keep": "Giữ việc"
     },
     "teams": {
       "title": "Nhóm tuyển dụng",
@@ -1984,7 +1944,8 @@
       "stale": "Ứng viên vừa được người khác chuyển giai đoạn. Đã tải lại.",
       "setup": "Thiết lập giai đoạn",
       "moveTo": "Chuyển đến…",
-      "moveOf": "Chuyển giai đoạn của {{name}}"
+      "moveOf": "Chuyển giai đoạn của {{name}}",
+      "moveToStage": "Chuyển sang {{stage}}"
     },
     "nobody": "Chưa giao",
     "formerMember": "Thành viên khác",
@@ -2002,7 +1963,6 @@
     },
     "job": {
       "title": "Nhóm và quy trình",
-      "lead": "Người phụ trách, các giai đoạn, mẫu checklist và lịch sử của tin này.",
       "back": "Tin tuyển dụng",
       "tabs": {
         "teams": "Nhóm tuyển dụng",
@@ -2178,15 +2138,15 @@
     "empty": "Chưa có ứng dụng nào được kết nối",
     "emptyText": "Khi bạn cho phép một trợ lý AI truy cập tài khoản, ứng dụng đó sẽ xuất hiện ở đây.",
     "grantedOn": "Cho phép ngày {{date}}",
-    "revoke": "Thu hồi quyền",
+    "revoke": "Ngắt kết nối",
     "confirm": "Ngắt kết nối {{name}}?",
     "confirmAction": "Ngắt kết nối",
     "revoked": "Đã ngắt kết nối {{name}}.",
-    "revokeFailed": "Chưa thu hồi được quyền. Vui lòng thử lại.",
+    "revokeFailed": "Chưa ngắt được kết nối. Vui lòng thử lại.",
     "aboutTitle": "Về quyền truy cập",
     "about1": "Ứng dụng chỉ làm được những việc đã được bạn cho phép, trong đúng quyền của tài khoản.",
-    "about2": "Thu hồi quyền có hiệu lực với các lần truy cập sau đó; ứng dụng phải xin phép lại nếu muốn kết nối.",
-    "about3": "Tên ứng dụng do ứng dụng tự khai báo. Hãy thu hồi quyền của ứng dụng bạn không nhận ra.",
+    "about2": "Sau khi ngắt, ứng dụng phải xin phép lại nếu muốn kết nối.",
+    "about3": "Tên ứng dụng do ứng dụng tự khai báo. Hãy ngắt kết nối ứng dụng bạn không nhận ra.",
     "groups": {
       "profile": "Hồ sơ và CV",
       "jobs": "Việc làm và ứng tuyển",
@@ -2223,7 +2183,6 @@
   },
   "savedJobs": {
     "title": "Việc đã lưu",
-    "lead": "Những tin bạn đánh dấu để xem lại hoặc ứng tuyển sau.",
     "loading": "Đang tải việc đã lưu",
     "loadWhat": "việc đã lưu",
     "empty": "Chưa lưu việc nào",
@@ -2235,5 +2194,12 @@
     "unsave": "Bỏ lưu",
     "saveNamed": "Lưu tin {{title}}",
     "failed": "Chưa cập nhật được việc đã lưu."
+  },
+  "decision": {
+    "rejectTitle": "Không nhận {{name}}?",
+    "acceptTitle": "Chuyển {{name}} sang Nhận việc?",
+    "rejectBody": "Trạng thái Không đậu không đổi lại được. Lịch phỏng vấn sắp tới của ứng viên sẽ bị huỷ.",
+    "acceptBody": "Trạng thái Nhận việc không đổi lại được. Ứng viên sẽ thấy kết quả này.",
+    "confirm": "Chuyển sang {{status}}"
   }
 }

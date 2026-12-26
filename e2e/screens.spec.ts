@@ -90,20 +90,10 @@ async function openApply(page: Page) {
   await offlineBackend(page);
   await signIn(page, "User");
   await page.goto("/jobs/seed-1/apply");
-  await expect(page.getByRole("heading", { name: "Gửi hồ sơ ứng tuyển" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "CV và lời nhắn" })).toBeVisible();
 }
 
-/** Step 1 is the profile review: confirm it before the CV step becomes reachable. */
-async function confirmProfile(page: Page) {
-  await page.getByRole("checkbox", { name: /Tôi đã kiểm tra/ }).check();
-  await page.getByRole("button", { name: "Tiếp tục" }).click();
-  await expect(page.getByRole("heading", { name: "Chọn CV và lời nhắn" })).toBeFocused();
-}
-
-async function openApplyDocuments(page: Page) {
-  await openApply(page);
-  await confirmProfile(page);
-}
+const openApplyDocuments = openApply;
 
 async function openApplyReview(page: Page) {
   await openApplyDocuments(page);
@@ -147,10 +137,9 @@ test("apply: success, then 409 on the same job", async ({ page }, testInfo) => {
   await expect(page.getByText(PDF.name)).toBeVisible(); // the success screen repeats the CV file name
   await shoot(page, testInfo, "apply-success");
 
-  // The mock store remembers the first application: the second one is a duplicate.
-  await openApplyReview(page);
-  await page.getByRole("button", { name: "Gửi hồ sơ", exact: true }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "đã nộp hồ sơ cho tin này" })).toBeVisible();
+  // The mock store remembers the first application: applying again shows that state, not a form.
+  await page.goto("/jobs/seed-1/apply");
+  await expect(page.getByText("Bạn đã nộp hồ sơ cho tin này rồi.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Xem đơn đã nộp" })).toBeVisible();
   await shoot(page, testInfo, "apply-duplicate");
 });
@@ -235,7 +224,6 @@ test("login: coming from a job says where you go back to", async ({ page }) => {
 test("register: password rules are visible up front and tick as met", async ({ page }, testInfo) => {
   await offlineBackend(page);
   await page.goto("/register");
-  await page.getByRole("button", { name: "Tiếp tục" }).click();
   const rules = page.locator(".jp-rules");
   await expect(rules).toBeVisible();
   await expect(rules.getByText("(chưa đạt)")).toHaveCount(3);
@@ -246,15 +234,12 @@ test("register: password rules are visible up front and tick as met", async ({ p
   await shoot(page, testInfo, "register-password-rules");
 });
 
-test("register: empty submit, role cards are radios", async ({ page }, testInfo) => {
+test("register: empty submit names the first problem, the role is a two-way switch", async ({ page }, testInfo) => {
   await offlineBackend(page);
   await page.goto("/register");
-  const candidate = page.getByRole("radio", { name: /Ứng viên/ });
-  const recruiter = page.getByRole("radio", { name: /Nhà tuyển dụng/ });
-  await expect(candidate).toHaveAttribute("aria-checked", "true");
-  await expect(recruiter).toHaveAttribute("aria-checked", "false");
-  await page.getByRole("button", { name: "Tiếp tục" }).click();
-  await page.getByRole("button", { name: "Tiếp tục" }).click();
+  await expect(page.getByRole("button", { name: "Ứng viên", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Nhà tuyển dụng" })).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: "Đăng ký ứng viên" }).click();
   await expect(page.getByText("Họ tên là bắt buộc")).toBeVisible();
   await expect(page.getByLabel("Họ và tên")).toBeFocused();
   await shoot(page, testInfo, "register-errors");
@@ -301,8 +286,8 @@ test("reset password: expired token offers a new link", async ({ page }, testInf
   await page.getByLabel(/^Mật khẩu mới/).fill("Abcdefg1");
   await page.getByLabel("Nhập lại mật khẩu mới").fill("Abcdefg1");
   await page.getByRole("button", { name: "Đặt lại mật khẩu" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Mã đặt lại không hợp lệ hoặc đã hết hạn." })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Nhận liên kết mới" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Liên kết đã hết hạn" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Gửi liên kết mới" })).toBeEnabled();
   await shoot(page, testInfo, "reset-password-expired");
 });
 
@@ -875,21 +860,27 @@ test("admin jobs: takedown requires a reason, then restore or purge", async ({ p
   // Reading a job still works.
   const first = rows.first();
   const title = await first.locator(".jp-row-title").innerText();
-  await first.getByRole("button", { name: "Xem nội dung" }).click();
-  await expect(first.locator(".jp-facts")).toBeVisible();
-  await expect(first.getByRole("heading", { name: "Mô tả công việc" })).toBeVisible();
-  await expect(first).not.toContainText(/FullTime|Full-time|Mid\b|Senior\b/);
-  await first.getByRole("button", { name: "Ẩn nội dung" }).click();
+  const menuOf = (name: string) => page.getByRole("button", { name: `Thao tác với tin ${name}` }).click();
+  const item = (name: string) => page.getByRole("menuitem", { name, exact: true });
+  await menuOf(title);
+  await item("Xem nội dung").click();
+  const reader = page.getByRole("dialog", { name: title });
+  await expect(reader.locator(".jp-facts")).toBeVisible();
+  await expect(reader.getByRole("heading", { name: "Mô tả công việc" })).toBeVisible();
+  await expect(reader).not.toContainText(/FullTime|Full-time|Mid\b|Senior\b/);
+  await reader.getByRole("button", { name: "Đóng" }).click();
 
   // Takedown: an empty reason is refused next to the field; the request is not sent.
-  await first.getByRole("button", { name: /^Gỡ tin / }).click();
+  await menuOf(title);
+  await item("Gỡ tin").click();
+  const dialog = page.getByRole("alertdialog");
   await expectSoundLayout(page);
-  await first.getByRole("button", { name: "Xác nhận gỡ tin" }).click();
-  await expect(first.getByText("Nhập lý do gỡ tin để lưu vào lịch sử kiểm duyệt.")).toBeVisible();
-  await expect(first.getByLabel(/^Lý do gỡ tin/)).toHaveAttribute("aria-invalid", "true");
+  await dialog.getByRole("button", { name: "Xác nhận gỡ tin" }).click();
+  await expect(dialog.getByText("Nhập lý do gỡ tin để lưu vào lịch sử kiểm duyệt.")).toBeVisible();
+  await expect(dialog.getByLabel(/^Lý do gỡ tin/)).toHaveAttribute("aria-invalid", "true");
   await shoot(page, testInfo, "admin-jobs-takedown");
-  await first.getByLabel(/^Lý do gỡ tin/).fill("Nội dung vi phạm quy định đăng tin");
-  await first.getByRole("button", { name: "Xác nhận gỡ tin" }).click();
+  await dialog.getByLabel(/^Lý do gỡ tin/).fill("Nội dung vi phạm quy định đăng tin");
+  await dialog.getByRole("button", { name: "Xác nhận gỡ tin" }).click();
   await expect(page.getByRole("status").filter({ hasText: /Đã gỡ tin/ })).toBeVisible();
   await expect(page.locator(".jp-queue")).not.toContainText(title);
 
@@ -900,9 +891,9 @@ test("admin jobs: takedown requires a reason, then restore or purge", async ({ p
   await expect(gone.getByRole("button", { name: /^Khôi phục tin/ })).toBeVisible();
   await expect(gone.getByRole("button", { name: /^Sửa tin/ })).toHaveCount(0);
   await gone.getByRole("button", { name: /^Khôi phục tin/ }).click();
-  await expect(gone.getByText("Khôi phục tin này?")).toBeVisible();
+  await expect(dialog.getByText("Khôi phục tin này?")).toBeVisible();
   await shoot(page, testInfo, "admin-jobs-restore");
-  await gone.getByRole("button", { name: "Xác nhận khôi phục" }).click();
+  await dialog.getByRole("button", { name: "Xác nhận khôi phục" }).click();
   await expect(page.getByRole("status").filter({ hasText: /Đã khôi phục tin/ })).toBeVisible();
   await expect(rows.filter({ hasText: title })).toHaveCount(0);
 
@@ -910,16 +901,18 @@ test("admin jobs: takedown requires a reason, then restore or purge", async ({ p
   await page.getByLabel("Trạng thái").selectOption("");
   const restored = rows.filter({ hasText: title });
   await expect(restored).toBeVisible();
-  await restored.getByRole("button", { name: /^Gỡ tin / }).click();
-  await restored.getByLabel(/^Lý do gỡ tin/).fill("Tin trùng lặp");
-  await restored.getByRole("button", { name: "Xác nhận gỡ tin" }).click();
+  await menuOf(title);
+  await item("Gỡ tin").click();
+  await dialog.getByLabel(/^Lý do gỡ tin/).fill("Tin trùng lặp");
+  await dialog.getByRole("button", { name: "Xác nhận gỡ tin" }).click();
   await page.getByLabel("Trạng thái").selectOption("Deleted");
   const again = rows.filter({ hasText: title });
   await expect(again).toContainText("Tin trùng lặp");
-  await again.getByRole("button", { name: /^Xóa vĩnh viễn tin/ }).click();
-  await expect(again.getByText("Thao tác này không thể hoàn tác.")).toBeVisible();
+  await menuOf(title);
+  await item("Xóa vĩnh viễn").click();
+  await expect(dialog.getByText("Thao tác này không thể hoàn tác.")).toBeVisible();
   await shoot(page, testInfo, "admin-jobs-purge");
-  await again.getByRole("button", { name: "Xóa vĩnh viễn", exact: true }).click();
+  await dialog.getByRole("button", { name: "Xóa vĩnh viễn", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Đã xóa vĩnh viễn" })).toBeVisible();
 });
 
@@ -953,10 +946,14 @@ test("admin jobs: edit a job without leaving the moderation queue", async ({ pag
   const row = rows.first();
   const title = await row.locator(".jp-row-title").innerText();
   await row.getByRole("button", { name: `Sửa tin ${title}` }).click();
-  await expect(row.getByLabel(/^Tiêu đề tin/)).toHaveValue(title);
+  const editor = page.getByRole("dialog", { name: "Sửa tin" });
+  await expect(editor.getByLabel(/^Tiêu đề tin/)).toHaveValue(title);
   await shoot(page, testInfo, "admin-jobs-edit");
-  await row.getByLabel(/^Tiêu đề tin/).fill(`${title} (đã sửa)`);
-  await row.getByRole("button", { name: "Lưu thay đổi" }).click();
+  await editor.getByLabel(/^Tiêu đề tin/).fill(`${title} (đã sửa)`);
+  // Leaving with typed changes asks first.
+  await page.keyboard.press("Escape");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Tiếp tục soạn" }).click();
+  await editor.getByRole("button", { name: "Lưu thay đổi" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Đã lưu thay đổi" })).toBeVisible();
   await expect(rows.filter({ hasText: `${title} (đã sửa)` })).toBeVisible();
 });
@@ -984,16 +981,18 @@ test("admin users: Vietnamese roles, filters, confirm before deactivating, admin
   const lan = rows.filter({ hasText: "lan@example.com" });
   await expect(lan).toContainText("Đang hoạt động");
   await lan.getByRole("button", { name: "Vô hiệu hóa lan@example.com" }).click();
-  await expect(lan.getByText("Vô hiệu hóa tài khoản này?")).toBeVisible();
+  const confirm = page.getByRole("alertdialog");
+  await expect(confirm).toContainText("Vô hiệu hóa tài khoản này?");
+  await expect(confirm).toContainText("lan@example.com");
   await shoot(page, testInfo, "admin-users-confirm");
-  await lan.getByRole("button", { name: "Hủy" }).click();
+  await confirm.getByRole("button", { name: "Huỷ" }).click();
   await expect(lan).toContainText("Đang hoạt động");
   await lan.getByRole("button", { name: "Vô hiệu hóa lan@example.com" }).click();
-  await lan.getByRole("button", { name: "Xác nhận" }).click();
+  await confirm.getByRole("button", { name: "Vô hiệu hóa" }).click();
   await expect(lan).toContainText("Đã vô hiệu hóa");
   await expect(page.getByRole("status").filter({ hasText: "Đã vô hiệu hóa tài khoản lan@example.com." })).toBeVisible();
   await lan.getByRole("button", { name: "Kích hoạt lan@example.com" }).click();
-  await lan.getByRole("button", { name: "Xác nhận" }).click();
+  await confirm.getByRole("button", { name: "Kích hoạt" }).click();
   await expect(lan).toContainText("Đang hoạt động");
 
   // Filters live in the URL.
@@ -1026,7 +1025,7 @@ test("admin users: a failed change keeps the old state and says why", async ({ p
     route.fulfill({ status: 409, json: { message: "Cannot deactivate this account." } }),
   );
   await lan.getByRole("button", { name: "Vô hiệu hóa lan@example.com" }).click();
-  await lan.getByRole("button", { name: "Xác nhận" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Vô hiệu hóa" }).click();
   // The backend text is English and is not shown: the page names the action instead.
   await expect(
     page.getByRole("alert").filter({ hasText: "Chưa cập nhật được tài khoản. Vui lòng thử lại." }),

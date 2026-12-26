@@ -12,7 +12,6 @@ async function fillForm(page: Page) {
   await page.getByLabel(/^Mã số thuế/).fill("0312345678");
   await page.getByLabel("Email công ty").fill("admin@congty.test");
   await page.locator("#company-pwd").fill("Passw0rd!e2e");
-  await page.locator("#company-confirm").fill("Passw0rd!e2e");
 }
 
 test("company sign-up sends the payload and shows one neutral copy", async ({ page }) => {
@@ -53,7 +52,6 @@ test("company sign-up omits an empty tax code", async ({ page }) => {
   await page.getByLabel("Tên công ty").fill("Công ty Không Thuế");
   await page.getByLabel("Email công ty").fill("admin@congty.test");
   await page.locator("#company-pwd").fill("Passw0rd!e2e");
-  await page.locator("#company-confirm").fill("Passw0rd!e2e");
   await page.getByRole("button", { name: "Đăng ký công ty" }).click();
 
   await expect(page.getByText(ACCEPTED)).toBeVisible();

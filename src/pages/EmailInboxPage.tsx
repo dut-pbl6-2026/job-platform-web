@@ -52,7 +52,7 @@ export default function EmailInboxPage() {
 
   return (
     <main className="jp-page jp-inboxpage">
-      <PageHead title={t("emailInbox.title")} lead={t("emailInbox.lead")} />
+      <PageHead title={t("emailInbox.title")} />
 
       {threads.isPending && <SkeletonBlock height={420} label={t("emailInbox.loading")} />}
 

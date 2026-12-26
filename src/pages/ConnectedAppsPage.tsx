@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, EmptyState, PageHead, SkeletonBlock } from "../components/ui";
+import { Alert, Button, EmptyState, PageHead, SkeletonBlock, ConfirmDialog } from "../components/ui";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { fetchConnectedApps, revokeConnectedApp, type ConnectedApp } from "../lib/connectedAppsApi";
 import { formatDate } from "../lib/dates";
@@ -9,6 +9,7 @@ import { apiErrorMessage, httpStatus, loadErrorMessage } from "../lib/http";
 import { isKnownScope, SCOPE_GROUPS } from "../lib/oauthScopes";
 import { queryKeys } from "../lib/queryClient";
 import { showToast } from "../lib/toastBus";
+import { useConfirmState } from "../hooks/useConfirmState";
 
 export default function ConnectedAppsPage() {
   const { t } = useTranslation();
@@ -46,12 +47,15 @@ export default function ConnectedAppsPage() {
           ))}
         </div>
         <aside className="jp-apps-aside">
-          <h2 className="jp-h3">{t("connectedApps.aboutTitle")}</h2>
-          <ul>
-            <li>{t("connectedApps.about1")}</li>
-            <li>{t("connectedApps.about2")}</li>
-            <li>{t("connectedApps.about3")}</li>
-          </ul>
+          {/* The one warning worth reading unasked; how access works is a click away. */}
+          <p>{t("connectedApps.about3")}</p>
+          <details>
+            <summary>{t("connectedApps.aboutTitle")}</summary>
+            <ul>
+              <li>{t("connectedApps.about1")}</li>
+              <li>{t("connectedApps.about2")}</li>
+            </ul>
+          </details>
         </aside>
       </div>
     </main>
@@ -60,8 +64,8 @@ export default function ConnectedAppsPage() {
 
 function AppCard({ app, onRevoked }: { app: ConnectedApp; onRevoked: () => Promise<void> }) {
   const { t } = useTranslation();
-  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useConfirmState(busy);
   const granted = new Set(app.scopes);
   const groups = SCOPE_GROUPS.map((group) => ({
     ...group,
@@ -94,21 +98,17 @@ function AppCard({ app, onRevoked }: { app: ConnectedApp; onRevoked: () => Promi
           <h2 className="jp-h3">{app.clientName}</h2>
           <p className="jp-muted">{t("connectedApps.grantedOn", { date: formatDate(app.grantedAt) })}</p>
         </div>
-        {confirming ? (
-          <div className="jp-app-card-confirm">
-            <span>{t("connectedApps.confirm", { name: app.clientName })}</span>
-            <Button variant="secondary" disabled={busy} onClick={() => setConfirming(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button variant="danger" loading={busy} onClick={() => void revoke()}>
-              {t("connectedApps.confirmAction")}
-            </Button>
-          </div>
-        ) : (
-          <Button variant="secondary" onClick={() => setConfirming(true)}>
-            {t("connectedApps.revoke")}
-          </Button>
-        )}
+        <Button variant="secondary" onClick={() => setConfirming(true)}>
+          {t("connectedApps.revoke")}
+        </Button>
+        <ConfirmDialog
+          open={confirming}
+          title={t("connectedApps.confirm", { name: app.clientName })}
+          confirmLabel={t("connectedApps.confirmAction")}
+          busy={busy}
+          onConfirm={() => void revoke()}
+          onClose={() => setConfirming(false)}
+        />
       </header>
       <div className="jp-app-card-scopes">
         {groups.map((group) => (

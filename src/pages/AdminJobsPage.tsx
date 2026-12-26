@@ -1,16 +1,19 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AdminShell } from "../components/AdminShell";
 import { AdminJobForm } from "../components/AdminJobForm";
 import {
+  ActionMenu,
   Alert,
   Button,
+  ConfirmDialog,
   EmptyState,
   FactStrip,
   Field,
   Input,
+  Modal,
   Pagination,
   Select,
   SkeletonRows,
@@ -49,8 +52,8 @@ const STATUS_TONE: Record<string, StatusTone> = {
   deleted: "neutral",
 };
 
-/** What is open under a row. One at a time, so a row never stacks a form on top of another. */
-type Open = { id: string; kind: "read" | "edit" | "takedown" | "restore" | "purge" };
+/** The dialog on screen. It keeps the job itself: a reload may drop the row while the dialog is open. */
+type Open = { job: PendingJob; kind: "read" | "edit" | "takedown" | "restore" | "purge" };
 
 /**
  * Job moderation. Jobs publish instantly, so there is no approve/reject step and no admin create form.
@@ -68,7 +71,12 @@ export default function AdminJobsPage() {
   const page = Math.max(0, Number(sp.get("page")) || 0);
   const [draftQ, setDraftQ] = useState(q);
   const [open, setOpen] = useState<Open | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
+  const dirtyRef = useRef(false);
+  const setDirty = useCallback((dirty: boolean) => {
+    dirtyRef.current = dirty;
+  }, []);
   const [reason, setReason] = useState("");
   const [reasonErr, setReasonErr] = useState<string | null>(null);
   const [actionErr, setActionErr] = useState<string | null>(null);
@@ -109,12 +117,26 @@ export default function AdminJobsPage() {
     patchQuery({ q: draftQ.trim() });
   }
 
-  function toggle(id: string, kind: Open["kind"]) {
-    setOpen((cur) => (cur?.id === id && cur.kind === kind ? null : { id, kind }));
+  function show(job: PendingJob, kind: Open["kind"]) {
+    setOpen({ job, kind });
     setReason("");
     setReasonErr(null);
     setActionErr(null);
     setDone(null);
+    setDiscarding(false);
+    dirtyRef.current = false;
+  }
+
+  function closeDialog() {
+    setOpen(null);
+    setActionErr(null);
+    setDiscarding(false);
+  }
+
+  /** Esc, the backdrop and Cancel ask first when the edit form holds changes. */
+  function requestCloseEdit() {
+    if (dirtyRef.current) setDiscarding(true);
+    else closeDialog();
   }
 
   /**
@@ -134,7 +156,7 @@ export default function AdminJobsPage() {
   }
 
   async function run(jobId: string, change: "removed" | "changed", action: () => Promise<string>, fallback: string) {
-    setBusyId(jobId);
+    setBusy(true);
     setActionErr(null);
     setDone(null);
     try {
@@ -145,7 +167,11 @@ export default function AdminJobsPage() {
       await refresh(jobId, change);
     } catch (e: unknown) {
       const status = httpStatus(e);
-      if (status === 404 || status === 409) void refresh(jobId, status === 404 ? "removed" : "changed");
+      // The row is out of date: nothing left to retry in the dialog.
+      if (status === 404 || status === 409) {
+        setOpen(null);
+        void refresh(jobId, status === 404 ? "removed" : "changed");
+      }
       setActionErr(
         status === 404
           ? t("admin.jobs.gone")
@@ -154,7 +180,7 @@ export default function AdminJobsPage() {
             : apiErrorMessage(e, fallback),
       );
     } finally {
-      setBusyId(null);
+      setBusy(false);
     }
   }
 
@@ -185,9 +211,11 @@ export default function AdminJobsPage() {
   }
 
   const showing = status ? jobStatusLabel(status).toLowerCase() : null;
+  const target = open?.job;
+  const kind = open?.kind;
 
   return (
-    <AdminShell title={t("admin.jobs.title")} lead={t("admin.jobs.lead")}>
+    <AdminShell title={t("admin.jobs.title")}>
       <form
         className="jp-user-filters jp-job-filters"
         onSubmit={search}
@@ -212,7 +240,7 @@ export default function AdminJobsPage() {
         </Button>
       </form>
 
-      {actionErr && <Alert tone="error">{actionErr}</Alert>}
+      {actionErr && !open && <Alert tone="error">{actionErr}</Alert>}
       {done && <Alert tone="success">{done}</Alert>}
 
       {query.isError && (
@@ -264,8 +292,6 @@ export default function AdminJobsPage() {
             </div>
             <ol className="jp-queue-rows" aria-label={t("admin.jobs.listLabel")}>
               {data.items.map((job) => {
-                const kind = open?.id === job.id ? open.kind : null;
-                const busy = busyId === job.id;
                 const deleted = job.status === "deleted";
                 const takenDown = deleted && !!job.moderationReason;
                 return (
@@ -303,151 +329,45 @@ export default function AdminJobsPage() {
                         {timeAgo(job.createdAt) || t("common.notProvided")}
                       </span>
                       <div className="jp-queue-actions">
-                        <Button
-                          variant="secondary"
-                          aria-expanded={kind === "read"}
-                          onClick={() => toggle(job.id, "read")}
-                        >
-                          {kind === "read" ? t("admin.jobs.hideContent") : t("admin.jobs.showContent")}
-                        </Button>
                         {!deleted && (
-                          <>
-                            <Button
-                              variant="secondary"
-                              icon="pencil"
-                              aria-expanded={kind === "edit"}
-                              aria-label={t("admin.jobs.editLabel", { title: job.title })}
-                              onClick={() => toggle(job.id, "edit")}
-                            >
-                              {t("admin.jobs.edit")}
-                            </Button>
-                            <Button
-                              variant="danger"
-                              aria-expanded={kind === "takedown"}
-                              aria-label={t("admin.jobs.takedownLabel", { title: job.title })}
-                              disabled={busy}
-                              onClick={() => toggle(job.id, "takedown")}
-                            >
-                              {t("admin.jobs.takedown")}
-                            </Button>
-                          </>
+                          <Button
+                            variant="secondary"
+                            aria-label={t("admin.jobs.editLabel", { title: job.title })}
+                            onClick={() => show(job, "edit")}
+                          >
+                            {t("admin.jobs.edit")}
+                          </Button>
                         )}
                         {takenDown && (
                           <Button
                             variant="secondary"
-                            aria-expanded={kind === "restore"}
                             aria-label={t("admin.jobs.restoreLabel", { title: job.title })}
-                            disabled={busy}
-                            onClick={() => toggle(job.id, "restore")}
+                            onClick={() => show(job, "restore")}
                           >
                             {t("admin.jobs.restore")}
                           </Button>
                         )}
-                        {deleted && (
-                          <Button
-                            variant="danger"
-                            icon="trash"
-                            aria-expanded={kind === "purge"}
-                            aria-label={t("admin.jobs.purgeLabel", { title: job.title })}
-                            onClick={() => toggle(job.id, "purge")}
-                          >
-                            {t("admin.jobs.purge")}
-                          </Button>
-                        )}
+                        <ActionMenu
+                          label={t("admin.jobs.more", { title: job.title })}
+                          items={[
+                            { label: t("admin.jobs.showContent"), icon: "file", onSelect: () => show(job, "read") },
+                            deleted
+                              ? {
+                                  label: t("admin.jobs.purge"),
+                                  icon: "trash",
+                                  tone: "danger",
+                                  onSelect: () => show(job, "purge"),
+                                }
+                              : {
+                                  label: t("admin.jobs.takedown"),
+                                  icon: "x",
+                                  tone: "danger",
+                                  onSelect: () => show(job, "takedown"),
+                                },
+                          ]}
+                        />
                       </div>
                     </div>
-
-                    {kind === "read" && <JobDetail jobId={job.id} />}
-
-                    {kind === "edit" && (
-                      <EditJob job={job} onSave={(input) => save(job.id, input)} onCancel={() => setOpen(null)} />
-                    )}
-
-                    {kind === "takedown" && (
-                      <form
-                        className="jp-queue-reject"
-                        noValidate
-                        aria-label={t("admin.jobs.takedownGroup", { title: job.title })}
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          takedown(job);
-                        }}
-                      >
-                        <div>
-                          <p className="jp-queue-confirm-title">{t("admin.jobs.takedownTitle")}</p>
-                          <p className="jp-queue-confirm-text">{t("admin.jobs.takedownText")}</p>
-                        </div>
-                        <Field
-                          id={`takedown-${job.id}`}
-                          label={t("admin.jobs.takedownReason")}
-                          required
-                          hint={t("admin.jobs.takedownHint", { max: REASON_MAX })}
-                          error={reasonErr}
-                        >
-                          <Textarea
-                            rows={3}
-                            maxLength={REASON_MAX}
-                            value={reason}
-                            placeholder={t("admin.jobs.takedownPlaceholder")}
-                            onChange={(e) => setReason(e.target.value)}
-                          />
-                        </Field>
-                        <div className="jp-form-actions">
-                          <Button variant="secondary" onClick={() => setOpen(null)} disabled={busy}>
-                            {t("admin.form.cancel")}
-                          </Button>
-                          <Button type="submit" variant="danger" loading={busy}>
-                            {busy ? t("admin.jobs.takedownSubmitting") : t("admin.jobs.takedownConfirm")}
-                          </Button>
-                        </div>
-                      </form>
-                    )}
-
-                    {kind === "restore" && (
-                      <ConfirmBlock
-                        tone="primary"
-                        label={t("admin.jobs.restoreConfirmLabel", { title: job.title })}
-                        title={t("admin.jobs.restoreTitle")}
-                        text={t("admin.jobs.restoreText")}
-                        confirm={busy ? t("admin.jobs.restoring") : t("admin.jobs.restoreConfirm")}
-                        busy={busy}
-                        onConfirm={() =>
-                          void run(
-                            job.id,
-                            "changed",
-                            async () => {
-                              await restoreAdminJob(job.id);
-                              return t("admin.jobs.restored", { title: job.title });
-                            },
-                            t("admin.jobs.restoreFailed"),
-                          )
-                        }
-                        onCancel={() => setOpen(null)}
-                      />
-                    )}
-
-                    {kind === "purge" && (
-                      <ConfirmBlock
-                        strong
-                        label={t("admin.jobs.purgeConfirmLabel", { title: job.title })}
-                        title={t("admin.jobs.purgeTitle")}
-                        text={t("admin.jobs.purgeText")}
-                        confirm={busy ? t("admin.jobs.deleting") : t("admin.jobs.purgeConfirm")}
-                        busy={busy}
-                        onConfirm={() =>
-                          void run(
-                            job.id,
-                            "removed",
-                            async () => {
-                              await hardDeleteAdminJob(job.id);
-                              return t("admin.jobs.purged", { title: job.title });
-                            },
-                            t("admin.jobs.deleteFailed"),
-                          )
-                        }
-                        onCancel={() => setOpen(null)}
-                      />
-                    )}
                   </li>
                 );
               })}
@@ -460,6 +380,122 @@ export default function AdminJobsPage() {
           />
         </>
       )}
+
+      <Modal
+        open={kind === "read" || kind === "edit"}
+        size="lg"
+        title={kind === "edit" ? t("admin.jobs.editTitle") : (target?.title ?? "")}
+        lead={kind === "edit" ? target?.title : target?.company.name}
+        onClose={kind === "edit" ? requestCloseEdit : closeDialog}
+      >
+        {target && kind === "read" && <JobDetail jobId={target.id} />}
+        {target && kind === "edit" && (
+          <EditJob
+            key={target.id}
+            job={target}
+            onSave={(input) => save(target.id, input)}
+            onCancel={requestCloseEdit}
+            onDirtyChange={setDirty}
+          />
+        )}
+      </Modal>
+      <ConfirmDialog
+        open={kind === "edit" && discarding}
+        title={t("recruiter.post.discardQuestion")}
+        cancelLabel={t("recruiter.post.keepEditing")}
+        confirmLabel={t("recruiter.post.discard")}
+        onConfirm={closeDialog}
+        onClose={() => setDiscarding(false)}
+      />
+
+      <ConfirmDialog
+        open={kind === "takedown"}
+        title={t("admin.jobs.takedownTitle")}
+        confirmLabel={t("admin.jobs.takedownConfirm")}
+        busyLabel={t("admin.jobs.takedownSubmitting")}
+        busy={busy}
+        error={actionErr}
+        onConfirm={() => target && takedown(target)}
+        onClose={closeDialog}
+      >
+        {kind === "takedown" && target && (
+          <>
+            <p>
+              <strong>{target.title}</strong>
+            </p>
+            <p>{t("admin.jobs.takedownText")}</p>
+            <Field
+              id="takedown-reason"
+              label={t("admin.jobs.takedownReason")}
+              required
+              hint={t("admin.jobs.takedownHint", { max: REASON_MAX })}
+              error={reasonErr}
+            >
+              <Textarea
+                data-autofocus
+                rows={3}
+                maxLength={REASON_MAX}
+                value={reason}
+                placeholder={t("admin.jobs.takedownPlaceholder")}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            </Field>
+          </>
+        )}
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={kind === "restore"}
+        tone="primary"
+        title={t("admin.jobs.restoreTitle")}
+        confirmLabel={t("admin.jobs.restoreConfirm")}
+        busyLabel={t("admin.jobs.restoring")}
+        busy={busy}
+        error={actionErr}
+        onClose={closeDialog}
+        onConfirm={() =>
+          target &&
+          void run(
+            target.id,
+            "changed",
+            async () => {
+              await restoreAdminJob(target.id);
+              return t("admin.jobs.restored", { title: target.title });
+            },
+            t("admin.jobs.restoreFailed"),
+          )
+        }
+      >
+        <p>
+          <strong>{target?.title}</strong>
+        </p>
+        <p>{t("admin.jobs.restoreText")}</p>
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={kind === "purge"}
+        title={t("admin.jobs.purgeTitle")}
+        confirmLabel={t("admin.jobs.purgeConfirm")}
+        busyLabel={t("admin.jobs.deleting")}
+        busy={busy}
+        error={actionErr}
+        onClose={closeDialog}
+        onConfirm={() =>
+          target &&
+          void run(
+            target.id,
+            "removed",
+            async () => {
+              await hardDeleteAdminJob(target.id);
+              return t("admin.jobs.purged", { title: target.title });
+            },
+            t("admin.jobs.deleteFailed"),
+          )
+        }
+      >
+        <p>
+          <strong>{target?.title}</strong>
+        </p>
+        <p>{t("admin.jobs.purgeText")}</p>
+      </ConfirmDialog>
     </AdminShell>
   );
 }
@@ -514,16 +550,17 @@ function EditJob({
   job,
   onSave,
   onCancel,
+  onDirtyChange,
 }: {
   job: PendingJob;
   onSave: (input: AdminJobInput) => Promise<void>;
   onCancel: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   const { t } = useTranslation();
   const detail = useAdminJob(job.id);
   return (
-    <div className="jp-queue-detail jp-queue-edit">
-      <h4 className="jp-h3">{t("admin.jobs.editTitle")}</h4>
+    <div className="jp-queue-edit">
       {detail.isPending && (
         <p className="jp-muted" role="status">
           {t("admin.jobs.contentLoadingEdit")}
@@ -538,52 +575,9 @@ function EditJob({
           busyLabel={t("admin.jobs.savingChanges")}
           onSubmit={onSave}
           onCancel={onCancel}
+          onDirtyChange={onDirtyChange}
         />
       )}
-    </div>
-  );
-}
-
-function ConfirmBlock({
-  label,
-  title,
-  text,
-  confirm,
-  busy,
-  strong,
-  tone = "danger",
-  onConfirm,
-  onCancel,
-}: {
-  label: string;
-  title: string;
-  text: string;
-  confirm: string;
-  busy: boolean;
-  strong?: boolean;
-  tone?: "danger" | "primary";
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <div
-      className={strong ? "jp-queue-confirm jp-queue-confirm--strong" : "jp-queue-confirm"}
-      role="group"
-      aria-label={label}
-    >
-      <div>
-        <p className="jp-queue-confirm-title">{title}</p>
-        <p className="jp-queue-confirm-text">{text}</p>
-      </div>
-      <div className="jp-form-actions">
-        <Button variant="secondary" disabled={busy} onClick={onCancel}>
-          {t("admin.form.cancel")}
-        </Button>
-        <Button variant={tone === "danger" ? "danger" : "primary"} loading={busy} onClick={onConfirm}>
-          {confirm}
-        </Button>
-      </div>
     </div>
   );
 }

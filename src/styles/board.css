@@ -328,3 +328,17 @@
   .jp-drawer-body { padding: var(--sp-4); }
   .jp-drawer-foot { padding-left: var(--sp-4); padding-right: var(--sp-4); }
 }
+
+summary.jp-filter-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--tap);
+  margin: 0;
+  cursor: pointer;
+  list-style: none;
+}
+summary.jp-filter-title::-webkit-details-marker { display: none; }
+summary.jp-filter-title::after { content: "+"; font-size: 18px; }
+details[open] > summary.jp-filter-title::after { content: "−"; }
+.jp-cats { margin-bottom: var(--sp-4); }

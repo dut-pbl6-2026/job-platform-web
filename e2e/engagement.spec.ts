@@ -266,7 +266,8 @@ test("scheduling from a candidate card sends the interview and shows the confirm
   const calls = await mockEngagement(page);
   await page.goto("/recruiter/candidates");
 
-  await page.getByRole("button", { name: /Đặt lịch phỏng vấn với Trần Thị Bình/ }).click();
+  await page.getByRole("button", { name: "Thao tác với Trần Thị Bình" }).click();
+  await page.getByRole("menuitem", { name: "Đặt lịch", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Đặt lịch phỏng vấn" });
   await expect(dialog).toBeVisible();
   // The invite always carries the .ics file, so there is nothing to tick or explain.
@@ -313,7 +314,8 @@ test.describe("in Vietnam just after midnight", () => {
     await mockEngagement(page);
     await page.goto("/recruiter/candidates");
 
-    await page.getByRole("button", { name: /Đặt lịch phỏng vấn với Trần Thị Bình/ }).click();
+    await page.getByRole("button", { name: "Thao tác với Trần Thị Bình" }).click();
+    await page.getByRole("menuitem", { name: "Đặt lịch", exact: true }).click();
     const date = page.getByRole("dialog", { name: "Đặt lịch phỏng vấn" }).getByLabel("Ngày");
     await expect(date).toHaveAttribute("min", "2026-12-25");
     await expect(date).toHaveValue("2026-12-26");

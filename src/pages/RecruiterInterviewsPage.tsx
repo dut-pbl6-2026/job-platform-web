@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecruiterShell } from "../components/RecruiterShell";
 import { InterviewCalendar } from "../components/InterviewCalendar";
 import { InterviewRescheduleDialog } from "../components/InterviewRescheduleDialog";
-import { Alert, Button, Modal, SkeletonBlock } from "../components/ui";
+import { Alert, Button, SkeletonBlock, ConfirmDialog } from "../components/ui";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { cancelInterview, listInterviews, rescheduleInterview, type Interview } from "../lib/engagementApi";
 import { apiErrorMessage, loadErrorMessage } from "../lib/http";
@@ -61,7 +61,7 @@ export default function RecruiterInterviewsPage() {
   });
 
   return (
-    <RecruiterShell title={t("recruiter.interviews.title")} lead={t("recruiter.interviews.lead")}>
+    <RecruiterShell title={t("recruiter.interviews.title")}>
       {interviews.isPending && <SkeletonBlock height={380} label={t("interviews.loading")} />}
       {interviews.isError && (
         <Alert
@@ -87,24 +87,13 @@ export default function RecruiterInterviewsPage() {
         />
       )}
 
-      <Modal
+      <ConfirmDialog
         open={Boolean(cancelling)}
         title={t("recruiter.interview.cancelTitle")}
+        confirmLabel={t("recruiter.interview.cancelConfirm")}
+        busy={cancel.isPending}
+        onConfirm={() => cancelling && cancel.mutate(cancelling.id)}
         onClose={() => setCancelling(null)}
-        footer={
-          <>
-            <Button variant="secondary" type="button" onClick={() => setCancelling(null)}>
-              {t("common.cancel")}
-            </Button>
-            <Button
-              variant="danger"
-              loading={cancel.isPending}
-              onClick={() => cancelling && cancel.mutate(cancelling.id)}
-            >
-              {t("recruiter.interview.cancelConfirm")}
-            </Button>
-          </>
-        }
       >
         <p>
           {t("recruiter.interview.cancelBody", {
@@ -112,7 +101,7 @@ export default function RecruiterInterviewsPage() {
             name: cancelling?.applicantName ?? cancelling?.applicantEmail ?? "",
           })}
         </p>
-      </Modal>
+      </ConfirmDialog>
 
       <InterviewRescheduleDialog interview={rescheduling} onClose={() => setRescheduling(null)} onDone={refresh} />
     </RecruiterShell>

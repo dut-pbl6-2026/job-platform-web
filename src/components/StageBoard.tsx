@@ -4,13 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { useStageMove } from "./CollaborationExtras";
 import { QueryState } from "./CollaborationPanels";
-import { ButtonLink, EmptyState, Panel, Select, cx } from "./ui";
+import { ActionMenu, ButtonLink, EmptyState, Panel, cx } from "./ui";
 import { fetchPipelineStages } from "../lib/collaborationApi";
 import { formatDate } from "../lib/dates";
 import { useJobReadOnly } from "../lib/people";
 import { STATUS_LABEL, type Application } from "../types/application";
 
-/** Applicants in the job's own steps. Cards move by dragging, or with the select for keyboard users. */
+/** Applicants in the job's own steps. Cards move by dragging, or with the card menu for keyboard users. */
 export function StageBoard({ jobId, applications }: { jobId: string; applications: Application[] }) {
   const { t } = useTranslation();
   const stages = useQuery({ queryKey: ["collab", "stages", jobId], queryFn: () => fetchPipelineStages(jobId) });
@@ -97,30 +97,29 @@ export function StageBoard({ jobId, applications }: { jobId: string; application
                         setHover(null);
                       }}
                     >
-                      <Link className="jp-cand-name" to={`/recruiter/applications/${application.id}`}>
-                        {name || t("recruiter.candidates.anonymous")}
-                      </Link>
+                      <div className="jp-cand-top">
+                        <Link className="jp-cand-name jp-cand-id" to={`/recruiter/applications/${application.id}`}>
+                          {name || t("recruiter.candidates.anonymous")}
+                        </Link>
+                        {!readOnly && (
+                          <ActionMenu
+                            label={t("collab.stages.moveOf", { name })}
+                            disabled={busy}
+                            items={stages.data
+                              .filter((stage) => stage.id !== column.id)
+                              .map((stage) => ({
+                                label: t("collab.stages.moveToStage", { stage: stage.name }),
+                                icon: "arrowRight" as const,
+                                onSelect: () =>
+                                  void move(application.id, stage.id, application.pipelineStageId ?? null),
+                              }))}
+                          />
+                        )}
+                      </div>
                       <p className="jp-cand-meta">
                         <span>{STATUS_LABEL[application.status]}</span>
                         <span>{formatDate(application.createdAt)}</span>
                       </p>
-                      {!readOnly && (
-                        <Select
-                          aria-label={t("collab.stages.moveOf", { name })}
-                          value={column.id}
-                          disabled={busy}
-                          onChange={(event) =>
-                            void move(application.id, event.target.value, application.pipelineStageId ?? null)
-                          }
-                        >
-                          {!column.id && <option value="">{t("collab.stages.moveTo")}</option>}
-                          {stages.data.map((stage) => (
-                            <option key={stage.id} value={stage.id}>
-                              {stage.name}
-                            </option>
-                          ))}
-                        </Select>
-                      )}
                     </article>
                   );
                 })}

@@ -1,7 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Field, Icon, Input, Modal, Select, SkeletonBlock, Textarea, WizardSteps } from "./ui";
+import {
+  Alert,
+  Button,
+  Field,
+  Icon,
+  Input,
+  Modal,
+  Select,
+  SkeletonBlock,
+  Textarea,
+  WizardSteps,
+  ConfirmDialog,
+} from "./ui";
 import { useAuth } from "../contexts/AuthContext";
 import i18n from "../i18n";
 import { apiErrorMessage } from "../lib/http";
@@ -122,7 +134,7 @@ export function JobFormDialog({
   const [form, setForm] = useState<Form>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [step, setStep] = useState(0);
-  // Esc, the close button or a backdrop click on a form with typed content asks first (in the footer).
+  // Esc, the close button or a backdrop click on a form with typed content asks first.
   const [confirmingClose, setConfirmingClose] = useState(false);
   const stepRef = useRef<HTMLLegendElement>(null);
 
@@ -198,11 +210,6 @@ export function JobFormDialog({
   function requestClose() {
     // The dialog also reports its own close after the parent has already closed it: nothing to ask.
     if (!open) return;
-    if (confirmingClose) {
-      // Esc again while asking means "keep writing".
-      setConfirmingClose(false);
-      return;
-    }
     if (dirty && !submit.isPending) {
       setConfirmingClose(true);
       return;
@@ -268,26 +275,14 @@ export function JobFormDialog({
   const missing = editing && job.data === null;
 
   return (
-    <Modal
-      open={open}
-      title={t(editing ? "recruiter.post.editTitle" : "recruiter.post.title")}
-      lead={t(editing ? "recruiter.post.editLead" : "recruiter.post.lead")}
-      size="lg"
-      onClose={requestClose}
-      footer={
-        confirmingClose ? (
-          <>
-            <span className="jp-wizard-progress" role="status">
-              {t("recruiter.post.discardQuestion")}
-            </span>
-            <Button variant="secondary" type="button" autoFocus onClick={() => setConfirmingClose(false)}>
-              {t("recruiter.post.keepEditing")}
-            </Button>
-            <Button variant="danger" type="button" onClick={onClose}>
-              {t("recruiter.post.discard")}
-            </Button>
-          </>
-        ) : (
+    <>
+      <Modal
+        open={open}
+        title={t(editing ? "recruiter.post.editTitle" : "recruiter.post.title")}
+        lead={t(editing ? "recruiter.post.editLead" : "recruiter.post.lead")}
+        size="lg"
+        onClose={requestClose}
+        footer={
           <>
             <Button
               variant="secondary"
@@ -329,222 +324,233 @@ export function JobFormDialog({
               </Button>
             )}
           </>
-        )
-      }
-    >
-      {loading && <SkeletonBlock height={320} />}
-      {failed && <Alert tone="error">{t("recruiter.post.loadWhat")}</Alert>}
-      {missing && <Alert tone="warning">{t("recruiter.post.notFoundText")}</Alert>}
+        }
+      >
+        {loading && <SkeletonBlock height={320} />}
+        {failed && <Alert tone="error">{t("recruiter.post.loadWhat")}</Alert>}
+        {missing && <Alert tone="warning">{t("recruiter.post.notFoundText")}</Alert>}
 
-      {!loading && !failed && !missing && (
-        <>
-          {!companyId && <Alert tone="warning">{t("recruiter.post.noCompany")}</Alert>}
+        {!loading && !failed && !missing && (
+          <>
+            {!companyId && <Alert tone="warning">{t("recruiter.post.noCompany")}</Alert>}
 
-          <WizardSteps steps={steps} current={step} label={t("recruiter.post.wizard.label")} />
+            <WizardSteps steps={steps} current={step} label={t("recruiter.post.wizard.label")} />
 
-          <form id="job-form" className="jp-recruiter-form" onSubmit={onSubmit} noValidate>
-            {step === 0 && (
-              <section className="jp-wizard-pane" aria-labelledby="post-step-basics">
-                <fieldset className="jp-recruiter-section">
-                  <legend id="post-step-basics" ref={stepRef} tabIndex={-1}>
-                    {t("recruiter.post.wizard.basicsTitle")}
-                  </legend>
-                  <p className="jp-wizard-lead">{t("recruiter.post.wizard.basicsLead")}</p>
+            <form id="job-form" className="jp-recruiter-form" onSubmit={onSubmit} noValidate>
+              {step === 0 && (
+                <section className="jp-wizard-pane" aria-labelledby="post-step-basics">
+                  <fieldset className="jp-recruiter-section">
+                    <legend id="post-step-basics" ref={stepRef} tabIndex={-1}>
+                      {t("recruiter.post.wizard.basicsTitle")}
+                    </legend>
 
-                  <Field id="post-title" label={t("recruiter.post.titleLabel")} required error={errors.title}>
-                    <Input
-                      id="post-title"
-                      value={form.title}
-                      placeholder={t("recruiter.post.titlePlaceholder")}
-                      onChange={(e) => set("title", e.target.value)}
-                    />
-                  </Field>
+                    <Field id="post-title" label={t("recruiter.post.titleLabel")} required error={errors.title}>
+                      <Input
+                        id="post-title"
+                        value={form.title}
+                        placeholder={t("recruiter.post.titlePlaceholder")}
+                        onChange={(e) => set("title", e.target.value)}
+                      />
+                    </Field>
 
-                  <Field id="post-location" label={t("recruiter.post.locationLabel")} required error={errors.location}>
-                    <Input
+                    <Field
                       id="post-location"
-                      value={form.location}
-                      placeholder={t("recruiter.post.locationPlaceholder")}
-                      onChange={(e) => set("location", e.target.value)}
-                    />
-                  </Field>
-
-                  <div className="jp-recruiter-row">
-                    <Field id="post-category" label={t("recruiter.post.categoryLabel")} optional>
-                      <Select
-                        id="post-category"
-                        value={form.categoryId}
-                        onChange={(e) => set("categoryId", e.target.value)}
-                      >
-                        <option value="">{t("recruiter.post.notChosen")}</option>
-                        {(categories.data ?? []).map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                    <Field id="post-employment" label={t("recruiter.post.employmentLabel")} required>
-                      <Select
-                        id="post-employment"
-                        value={form.employmentType}
-                        onChange={(e) => set("employmentType", e.target.value)}
-                      >
-                        {EMPLOYMENT_TYPES.map((value) => (
-                          <option key={value} value={value}>
-                            {employmentTypeLabel(value)}
-                          </option>
-                        ))}
-                      </Select>
-                    </Field>
-                  </div>
-
-                  <Field id="post-experience" label={t("recruiter.post.experienceLabel")} required>
-                    <Select
-                      id="post-experience"
-                      value={form.experienceLevel}
-                      onChange={(e) => set("experienceLevel", e.target.value)}
+                      label={t("recruiter.post.locationLabel")}
+                      required
+                      error={errors.location}
                     >
-                      {EXPERIENCE_LEVELS.map((level) => (
-                        <option key={level} value={level}>
-                          {experienceLevelLabel(level)}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                </fieldset>
-              </section>
-            )}
+                      <Input
+                        id="post-location"
+                        value={form.location}
+                        placeholder={t("recruiter.post.locationPlaceholder")}
+                        onChange={(e) => set("location", e.target.value)}
+                      />
+                    </Field>
 
-            {step === 1 && (
-              <section className="jp-wizard-pane" aria-labelledby="post-step-content">
-                <fieldset className="jp-recruiter-section">
-                  <legend id="post-step-content" ref={stepRef} tabIndex={-1}>
-                    {t("recruiter.post.wizard.contentTitle")}
-                  </legend>
-                  <p className="jp-wizard-lead">{t("recruiter.post.wizard.contentLead")}</p>
+                    <div className="jp-recruiter-row">
+                      <Field id="post-category" label={t("recruiter.post.categoryLabel")} optional>
+                        <Select
+                          id="post-category"
+                          value={form.categoryId}
+                          onChange={(e) => set("categoryId", e.target.value)}
+                        >
+                          <option value="">{t("recruiter.post.notChosen")}</option>
+                          {(categories.data ?? []).map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name}
+                            </option>
+                          ))}
+                        </Select>
+                      </Field>
+                      <Field id="post-employment" label={t("recruiter.post.employmentLabel")} required>
+                        <Select
+                          id="post-employment"
+                          value={form.employmentType}
+                          onChange={(e) => set("employmentType", e.target.value)}
+                        >
+                          {EMPLOYMENT_TYPES.map((value) => (
+                            <option key={value} value={value}>
+                              {employmentTypeLabel(value)}
+                            </option>
+                          ))}
+                        </Select>
+                      </Field>
+                    </div>
 
-                  <Field
-                    id="post-description"
-                    label={t("recruiter.post.descriptionLabel")}
-                    required
-                    error={errors.description}
-                    hint={t("recruiter.post.descriptionHint")}
-                  >
-                    <Textarea
+                    <Field id="post-experience" label={t("recruiter.post.experienceLabel")} required>
+                      <Select
+                        id="post-experience"
+                        value={form.experienceLevel}
+                        onChange={(e) => set("experienceLevel", e.target.value)}
+                      >
+                        {EXPERIENCE_LEVELS.map((level) => (
+                          <option key={level} value={level}>
+                            {experienceLevelLabel(level)}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                  </fieldset>
+                </section>
+              )}
+
+              {step === 1 && (
+                <section className="jp-wizard-pane" aria-labelledby="post-step-content">
+                  <fieldset className="jp-recruiter-section">
+                    <legend id="post-step-content" ref={stepRef} tabIndex={-1}>
+                      {t("recruiter.post.wizard.contentTitle")}
+                    </legend>
+
+                    <Field
                       id="post-description"
-                      rows={6}
-                      value={form.description}
-                      onChange={(e) => set("description", e.target.value)}
-                    />
-                  </Field>
+                      label={t("recruiter.post.descriptionLabel")}
+                      required
+                      error={errors.description}
+                      hint={t("recruiter.post.descriptionHint")}
+                    >
+                      <Textarea
+                        id="post-description"
+                        rows={4}
+                        value={form.description}
+                        onChange={(e) => set("description", e.target.value)}
+                      />
+                    </Field>
 
-                  <Field id="post-requirements" label={t("recruiter.post.requirementsLabel")} optional>
-                    <Textarea
-                      id="post-requirements"
-                      rows={4}
-                      value={form.requirements}
-                      onChange={(e) => set("requirements", e.target.value)}
-                    />
-                  </Field>
+                    <Field id="post-requirements" label={t("recruiter.post.requirementsLabel")} optional>
+                      <Textarea
+                        id="post-requirements"
+                        rows={3}
+                        value={form.requirements}
+                        onChange={(e) => set("requirements", e.target.value)}
+                      />
+                    </Field>
 
-                  <Field
-                    id="post-benefits"
-                    label={t("recruiter.post.benefitsLabel")}
-                    optional
-                    hint={t("recruiter.post.benefitsHint")}
-                  >
-                    <Textarea
+                    <Field
                       id="post-benefits"
-                      rows={3}
-                      value={form.benefits}
-                      onChange={(e) => set("benefits", e.target.value)}
-                    />
-                  </Field>
-
-                  <div className="jp-recruiter-row">
-                    <Field
-                      id="post-salary-min"
-                      label={t("recruiter.post.salaryMinLabel", { currency: form.salaryCurrency })}
+                      label={t("recruiter.post.benefitsLabel")}
                       optional
-                      error={errors.salaryMin}
+                      hint={t("recruiter.post.benefitsHint")}
                     >
-                      <Input
+                      <Textarea
+                        id="post-benefits"
+                        rows={2}
+                        value={form.benefits}
+                        onChange={(e) => set("benefits", e.target.value)}
+                      />
+                    </Field>
+
+                    <div className="jp-recruiter-row">
+                      <Field
                         id="post-salary-min"
-                        inputMode="numeric"
-                        value={form.salaryMin}
-                        onChange={(e) => set("salaryMin", e.target.value)}
-                      />
-                    </Field>
-                    <Field
-                      id="post-salary-max"
-                      label={t("recruiter.post.salaryMaxLabel", { currency: form.salaryCurrency })}
-                      optional
-                      error={errors.salaryMax}
-                    >
-                      <Input
+                        label={t("recruiter.post.salaryMinLabel", { currency: form.salaryCurrency })}
+                        optional
+                        error={errors.salaryMin}
+                      >
+                        <Input
+                          id="post-salary-min"
+                          inputMode="numeric"
+                          value={form.salaryMin}
+                          onChange={(e) => set("salaryMin", e.target.value)}
+                        />
+                      </Field>
+                      <Field
                         id="post-salary-max"
-                        inputMode="numeric"
-                        value={form.salaryMax}
-                        onChange={(e) => set("salaryMax", e.target.value)}
-                      />
-                    </Field>
+                        label={t("recruiter.post.salaryMaxLabel", { currency: form.salaryCurrency })}
+                        optional
+                        error={errors.salaryMax}
+                      >
+                        <Input
+                          id="post-salary-max"
+                          inputMode="numeric"
+                          value={form.salaryMax}
+                          onChange={(e) => set("salaryMax", e.target.value)}
+                        />
+                      </Field>
+                    </div>
+                    <p className="jp-muted jp-salary-note">{t("recruiter.post.wizard.salaryNote")}</p>
+                  </fieldset>
+                </section>
+              )}
+
+              {step === 2 && (
+                <section className="jp-wizard-pane" aria-labelledby="post-step-publish">
+                  <fieldset className="jp-recruiter-section">
+                    <legend id="post-step-publish" ref={stepRef} tabIndex={-1}>
+                      {t("recruiter.post.wizard.publishTitle")}
+                    </legend>
+                    <p className="jp-wizard-lead">{t("recruiter.post.wizard.publishLead")}</p>
+                  </fieldset>
+
+                  <div className="jp-post-preview">
+                    <p className="jp-post-preview-label">{t("recruiter.post.wizard.previewTitle")}</p>
+                    <article className="jp-jobcard jp-post-preview-card">
+                      <div className="jp-jobcard-top">
+                        <span className="jp-jobcard-logo" aria-hidden="true">
+                          {form.title.trim().charAt(0).toUpperCase() || "?"}
+                        </span>
+                        <span className="jp-jobcard-company">{categoryName || t("recruiter.post.notChosen")}</span>
+                      </div>
+                      <h3 className="jp-jobcard-title">
+                        {form.title.trim() || t("recruiter.post.wizard.previewUntitled")}
+                      </h3>
+                      <p className="jp-jobcard-salary">{salaryPreview}</p>
+                      <div className="jp-jobcard-meta">
+                        <span>
+                          <Icon name="pin" size={14} />
+                          {form.location.trim() || t("recruiter.post.wizard.previewNoLocation")}
+                        </span>
+                        <span>
+                          <Icon name="briefcase" size={14} />
+                          {employmentTypeLabel(form.employmentType)}
+                        </span>
+                        <span>
+                          <Icon name="chart" size={14} />
+                          {experienceLevelLabel(form.experienceLevel)}
+                        </span>
+                      </div>
+                      {form.description.trim() && (
+                        <p className="jp-post-preview-desc">{form.description.trim().slice(0, 180)}…</p>
+                      )}
+                    </article>
                   </div>
-                  <p className="jp-muted jp-salary-note">{t("recruiter.post.wizard.salaryNote")}</p>
-                </fieldset>
-              </section>
-            )}
+                </section>
+              )}
 
-            {step === 2 && (
-              <section className="jp-wizard-pane" aria-labelledby="post-step-publish">
-                <fieldset className="jp-recruiter-section">
-                  <legend id="post-step-publish" ref={stepRef} tabIndex={-1}>
-                    {t("recruiter.post.wizard.publishTitle")}
-                  </legend>
-                  <p className="jp-wizard-lead">{t("recruiter.post.wizard.publishLead")}</p>
-                </fieldset>
-
-                <div className="jp-post-preview">
-                  <p className="jp-post-preview-label">{t("recruiter.post.wizard.previewTitle")}</p>
-                  <article className="jp-jobcard jp-post-preview-card">
-                    <div className="jp-jobcard-top">
-                      <span className="jp-jobcard-logo" aria-hidden="true">
-                        {form.title.trim().charAt(0).toUpperCase() || "?"}
-                      </span>
-                      <span className="jp-jobcard-company">{categoryName || t("recruiter.post.notChosen")}</span>
-                    </div>
-                    <h3 className="jp-jobcard-title">
-                      {form.title.trim() || t("recruiter.post.wizard.previewUntitled")}
-                    </h3>
-                    <p className="jp-jobcard-salary">{salaryPreview}</p>
-                    <div className="jp-jobcard-meta">
-                      <span>
-                        <Icon name="pin" size={14} />
-                        {form.location.trim() || t("recruiter.post.wizard.previewNoLocation")}
-                      </span>
-                      <span>
-                        <Icon name="briefcase" size={14} />
-                        {employmentTypeLabel(form.employmentType)}
-                      </span>
-                      <span>
-                        <Icon name="chart" size={14} />
-                        {experienceLevelLabel(form.experienceLevel)}
-                      </span>
-                    </div>
-                    {form.description.trim() && (
-                      <p className="jp-post-preview-desc">{form.description.trim().slice(0, 180)}…</p>
-                    )}
-                  </article>
-                </div>
-              </section>
-            )}
-
-            {submit.isError && (
-              <Alert tone="error">{apiErrorMessage(submit.error, t("recruiter.post.submitFailed"))}</Alert>
-            )}
-          </form>
-        </>
-      )}
-    </Modal>
+              {submit.isError && (
+                <Alert tone="error">{apiErrorMessage(submit.error, t("recruiter.post.submitFailed"))}</Alert>
+              )}
+            </form>
+          </>
+        )}
+      </Modal>
+      <ConfirmDialog
+        open={open && confirmingClose}
+        title={t("recruiter.post.discardQuestion")}
+        cancelLabel={t("recruiter.post.keepEditing")}
+        confirmLabel={t("recruiter.post.discard")}
+        onConfirm={onClose}
+        onClose={() => setConfirmingClose(false)}
+      />
+    </>
   );
 }

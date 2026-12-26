@@ -305,38 +305,13 @@
 /* Row actions and the takedown confirmation on the recruiter job list. */
 /* A real table cell (not flex), so the row rule runs straight; buttons wrap when the table is narrow. */
 .jp-recruiter-table th { white-space: nowrap; }
-.jp-recruiter-row-actions { text-align: right; }
-@media (min-width: 1360px) {
-  .jp-recruiter-row-actions { white-space: nowrap; }
-}
-.jp-recruiter-row-actions > .jp-btn { margin: 2px 0 2px var(--sp-2); white-space: nowrap; vertical-align: middle; }
-
-.jp-recruiter-confirm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3) var(--sp-6);
-  margin-bottom: var(--sp-4);
-  padding: var(--sp-4) var(--sp-6);
-  background: var(--c-surface);
-  border: 1px solid var(--c-rule);
-  border-left: 4px solid var(--c-danger);
-  border-radius: var(--radius-panel);
-}
-.jp-recruiter-confirm-title { margin: 0; font-weight: 700; }
-.jp-recruiter-confirm-text {
-  margin: var(--sp-1) 0 0;
-  max-width: 70ch;
-  font-size: 14px;
-  color: var(--c-muted);
-}
-.jp-recruiter-confirm-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.jp-recruiter-confirm .jp-error { margin-top: var(--sp-2); }
+.jp-recruiter-row-actions { text-align: right; white-space: nowrap; }
+.jp-recruiter-row-actions > * { vertical-align: middle; }
+.jp-recruiter-row-actions > .jp-btn + .jp-icon-btn,
+.jp-recruiter-row-actions > span + .jp-icon-btn { margin-left: var(--sp-2); }
 
 @media (max-width: 767px) {
-  .jp-recruiter-confirm { padding: var(--sp-4); }
-  .jp-recruiter-confirm-actions { width: 100%; }
-  .jp-recruiter-confirm-actions .jp-btn { flex: 1 1 auto; }
   .jp-recruiter-row-actions { text-align: left; }
 }
+
+.jp-dash-grid + .jp-chart-grid { margin-top: var(--sp-6); }

@@ -13,6 +13,7 @@ import {
   Select,
   SkeletonRows,
   StatusMark,
+  ConfirmDialog,
 } from "../components/ui";
 import { fetchAdminUsers, setAdminUserActive } from "../lib/adminApi";
 import { formatDate } from "../lib/dates";
@@ -34,8 +35,8 @@ export default function AdminUsersPage() {
   const status = sp.get("status") || "";
   const page = Math.max(0, Number(sp.get("page")) || 0);
   const [draftQ, setDraftQ] = useState(q);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState<AdminUser | null>(null);
   const [actionErr, setActionErr] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
@@ -69,7 +70,7 @@ export default function AdminUsersPage() {
 
   async function toggleActive(user: AdminUser) {
     const isActive = !user.isActive;
-    setBusyId(user.id);
+    setBusy(true);
     setActionErr(null);
     setDone(null);
     try {
@@ -77,7 +78,6 @@ export default function AdminUsersPage() {
       queryClient.setQueryData<Paginated<AdminUser>>(key, (prev) =>
         prev ? { ...prev, items: prev.items.map((u) => (u.id === user.id ? { ...u, isActive } : u)) } : prev,
       );
-      setConfirmId(null);
       setDone(
         isActive
           ? t("admin.users.doneActivated", { email: user.email })
@@ -86,12 +86,15 @@ export default function AdminUsersPage() {
     } catch (e: unknown) {
       setActionErr(apiErrorMessage(e, t("admin.users.updateFailed")));
     } finally {
-      setBusyId(null);
+      setBusy(false);
+      setConfirming(null);
     }
   }
 
+  const verb = confirming?.isActive ? t("admin.users.verbDeactivate") : t("admin.users.verbActivate");
+
   return (
-    <AdminShell title={t("admin.users.title")} lead={t("admin.users.lead")}>
+    <AdminShell title={t("admin.users.title")}>
       <form className="jp-user-filters" onSubmit={search} role="search" aria-label={t("admin.users.searchLabel")}>
         <Field id="user-q" label={t("admin.users.nameOrEmail")} className="jp-user-filters-q">
           <Input type="search" value={draftQ} onChange={(e) => setDraftQ(e.target.value)} autoComplete="off" />
@@ -167,8 +170,6 @@ export default function AdminUsersPage() {
               </thead>
               <tbody>
                 {data.items.map((user) => {
-                  const confirming = confirmId === user.id;
-                  const busy = busyId === user.id;
                   const verb = user.isActive ? t("admin.users.verbDeactivate") : t("admin.users.verbActivate");
                   return (
                     <tr key={user.id}>
@@ -194,30 +195,12 @@ export default function AdminUsersPage() {
                       <td className="jp-table-actions">
                         {user.role === "Admin" ? (
                           <span className="jp-muted">{t("admin.users.adminNoAction")}</span>
-                        ) : confirming ? (
-                          <div
-                            className="jp-confirm"
-                            role="group"
-                            aria-label={t("admin.users.confirmGroup", { verb: verb.toLowerCase(), email: user.email })}
-                          >
-                            <span className="jp-confirm-text">{t("admin.users.confirmQuestion", { verb })}</span>
-                            <Button
-                              variant={user.isActive ? "danger" : "primary"}
-                              loading={busy}
-                              onClick={() => void toggleActive(user)}
-                            >
-                              {busy ? t("admin.users.saving") : t("admin.users.confirm")}
-                            </Button>
-                            <Button variant="secondary" disabled={busy} onClick={() => setConfirmId(null)}>
-                              {t("admin.users.cancel")}
-                            </Button>
-                          </div>
                         ) : (
                           <Button
                             variant="secondary"
                             aria-label={t("admin.users.actionLabel", { verb, email: user.email })}
                             onClick={() => {
-                              setConfirmId(user.id);
+                              setConfirming(user);
                               setDone(null);
                               setActionErr(null);
                             }}
@@ -239,6 +222,20 @@ export default function AdminUsersPage() {
           />
         </>
       )}
+      <ConfirmDialog
+        open={Boolean(confirming)}
+        tone={confirming?.isActive ? "danger" : "primary"}
+        title={t("admin.users.confirmQuestion", { verb })}
+        confirmLabel={verb}
+        busyLabel={t("admin.users.saving")}
+        busy={busy}
+        onConfirm={() => confirming && void toggleActive(confirming)}
+        onClose={() => setConfirming(null)}
+      >
+        <p>
+          <strong>{confirming?.fullName}</strong> · {confirming?.email}
+        </p>
+      </ConfirmDialog>
     </AdminShell>
   );
 }

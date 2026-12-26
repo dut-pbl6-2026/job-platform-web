@@ -1,5 +1,7 @@
 export { Icon, type IconName } from "./Icon";
 export { Modal } from "./Modal";
+export { ConfirmDialog } from "./ConfirmDialog";
+export { ActionMenu, type ActionItem } from "./ActionMenu";
 export { WizardSteps, type WizardStep } from "./wizard";
 export {
   ActivityBars,

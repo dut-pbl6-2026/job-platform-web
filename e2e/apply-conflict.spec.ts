@@ -32,7 +32,7 @@ async function signInAsCandidate(page: Page) {
   );
 }
 
-/** Goes through the three steps and sends; the backend answers 409 with the given body. */
+/** Goes through both steps and sends; the backend answers 409 with the given body. */
 async function applyAndConflict(page: Page, body: Record<string, unknown>) {
   await signInAsCandidate(page);
   await page.route(`**/api/jobs/${JOB_ID}`, (route) => route.fulfill({ json: JOB }));
@@ -41,8 +41,6 @@ async function applyAndConflict(page: Page, body: Record<string, unknown>) {
   );
 
   await page.goto(`/jobs/${JOB_ID}/apply`);
-  await page.getByRole("checkbox", { name: /Tôi đã kiểm tra/ }).check();
-  await page.getByRole("button", { name: "Tiếp tục" }).click();
   await page.locator('input[type="file"]').setInputFiles(PDF);
   await page.getByRole("button", { name: "Tiếp tục" }).click();
   await page.getByRole("button", { name: "Gửi hồ sơ", exact: true }).click();
@@ -62,14 +60,16 @@ test("a job that closed meanwhile is reported as closed, not as a second applica
 });
 
 test("a second application is reported as already sent", async ({ page }) => {
-  const alert = await applyAndConflict(page, {
+  await applyAndConflict(page, {
     status: 409,
     errorCode: "ALREADY_APPLIED",
     message: "Bạn đã ứng tuyển vào công việc này trước đó (409 Conflict).",
   });
 
-  await expect(alert).toContainText("Bạn đã nộp hồ sơ cho tin này rồi.");
-  await expect(alert.getByRole("link", { name: "Xem đơn đã nộp" })).toBeVisible();
+  // The form gives way to the state: there is nothing left to send.
+  await expect(page.getByText("Bạn đã nộp hồ sơ cho tin này rồi.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Xem đơn đã nộp" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Gửi hồ sơ", exact: true })).toHaveCount(0);
 });
 
 test("a 409 without a code does not claim the candidate already applied", async ({ page }) => {
@@ -88,5 +88,5 @@ test("opening the form for a job that has closed says so instead of showing the 
 
   await expect(page.getByText("Tin này đã ngừng nhận hồ sơ.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Tìm việc khác" })).toBeVisible();
-  await expect(page.getByRole("checkbox", { name: /Tôi đã kiểm tra/ })).toHaveCount(0);
+  await expect(page.locator('input[type="file"]')).toHaveCount(0);
 });

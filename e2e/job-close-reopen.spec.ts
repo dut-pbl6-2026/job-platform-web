@@ -74,16 +74,25 @@ async function recruiterJobs(page: Page) {
 }
 
 const row = (page: Page, title: string) => page.getByRole("row").filter({ hasText: title });
+const openActions = (page: Page, title: string) =>
+  row(page, title)
+    .getByRole("button", { name: `Thao tác với ${title}` })
+    .click();
 
 test("an open job is closed, and a closed one opened again", async ({ page }) => {
   const posts = await recruiterJobs(page);
   await page.goto("/recruiter/jobs");
 
-  await row(page, "Lập trình viên React").getByRole("button", { name: "Đóng tin" }).click();
+  await openActions(page, "Lập trình viên React");
+  await page.getByRole("menuitem", { name: "Đóng tin" }).click();
+  // Closing stops applications, so it asks first.
+  expect(posts).toEqual([]);
+  await page.getByRole("alertdialog").getByRole("button", { name: "Đóng tin" }).click();
   await expect(page.getByText("Đã đóng tin. Tin không còn nhận hồ sơ mới.")).toBeVisible();
   await expect(row(page, "Lập trình viên React")).toContainText("Đã đóng");
 
-  await row(page, "Kỹ sư dữ liệu").getByRole("button", { name: "Mở lại" }).click();
+  await openActions(page, "Kỹ sư dữ liệu");
+  await page.getByRole("menuitem", { name: "Mở lại" }).click();
   await expect(page.getByText("Đã mở lại tin. Ứng viên có thể nộp hồ sơ.")).toBeVisible();
 
   expect(posts).toEqual([`/api/jobs/${OPEN_ID}/close`, `/api/jobs/${CLOSED_ID}/reopen`]);
@@ -93,12 +102,13 @@ test("each row offers only the actions its status allows", async ({ page }) => {
   await recruiterJobs(page);
   await page.goto("/recruiter/jobs");
 
-  const open = row(page, "Lập trình viên React");
-  await expect(open.getByRole("button", { name: "Đóng tin" })).toBeVisible();
-  await expect(open.getByRole("button", { name: "Mở lại" })).toHaveCount(0);
-  const closed = row(page, "Kỹ sư dữ liệu");
-  await expect(closed.getByRole("button", { name: "Mở lại" })).toBeVisible();
-  await expect(closed.getByRole("button", { name: "Đóng tin" })).toHaveCount(0);
+  await openActions(page, "Lập trình viên React");
+  await expect(page.getByRole("menuitem", { name: "Đóng tin" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Mở lại" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await openActions(page, "Kỹ sư dữ liệu");
+  await expect(page.getByRole("menuitem", { name: "Mở lại" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Đóng tin" })).toHaveCount(0);
 });
 
 test("applicants of a removed job stay reachable through the removed filter", async ({ page }) => {

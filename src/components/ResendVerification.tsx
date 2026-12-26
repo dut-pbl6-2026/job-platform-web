@@ -1,22 +1,18 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Button, Field, Input } from "./ui";
+import { Alert, Button } from "./ui";
 import { resendVerification } from "../lib/api";
 import { apiErrorMessage, httpStatus } from "../lib/http";
-import { validateEmail } from "../lib/validation";
 
 const COOLDOWN_MS = 60_000;
 
 type Notice = { tone: "success" | "error"; text: string };
 
 /**
- * Asks auth-svc for a new verification link. Pass `email` when the screen knows it (registration);
- * otherwise the component asks for it. The button is disabled for 60 seconds after a successful send.
+ * Asks auth-svc for a new verification link to the address just registered. The button is disabled for 60 seconds after a successful send.
  */
-export function ResendVerification({ email }: { email?: string }) {
+export function ResendVerification({ email }: { email: string }) {
   const { t } = useTranslation();
-  const [address, setAddress] = useState("");
-  const [fieldError, setFieldError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [sending, setSending] = useState(false);
   const [cooldownEnd, setCooldownEnd] = useState<number | null>(null);
@@ -36,16 +32,9 @@ export function ResendVerification({ email }: { email?: string }) {
 
   async function onSend() {
     setNotice(null);
-    let target = email?.trim() ?? "";
-    if (!target) {
-      target = address.trim();
-      const invalid = validateEmail(target);
-      setFieldError(invalid);
-      if (invalid) return;
-    }
     setSending(true);
     try {
-      await resendVerification(target);
+      await resendVerification(email);
       const sentAt = Date.now();
       setNow(sentAt);
       setCooldownEnd(sentAt + COOLDOWN_MS);
@@ -65,17 +54,6 @@ export function ResendVerification({ email }: { email?: string }) {
 
   return (
     <div className="jp-resend">
-      {!email && (
-        <Field id="resend-email" label={t("auth.register.emailLabel")} error={fieldError ?? undefined}>
-          <Input
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-          />
-        </Field>
-      )}
       <Button type="button" variant="secondary" block loading={sending} disabled={cooling} onClick={onSend}>
         {cooling ? t("auth.resend.countdown", { seconds: secondsLeft }) : t("auth.resend.send")}
       </Button>

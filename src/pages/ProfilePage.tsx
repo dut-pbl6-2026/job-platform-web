@@ -2,9 +2,10 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ApplyReturnBar } from "../components/ApplyReturnBar";
 import { CustomSectionPanels, ProfileSectionPanel, restOps, type SectionOps } from "../components/ProfileSections";
 import { SectionForm } from "../components/SectionForm";
-import { Alert, Button, Field, Input, PageHead, Panel, SkeletonBlock, Textarea } from "../components/ui";
+import { Icon, Alert, Button, Field, Input, PageHead, Panel, SkeletonBlock, Textarea } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
 import {
   addEducation,
@@ -70,7 +71,8 @@ export default function ProfilePage() {
 
   return (
     <main className="jp-page">
-      <PageHead title={t("profile.title")} lead={admin ? t("profile.leadAdmin") : t("profile.lead")} />
+      <ApplyReturnBar />
+      <PageHead title={t("profile.title")} />
 
       {query.isPending && <SkeletonBlock height={360} label={t("profile.loading")} />}
 
@@ -118,6 +120,42 @@ export default function ProfilePage() {
         </div>
       )}
     </main>
+  );
+}
+
+/** What a recruiter reads first. Counted from the profile as saved; each missing item links to its place. */
+function Completeness({ profile }: { profile: Profile }) {
+  const { t } = useTranslation();
+  const items = [
+    { label: t("profile.completeness.headline"), done: Boolean(profile.headline?.trim()), target: "sec-info" },
+    { label: t("profile.completeness.phone"), done: Boolean(profile.phone?.trim()), target: "sec-info" },
+    { label: t("profile.completeness.summary"), done: Boolean(profile.summary?.trim()), target: "sec-info" },
+    { label: t("profile.experience.title"), done: profile.experiences.length > 0, target: "sec-experience" },
+    { label: t("profile.education.title"), done: profile.education.length > 0, target: "sec-education" },
+    { label: t("profile.skills.title"), done: profile.skills.length > 0, target: "sec-skills" },
+  ];
+  const done = items.filter((item) => item.done).length;
+  if (done === items.length) return null;
+  return (
+    <Panel title={t("profile.completeness.title", { done, total: items.length })}>
+      <progress className="jp-progress" max={items.length} value={done} aria-hidden="true" />
+      <ul className="jp-missing">
+        {items
+          .filter((item) => !item.done)
+          .map((item) => (
+            <li key={item.label}>
+              <button
+                type="button"
+                className="jp-textbtn"
+                onClick={() => document.getElementById(item.target)?.scrollIntoView({ behavior: "smooth" })}
+              >
+                <Icon name="plus" size={14} />
+                {item.label}
+              </button>
+            </li>
+          ))}
+      </ul>
+    </Panel>
   );
 }
 
@@ -184,7 +222,7 @@ function ResumeSections({
   return (
     <>
       <div className="jp-profile-main">
-        {info}
+        <div id="sec-info">{info}</div>
         {note && <p className="jp-profile-note jp-muted">{note}</p>}
         <ProfileSectionPanel
           id="sec-experience"
@@ -211,6 +249,20 @@ function ResumeSections({
       </div>
 
       <div className="jp-profile-side">
+        <Completeness profile={profile} />
+        <ProfileSectionPanel
+          id="sec-skills"
+          section="skills"
+          title={t("profile.skills.title")}
+          items={profile.skills}
+          ops={skillOps}
+          onChange={onChange}
+          emptyText={t("profile.skills.empty")}
+          submitLabel={t("profile.skills.save")}
+          deleteLabel={(name) => t("profile.skills.deleteLabel", { name })}
+          addDefaults={{ yearsOfExperience: 1 }}
+        />
+        {OPTIONAL_SIDE.map(panel)}
         <Panel title={t("sections.addTitle")} className="jp-addpanel">
           <p className="jp-muted">{t("sections.addLead")}</p>
           <div className="jp-addpanel-list">
@@ -243,18 +295,6 @@ function ResumeSections({
             />
           )}
         </Panel>
-        <ProfileSectionPanel
-          section="skills"
-          title={t("profile.skills.title")}
-          items={profile.skills}
-          ops={skillOps}
-          onChange={onChange}
-          emptyText={t("profile.skills.empty")}
-          submitLabel={t("profile.skills.save")}
-          deleteLabel={(name) => t("profile.skills.deleteLabel", { name })}
-          addDefaults={{ yearsOfExperience: 1 }}
-        />
-        {OPTIONAL_SIDE.map(panel)}
         {account}
       </div>
     </>
@@ -487,7 +527,7 @@ function InfoPanel({
           <Field id="profile-summary" label={t("profile.info.summary")} optional className="jp-field--wide">
             <Textarea rows={4} value={form.summary} onChange={set("summary")} />
           </Field>
-          <div className="jp-form-actions jp-field--wide">
+          <div className="jp-form-actions jp-form-actions--sticky jp-field--wide">
             <Button variant="secondary" onClick={() => setEditing(false)} disabled={saving}>
               {t("profile.info.cancel")}
             </Button>

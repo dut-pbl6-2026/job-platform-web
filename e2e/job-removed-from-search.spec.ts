@@ -105,7 +105,11 @@ test("a job the recruiter removes leaves the cached search results at once", asy
   await expect(board.getByText("Kế toán tổng hợp").first()).toBeVisible();
 
   await navigate(page, "/recruiter/jobs");
-  await page.getByRole("button", { name: "Gỡ tin" }).first().click();
+  await page
+    .getByRole("button", { name: /^Thao tác với / })
+    .first()
+    .click();
+  await page.getByRole("menuitem", { name: "Gỡ tin" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Gỡ tin" }).click();
   await expect.poll(() => deletes).toEqual([JOB_ID]);
 

@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Alert, AuthLayout, Button, Checkbox, Field, Input, PasswordInput } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
-import { ResendVerification } from "../components/ResendVerification";
 import { validateEmail } from "../lib/validation";
 import { apiErrorMessage, httpStatus } from "../lib/http";
 import { defaultAfterAuth, resolveAfterAuth } from "../lib/redirect";
@@ -16,11 +15,9 @@ export default function LoginPage() {
   const { login } = useAuth();
   const nav = useNavigate();
   const location = useLocation();
-  // Set by RegisterPage: the account was created and must be verified before it can log in.
-  const state = location.state as { notice?: unknown; email?: unknown } | null;
+  // Set by RegisterPage: an invited recruiter account is ready to sign in.
+  const state = location.state as { notice?: unknown } | null;
   const notice = state?.notice;
-  // The address the account was registered with, so the user can ask for a new verification link.
-  const registeredEmail = typeof state?.email === "string" ? state.email : undefined;
   const { query } = useAuthRedirect();
   const [email, setEmail] = useState("");
   const [pwd, setPwd] = useState("");
@@ -57,18 +54,16 @@ export default function LoginPage() {
   return (
     <AuthLayout
       title={t("auth.login.title")}
-      lead={t("auth.login.lead")}
       footer={
-        <>
+        <span>
           {t("auth.login.noAccount")}{" "}
           <Link className="jp-link" to={`/register${query}`}>
             {t("auth.login.createAccount")}
           </Link>
-        </>
+        </span>
       }
     >
       {typeof notice === "string" && <Alert tone="success">{notice}</Alert>}
-      {typeof notice === "string" && registeredEmail && <ResendVerification email={registeredEmail} />}
       {query && <Alert tone="info">{t("auth.login.afterLoginNotice")}</Alert>}
       {err && <Alert tone="error">{err}</Alert>}
 
