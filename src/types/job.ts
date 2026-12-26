@@ -141,5 +141,4 @@ export interface JobSearchParams {
   sortBy?: string; // relevance | created_at_desc | salary_desc | salary_asc
   skills?: string;
   skillOp?: "and" | "or";
-  salaryCurrency?: string;
 }

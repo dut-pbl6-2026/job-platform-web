@@ -120,7 +120,7 @@ export default function JobListPage() {
   if (params.minSalary != null || params.maxSalary != null) {
     chips.push({
       key: "sal",
-      label: formatSalary(params.minSalary ?? 0, params.maxSalary ?? 0, params.salaryCurrency),
+      label: formatSalary(params.minSalary ?? 0, params.maxSalary ?? 0, "VND"),
       clear: { minSalary: undefined, maxSalary: undefined },
     });
   }

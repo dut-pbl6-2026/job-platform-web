@@ -155,8 +155,6 @@
   color: var(--c-muted);
 }
 
-.jp-filter-currency { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-2); }
-.jp-filter-currency .jp-chip { height: 32px; padding: 0 12px; }
 
 .jp-radio .jp-check-box { border-radius: 50%; }
 .jp-radio input:checked + .jp-check-box {
