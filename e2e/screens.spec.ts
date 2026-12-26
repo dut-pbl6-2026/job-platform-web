@@ -560,8 +560,8 @@ test("profile: edit info, add and delete skill, experience and education", async
   await expect(page.getByText("31/1/2000")).toBeVisible();
 
   // Skill: empty name is refused; a valid one is listed; it can be deleted.
-  const skills = page.locator(".jp-profile-side");
-  await skills.getByRole("button", { name: "Thêm" }).click();
+  const skills = page.locator("section", { has: page.getByRole("heading", { name: "Kỹ năng" }) });
+  await skills.getByRole("button", { name: "Thêm", exact: true }).click();
   await skills.getByRole("button", { name: "Lưu kỹ năng" }).click();
   await expect(skills.getByText("Nhập tên kỹ năng.")).toBeVisible();
   await skills.getByLabel(/^Tên kỹ năng/).fill("React");
@@ -572,7 +572,7 @@ test("profile: edit info, add and delete skill, experience and education", async
   // Experience, current job: no end date field.
   const main = page.locator(".jp-profile-main");
   const experience = main.locator("section", { has: page.getByRole("heading", { name: "Kinh nghiệm làm việc" }) });
-  await experience.getByRole("button", { name: "Thêm" }).click();
+  await experience.getByRole("button", { name: "Thêm", exact: true }).click();
   await experience.getByRole("button", { name: "Lưu kinh nghiệm" }).click();
   await expect(experience.getByText("Nhập tên công ty.")).toBeVisible();
   await experience.getByLabel(/^Công ty/).fill("Công ty Phần mềm Hải Châu");
@@ -581,24 +581,26 @@ test("profile: edit info, add and delete skill, experience and education", async
   await experience.getByLabel("Đang làm việc ở đây").check({ force: true });
   await expect(experience.getByLabel(/^Kết thúc/)).toHaveCount(0);
   await experience.getByRole("button", { name: "Lưu kinh nghiệm" }).click();
-  await expect(experience.getByText("1/3/2022 – Hiện tại")).toBeVisible();
+  await expect(experience.getByText("03/2022 – Hiện tại")).toBeVisible();
 
   // Education
   const education = main.locator("section", { has: page.getByRole("heading", { name: "Học vấn" }) });
-  await education.getByRole("button", { name: "Thêm" }).click();
+  await education.getByRole("button", { name: "Thêm", exact: true }).click();
   await education.getByLabel(/^Trường/).fill("Đại học Bách khoa Đà Nẵng");
   await education.getByLabel(/^Bằng cấp/).fill("Kỹ sư");
   await education.getByLabel(/^Ngành/).fill("Công nghệ thông tin");
   await education.getByLabel(/^Bắt đầu/).fill("2018-09-01");
   await education.getByRole("button", { name: "Lưu học vấn" }).click();
   await expect(education.getByText("Kỹ sư · Công nghệ thông tin")).toBeVisible();
-  await expect(education.getByText("Từ 1/9/2018")).toBeVisible();
+  await expect(education.getByText("Từ 09/2018")).toBeVisible();
   await shoot(page, testInfo, "profile-filled");
   await expectSoundLayout(page);
 
   await skills.getByRole("button", { name: "Xóa kỹ năng React" }).click();
+  await skills.getByRole("button", { name: "Xác nhận xóa" }).click();
   await expect(skills.getByText("Chưa có kỹ năng nào.")).toBeVisible();
-  await education.getByRole("button", { name: "Xóa học vấn Đại học Bách khoa Đà Nẵng" }).click();
+  await education.getByRole("button", { name: "Xóa Kỹ sư · Công nghệ thông tin" }).click();
+  await education.getByRole("button", { name: "Xác nhận xóa" }).click();
   await expect(education.getByText("Chưa có học vấn nào.")).toBeVisible();
 });
 

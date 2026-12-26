@@ -141,3 +141,34 @@ test("post job: a User is redirected away and sends nothing", async ({ page }) =
   await expect(page.getByText("Khu vực này chỉ dành cho nhà tuyển dụng.")).toBeVisible();
   expect(posts).toHaveLength(0);
 });
+
+test("post job: Esc with typed content asks before throwing it away", async ({ page }) => {
+  await offlineBackend(page);
+  await signIn(page, "Recruiter");
+  await mockPost(page);
+  await page.goto("/recruiter/jobs/new");
+  const dialog = page.getByRole("dialog", { name: "Đăng tin tuyển dụng" });
+  await page.getByLabel("Tiêu đề vị trí").fill("Lập trình viên React");
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("Bỏ nội dung đang nhập?")).toBeVisible();
+  await dialog.getByRole("button", { name: "Tiếp tục soạn" }).click();
+  await expect(page.getByLabel("Tiêu đề vị trí")).toHaveValue("Lập trình viên React");
+
+  await page.keyboard.press("Escape");
+  await dialog.getByRole("button", { name: "Bỏ nội dung" }).click();
+  await expect(dialog).toHaveCount(0);
+});
+
+test("post job: Esc on an untouched form closes it at once", async ({ page }) => {
+  await offlineBackend(page);
+  await signIn(page, "Recruiter");
+  await mockPost(page);
+  await page.goto("/recruiter/jobs/new");
+  const dialog = page.getByRole("dialog", { name: "Đăng tin tuyển dụng" });
+  await expect(dialog).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+});

@@ -30,7 +30,12 @@ function buttonClass({ variant = "primary", size = "md", block }: ButtonLook, ex
   return cx("jp-btn", `jp-btn--${variant}`, size !== "md" && `jp-btn--${size}`, block && "jp-btn--block", extra);
 }
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & ButtonLook & { loading?: boolean };
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> &
+  ButtonLook & {
+    loading?: boolean;
+    /** An icon after the label, for "forward" actions. */
+    iconEnd?: IconName;
+  };
 
 /** A button. While `loading` it is disabled and shows a spinner; pass the in-progress label as children. */
 export function Button({
@@ -38,6 +43,7 @@ export function Button({
   size,
   block,
   icon,
+  iconEnd,
   loading,
   className,
   children,
@@ -55,6 +61,7 @@ export function Button({
     >
       {loading ? <Spinner /> : icon ? <Icon name={icon} /> : null}
       {children}
+      {iconEnd && <Icon name={iconEnd} />}
     </button>
   );
 }

@@ -1,5 +1,5 @@
 import axios, { type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
-import { API_BASE_URL } from "./config";
+import { API_BASE_URL, API_TIMEOUT_MS } from "./config";
 
 const API_BASE = API_BASE_URL;
 /**
@@ -139,6 +139,7 @@ export function subscribeSessionEnded(onEnded: () => void): () => void {
 export const api = axios.create({
   baseURL: API_BASE,
   headers: { "Content-Type": "application/json" },
+  timeout: API_TIMEOUT_MS,
 });
 
 api.interceptors.request.use((config) => {
