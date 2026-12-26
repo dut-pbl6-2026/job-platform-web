@@ -8,7 +8,7 @@ import { apiErrorCode, apiErrorMessage, httpStatus } from "../lib/http";
 import { validateEmail, validateFullName, validatePassword } from "../lib/validation";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
-type FieldErrors = Partial<Record<"fullName" | "companyName" | "taxCode" | "email" | "pwd" | "confirm", string>>;
+type FieldErrors = Partial<Record<"fullName" | "companyName" | "taxCode" | "email" | "pwd", string>>;
 
 /**
  * Company self-serve sign-up (SRS AUTH-01-10, AUTH-01-11): the founding admin creates a Company with
@@ -24,7 +24,6 @@ export default function RegisterCompanyPage() {
   const [taxCode, setTaxCode] = useState("");
   const [email, setEmail] = useState("");
   const [pwd, setPwd] = useState("");
-  const [confirm, setConfirm] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [retryable, setRetryable] = useState(false);
   const [fieldErr, setFieldErr] = useState<FieldErrors>({});
@@ -44,7 +43,6 @@ export default function RegisterCompanyPage() {
     if (vEmail) fe.email = vEmail;
     const vPwd = validatePassword(pwd);
     if (vPwd) fe.pwd = vPwd;
-    if (pwd !== confirm) fe.confirm = t("auth.confirmMismatch");
     setFieldErr(fe);
     const order: [keyof FieldErrors, string][] = [
       ["fullName", "company-name"],
@@ -52,7 +50,6 @@ export default function RegisterCompanyPage() {
       ["taxCode", "company-tax"],
       ["email", "company-email"],
       ["pwd", "company-pwd"],
-      ["confirm", "company-confirm"],
     ];
     const first = order.find(([key]) => fe[key]);
     if (first) {
@@ -165,21 +162,15 @@ export default function RegisterCompanyPage() {
           </Field>
         </div>
 
-        <div className="jp-auth-pair">
-          <Field
-            id="company-pwd"
-            label={t("companySignup.passwordLabel")}
-            required
-            error={fieldErr.pwd}
-            describedBy="company-rules"
-          >
-            <PasswordInput autoComplete="new-password" value={pwd} onChange={(e) => setPwd(e.target.value)} />
-          </Field>
-
-          <Field id="company-confirm" label={t("companySignup.confirmPasswordLabel")} required error={fieldErr.confirm}>
-            <PasswordInput autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-          </Field>
-        </div>
+        <Field
+          id="company-pwd"
+          label={t("companySignup.passwordLabel")}
+          required
+          error={fieldErr.pwd}
+          describedBy="company-rules"
+        >
+          <PasswordInput autoComplete="new-password" value={pwd} onChange={(e) => setPwd(e.target.value)} />
+        </Field>
         <PasswordRules id="company-rules" value={pwd} />
 
         <Button type="submit" size="lg" block loading={loading}>

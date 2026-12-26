@@ -23,7 +23,7 @@ import { DEFAULT_AFTER_AUTH } from "../lib/redirect";
 import { useAuthRedirect } from "../hooks/useAuthRedirect";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
-type FieldErrors = Partial<Record<"inviteCode" | "fullName" | "email" | "pwd" | "confirm", string>>;
+type FieldErrors = Partial<Record<"inviteCode" | "fullName" | "email" | "pwd", string>>;
 
 // Role values are the API contract; only `labelKey` is display copy.
 const ROLE_OPTIONS = [
@@ -60,12 +60,11 @@ const FIELD_IDS: [keyof FieldErrors, string][] = [
   ["fullName", "reg-name"],
   ["email", "reg-email"],
   ["pwd", "reg-pwd"],
-  ["confirm", "reg-confirm"],
 ];
 
 /**
- * Sign-up on one screen: who you are (candidate, or recruiter with an invite code), then name, email and
- * password in pairs. A candidate then waits for the verification email, so the form gives way to
+ * Sign-up on one screen: who you are (candidate, or recruiter with an invite code), then name and email
+ * side by side, then the password. A candidate then waits for the verification email, so the form gives way to
  * "check your inbox"; an invited recruiter is active at once and goes to sign in.
  */
 export default function RegisterPage() {
@@ -77,7 +76,6 @@ export default function RegisterPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [pwd, setPwd] = useState("");
-  const [confirm, setConfirm] = useState("");
   const [role, setRole] = useState<string>("User");
   const [inviteCode, setInviteCode] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -101,7 +99,6 @@ export default function RegisterPage() {
     if (v2) fe.email = v2;
     const v3 = validatePassword(pwd);
     if (v3) fe.pwd = v3;
-    if (pwd !== confirm) fe.confirm = t("auth.confirmMismatch");
     return fe;
   }
 
@@ -249,21 +246,15 @@ export default function RegisterPage() {
           </Field>
         </div>
 
-        <div className="jp-auth-pair">
-          <Field
-            id="reg-pwd"
-            label={t("auth.register.passwordLabel")}
-            required
-            error={fieldErr.pwd}
-            describedBy="reg-rules"
-          >
-            <PasswordInput autoComplete="new-password" value={pwd} onChange={(e) => setPwd(e.target.value)} />
-          </Field>
-
-          <Field id="reg-confirm" label={t("auth.register.confirmPasswordLabel")} required error={fieldErr.confirm}>
-            <PasswordInput autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-          </Field>
-        </div>
+        <Field
+          id="reg-pwd"
+          label={t("auth.register.passwordLabel")}
+          required
+          error={fieldErr.pwd}
+          describedBy="reg-rules"
+        >
+          <PasswordInput autoComplete="new-password" value={pwd} onChange={(e) => setPwd(e.target.value)} />
+        </Field>
         <PasswordRules id="reg-rules" value={pwd} />
 
         <Button type="submit" size="lg" block loading={loading}>

@@ -254,3 +254,14 @@ test("home shows a signed-in candidate their latest applications first", async (
   await expect(page.getByRole("heading", { name: "Đơn gần đây" })).toBeInViewport();
   await expect(page.getByRole("list", { name: "Đơn gần đây" }).getByRole("link", { name: JOB.title })).toBeVisible();
 });
+
+for (const path of ["/register", "/register-company"]) {
+  test(`${path} asks for the password once, with a way to see it`, async ({ page }) => {
+    await page.route("**/api/**", (route) => route.abort("connectionrefused"));
+    await page.goto(path);
+    await expect(page.locator('input[autocomplete="new-password"]')).toHaveCount(1);
+    await page.getByLabel(/^Mật khẩu/).fill("Abcdefg1");
+    await page.getByRole("button", { name: "Hiện mật khẩu" }).click();
+    await expect(page.locator('input[autocomplete="new-password"]')).toHaveAttribute("type", "text");
+  });
+}
