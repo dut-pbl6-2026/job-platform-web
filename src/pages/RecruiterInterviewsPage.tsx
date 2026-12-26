@@ -6,17 +6,18 @@ import { InterviewCalendar } from "../components/InterviewCalendar";
 import { InterviewRescheduleDialog } from "../components/InterviewRescheduleDialog";
 import { Alert, Button, Modal, SkeletonBlock } from "../components/ui";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { cancelInterview, listInterviews, type Interview } from "../lib/engagementApi";
+import { cancelInterview, listInterviews, rescheduleInterview, type Interview } from "../lib/engagementApi";
 import { apiErrorMessage, loadErrorMessage } from "../lib/http";
 import { showToast } from "../lib/toastBus";
 
-/** Every interview this recruiter scheduled, on a month grid with its cancel action. */
+/** Every interview this recruiter scheduled, on a month grid with its reschedule, resend and cancel actions. */
 export default function RecruiterInterviewsPage() {
   const { t } = useTranslation();
   useDocumentTitle(t("recruiter.documentTitles.interviews"));
   const queryClient = useQueryClient();
   const [cancelling, setCancelling] = useState<Interview | null>(null);
   const [rescheduling, setRescheduling] = useState<Interview | null>(null);
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: ["recruiter", "interviews"] });
 
   const interviews = useQuery({
     queryKey: ["recruiter", "interviews"],
@@ -34,10 +35,29 @@ export default function RecruiterInterviewsPage() {
         kind: result.inviteSent ? "success" : "warning",
       });
       setCancelling(null);
-      void queryClient.invalidateQueries({ queryKey: ["recruiter", "interviews"] });
+      refresh();
     },
     onError: (error: unknown) =>
       showToast({ title: apiErrorMessage(error, t("recruiter.interview.cancelFailed")), kind: "error" }),
+  });
+
+  // Same time, sendUpdate: app-svc mails the invite again without making it a new version of the event.
+  const resend = useMutation({
+    mutationFn: (interview: Interview) =>
+      rescheduleInterview(interview.id, {
+        startsAtUtc: interview.startsAtUtc,
+        durationMinutes: interview.durationMinutes,
+        sendUpdate: true,
+      }),
+    onSuccess: (result) => {
+      showToast({
+        title: result.inviteSent ? t("recruiter.interview.resent") : t("recruiter.interview.resendFailed"),
+        kind: result.inviteSent ? "success" : "warning",
+      });
+      refresh();
+    },
+    onError: (error: unknown) =>
+      showToast({ title: apiErrorMessage(error, t("recruiter.interview.resendFailed")), kind: "error" }),
   });
 
   return (
@@ -62,6 +82,8 @@ export default function RecruiterInterviewsPage() {
           onCancel={setCancelling}
           cancellingId={cancel.isPending ? (cancel.variables ?? null) : null}
           onReschedule={setRescheduling}
+          onResend={(interview) => resend.mutate(interview)}
+          resendingId={resend.isPending ? (resend.variables?.id ?? null) : null}
         />
       )}
 
@@ -92,11 +114,7 @@ export default function RecruiterInterviewsPage() {
         </p>
       </Modal>
 
-      <InterviewRescheduleDialog
-        interview={rescheduling}
-        onClose={() => setRescheduling(null)}
-        onDone={() => void queryClient.invalidateQueries({ queryKey: ["recruiter", "interviews"] })}
-      />
+      <InterviewRescheduleDialog interview={rescheduling} onClose={() => setRescheduling(null)} onDone={refresh} />
     </RecruiterShell>
   );
 }

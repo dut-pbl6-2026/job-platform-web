@@ -52,6 +52,8 @@ export function InterviewCalendar({
   cancellingId,
   onReschedule,
   reschedulingId,
+  onResend,
+  resendingId,
 }: {
   interviews: Interview[];
   viewer: "recruiter" | "candidate";
@@ -59,6 +61,9 @@ export function InterviewCalendar({
   cancellingId?: string | null;
   onReschedule?: (interview: Interview) => void;
   reschedulingId?: string | null;
+  /** Mails the invite again at the same time, for an interview whose invite could not be sent. */
+  onResend?: (interview: Interview) => void;
+  resendingId?: string | null;
 }) {
   const { t } = useTranslation();
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
@@ -229,6 +234,9 @@ export function InterviewCalendar({
                     <div className="jp-interview-title">
                       <Link to={`/jobs/${interview.jobId}`}>{interview.jobTitle}</Link>
                       {cancelled && <StatusMark tone="danger">{t("interviews.cancelled")}</StatusMark>}
+                      {viewer === "recruiter" && !cancelled && interview.inviteFailed && (
+                        <StatusMark tone="warning">{t("interviews.inviteNotSent")}</StatusMark>
+                      )}
                     </div>
                     <p className="jp-interview-meta">
                       <span>
@@ -246,6 +254,17 @@ export function InterviewCalendar({
                     </p>
                     {interview.notes && <p className="jp-interview-notes">{interview.notes}</p>}
                     <div className="jp-interview-actions">
+                      {viewer === "recruiter" && !cancelled && interview.inviteFailed && onResend && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          icon="send"
+                          loading={resendingId === interview.id}
+                          onClick={() => onResend(interview)}
+                        >
+                          {t("interviews.resend")}
+                        </Button>
+                      )}
                       <Button
                         variant="ghost"
                         size="sm"

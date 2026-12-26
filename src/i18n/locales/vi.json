@@ -1153,7 +1153,9 @@
       "cancelBody": "Huỷ buổi phỏng vấn cho {{job}} với {{name}}? Email thông báo huỷ sẽ được gửi tới ứng viên.",
       "cancelledAndMailed": "Đã huỷ lịch và gửi thư thông báo.",
       "cancelledNoMail": "Đã huỷ lịch, nhưng chưa gửi được thư thông báo.",
-      "cancelFailed": "Chưa huỷ được lịch."
+      "cancelFailed": "Chưa huỷ được lịch.",
+      "resent": "Đã gửi lại thư mời cho ứng viên.",
+      "resendFailed": "Vẫn chưa gửi được thư mời. Thử lại sau ít phút."
     },
     "interviews": {
       "title": "Lịch phỏng vấn",
@@ -1680,6 +1682,8 @@
     "rescheduleFailed": "Chưa đổi được lịch. Vui lòng thử lại.",
     "invalidTime": "Chọn ngày và giờ hợp lệ.",
     "cancel": "Huỷ lịch",
+    "resend": "Gửi lại thư",
+    "inviteNotSent": "Chưa gửi thư",
     "mode": {
       "online": "Trực tuyến",
       "onsite": "Tại văn phòng",

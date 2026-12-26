@@ -9,6 +9,11 @@ import { showToast } from "../lib/toastBus";
 
 const DURATIONS = [30, 45, 60, 90, 120];
 
+/** yyyy-mm-dd of today in the browser's own zone, the earliest date the picker offers. */
+function today(): string {
+  return parts(new Date().toISOString()).date;
+}
+
 function parts(iso: string): { date: string; time: string } {
   const value = new Date(iso);
   const date = `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
@@ -70,6 +75,12 @@ export function InterviewRescheduleDialog({
     reschedule.mutate();
   }
 
+  // An interview booked with another length keeps it unless the recruiter picks a new one.
+  const durations =
+    interview && !DURATIONS.includes(interview.durationMinutes)
+      ? [...DURATIONS, interview.durationMinutes].sort((a, b) => a - b)
+      : DURATIONS;
+
   return (
     <Modal
       open={interview !== null}
@@ -92,7 +103,13 @@ export function InterviewRescheduleDialog({
 
         <div className="jp-form-row">
           <Field id="reschedule-date" label={t("interviews.rescheduleDate")} required>
-            <Input id="reschedule-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+            <Input
+              id="reschedule-date"
+              type="date"
+              value={date}
+              min={today()}
+              onChange={(event) => setDate(event.target.value)}
+            />
           </Field>
           <Field id="reschedule-time" label={t("interviews.rescheduleTime")} required>
             <Input id="reschedule-time" type="time" value={time} onChange={(event) => setTime(event.target.value)} />
@@ -104,7 +121,7 @@ export function InterviewRescheduleDialog({
               value={duration}
               onChange={(event) => setDuration(event.target.value)}
             >
-              {DURATIONS.map((minutes) => (
+              {durations.map((minutes) => (
                 <option key={minutes} value={minutes}>
                   {t("interviews.minutes", { count: minutes })}
                 </option>
