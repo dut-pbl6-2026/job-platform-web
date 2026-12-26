@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { seedSession } from "./support/session";
 
 /**
  * A recruiter stops taking applications with "Đóng tin" instead of removing the job, opens it again
@@ -37,7 +38,7 @@ async function recruiterJobs(page: Page) {
   ];
   const posts: string[] = [];
   await page.route("**/api/**", (route) => route.abort("connectionrefused"));
-  await page.addInitScript(() => localStorage.setItem("accessToken", "e2e-token"));
+  await seedSession(page);
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({
       json: {

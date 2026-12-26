@@ -308,7 +308,13 @@ export default function RecruiterApplicationsPage() {
         open={Boolean(emailFor)}
         application={emailFor}
         onClose={() => setEmailFor(null)}
-        onSent={() => showToast({ title: t("recruiter.email.sent"), kind: "success" })}
+        onSent={(threadId) =>
+          showToast({
+            title: t("recruiter.email.sent"),
+            kind: "success",
+            href: threadId ? `/inbox?thread=${threadId}` : undefined,
+          })
+        }
       />
       <InterviewDialog
         open={Boolean(interviewFor)}

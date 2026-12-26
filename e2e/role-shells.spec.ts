@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { seedSession } from "./support/session";
 
 /**
  * Role shells, the account menu, the public company page and the workspace company settings.
@@ -18,7 +19,7 @@ async function openWorkspaceMenu(page: Page) {
 }
 
 async function signIn(page: Page, role: Role) {
-  await page.addInitScript(() => localStorage.setItem("accessToken", "e2e-token"));
+  await seedSession(page);
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({
       json: {

@@ -137,7 +137,9 @@ export default function AdminDashboardPage() {
               </span>
               <span className="jp-dash-tile-body">
                 <span className="jp-dash-tile-label">{t("admin.dashboard.tileApplications")}</span>
-                <strong className="jp-dash-tile-value">{number(s.totalApplications, dash)}</strong>
+                <strong className={s.totalApplications == null ? "jp-dash-tile-value is-text" : "jp-dash-tile-value"}>
+                  {number(s.totalApplications, dash)}
+                </strong>
                 <span className="jp-dash-tile-sub">{t("admin.dashboard.tileApplicationsSub")}</span>
               </span>
             </div>
@@ -182,24 +184,29 @@ export default function AdminDashboardPage() {
                 label={t("admin.dashboard.groupApplications")}
                 centerValue={number(s.totalApplications, dash)}
                 centerLabel={t("admin.dashboard.centerApps")}
-                slices={[
-                  {
-                    label: t("admin.dashboard.statusPending"),
-                    value: s.applicationStatus?.pending ?? 0,
-                    color: "var(--c-amber)",
-                  },
-                  {
-                    label: t("admin.dashboard.statusAccepted"),
-                    value: s.applicationStatus?.accepted ?? 0,
-                    color: "var(--c-success)",
-                  },
-                  {
-                    label: t("admin.dashboard.statusRejected"),
-                    value: s.applicationStatus?.rejected ?? 0,
-                    color: "var(--c-danger)",
-                  },
-                  { label: t("admin.dashboard.other"), value: otherApps, color: "var(--c-control)" },
-                ]}
+                slices={
+                  // Unknown counts are left out: a row of zeros would read as real numbers.
+                  s.applicationStatus == null
+                    ? []
+                    : [
+                        {
+                          label: t("admin.dashboard.statusPending"),
+                          value: s.applicationStatus.pending,
+                          color: "var(--c-amber)",
+                        },
+                        {
+                          label: t("admin.dashboard.statusAccepted"),
+                          value: s.applicationStatus.accepted,
+                          color: "var(--c-success)",
+                        },
+                        {
+                          label: t("admin.dashboard.statusRejected"),
+                          value: s.applicationStatus.rejected,
+                          color: "var(--c-danger)",
+                        },
+                        { label: t("admin.dashboard.other"), value: otherApps, color: "var(--c-control)" },
+                      ]
+                }
               />
             </Panel>
 
