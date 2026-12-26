@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '26.15.1'
           cache: 'npm'
       - name: Install
         run: npm ci
@@ -35,5 +35,5 @@ jobs:
           name: dist
           path: dist
 
-# Deploy is manual through job-platform-infra (stack.sh up); CI only builds and uploads dist.
-# No GHCR for web per hybrid plan
+# This workflow only checks and uploads dist. publish-image.yml pushes the image to GHCR;
+# deploy is manual through job-platform-infra.

@@ -1,4 +1,4 @@
-FROM node:26-alpine AS build
+FROM node:26.15.1-alpine AS build
 WORKDIR /app
 # The app reads VITE_API_BASE_URL only (src/lib/config.ts); Vite inlines it at build time.
 ARG VITE_API_BASE_URL=/api
