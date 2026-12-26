@@ -22,9 +22,8 @@ coverage/
 
 # tsc -b incremental state, rewritten by every build
 *.tsbuildinfo
-# impeccable runtime output (sketches, review captures); plan and briefs stay tracked
-.impeccable/mocks/
-.impeccable/review/
+# local design-tool output
+.impeccable/
 # Playwright output (npm run shots)
 screenshots/
 test-results/

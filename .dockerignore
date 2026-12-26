@@ -58,5 +58,3 @@ storage/
 
 # Host-only helpers
 scripts/
-run-backend.sh
-run-backend.bat
