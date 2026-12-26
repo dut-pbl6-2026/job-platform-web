@@ -10,6 +10,7 @@ import { listInterviews } from "../lib/engagementApi";
 import { fetchRecruiterJobs } from "../lib/jobsApi";
 import { isRecruiter, isUser } from "../lib/roles";
 import { STATUS_LABEL } from "../types/application";
+import { formatDayTime } from "../lib/dates";
 
 type FeedItem = {
   id: string;
@@ -31,17 +32,6 @@ function readSeen(userId: string): string {
   }
   // First visit: treat the last week as unread so the bell is not empty on a fresh demo account.
   return new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-}
-
-function timeLabel(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 /**
@@ -124,7 +114,7 @@ export function NotificationBell({ onNavy = false }: { onNavy?: boolean }) {
         id: `interview-${interview.id}-${interview.updatedAt}`,
         icon: "calendar",
         title: t("bell.interview", { job: interview.jobTitle }),
-        body: `${timeLabel(interview.startsAtUtc)} · ${t(`interviews.mode.${interview.mode}`)}${
+        body: `${formatDayTime(interview.startsAtUtc)} · ${t(`interviews.mode.${interview.mode}`)}${
           interview.status === "cancelled" ? ` · ${t("bell.cancelled")}` : ""
         }`,
         href: recruiter ? "/recruiter/interviews" : "/interviews",
@@ -207,7 +197,7 @@ export function NotificationBell({ onNavy = false }: { onNavy?: boolean }) {
                       <strong>{item.title}</strong>
                       {item.body && <span>{item.body}</span>}
                     </span>
-                    <time dateTime={item.at}>{timeLabel(item.at)}</time>
+                    <time dateTime={item.at}>{formatDayTime(item.at)}</time>
                   </Link>
                 </li>
               ))}

@@ -26,13 +26,13 @@
 a.jp-dash-tile:hover {
   background: var(--c-hover);
   border-color: var(--c-control);
-  border-top-color: var(--c-navy);
+  border-top-color: var(--c-link);
   text-decoration: none;
 }
 .jp-dash-tile.is-open { border-top-color: var(--c-success); }
 .jp-dash-tile.is-closed { border-top-color: var(--c-rule); }
 .jp-dash-tile.is-warn { border-top-color: var(--c-warning); }
-.jp-dash-tile.is-total { border-top-color: var(--c-navy); }
+.jp-dash-tile.is-total { border-top-color: var(--c-link); }
 
 .jp-dash-tile-icon {
   flex: none;
@@ -42,7 +42,7 @@ a.jp-dash-tile:hover {
   place-items: center;
   border-radius: 8px;
   background: var(--c-ground);
-  color: var(--c-navy);
+  color: var(--c-link);
 }
 
 .jp-dash-tile-body { display: grid; gap: 1px; min-width: 0; }
@@ -87,7 +87,7 @@ a.jp-dash-tile:hover {
   color: var(--c-ink);
   text-decoration: none;
 }
-.jp-bar-label:hover { color: var(--c-navy); text-decoration: underline; text-underline-offset: 3px; }
+.jp-bar-label:hover { color: var(--c-link); text-decoration: underline; text-underline-offset: 3px; }
 .jp-bar-track {
   height: 8px;
   border-radius: 999px;
@@ -118,7 +118,7 @@ a.jp-dash-tile:hover {
 .jp-quick a:hover { background: var(--c-hover); text-decoration: none; }
 .jp-quick a > span { flex: 1; min-width: 0; }
 .jp-quick a .jp-icon { color: var(--c-muted); }
-.jp-quick a .jp-icon:first-child { color: var(--c-navy); }
+.jp-quick a .jp-icon:first-child { color: var(--c-link); }
 
 /* Admin numbers: label/value cells above a proportion bar. */
 .jp-metrics {
@@ -144,7 +144,7 @@ a.jp-dash-tile:hover {
 .seg-amber { background: var(--c-amber); }
 .seg-success { background: var(--c-success); }
 .seg-danger { background: var(--c-danger); }
-.seg-muted { background: #c3ccd8; }
+.seg-muted { background: var(--c-rule); }
 
 .jp-legend {
   list-style: none;
@@ -238,6 +238,12 @@ a.jp-dash-tile:hover {
   font-size: 24px;
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
+}
+.jp-donut-center strong.is-text {
+  max-width: 8ch;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: center;
 }
 .jp-donut-center span {
   font-size: 11px;
@@ -375,7 +381,7 @@ a.jp-dash-tile:hover {
   font-weight: 700;
   color: var(--c-ink);
 }
-.jp-jobperf-title:hover { color: var(--c-navy); text-decoration: underline; text-underline-offset: 3px; }
+.jp-jobperf-title:hover { color: var(--c-link); text-decoration: underline; text-underline-offset: 3px; }
 .jp-jobperf-meta {
   display: flex;
   align-items: center;
@@ -433,3 +439,5 @@ a.jp-dash-tile:hover {
   .jp-service-charts { grid-template-columns: minmax(0, 1fr); }
   .jp-service-meters { grid-template-columns: minmax(0, 1fr); }
 }
+
+.jp-dash-tile-value.is-text { font-size: 15px; line-height: 1.6; }

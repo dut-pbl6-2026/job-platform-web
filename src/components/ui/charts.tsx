@@ -54,7 +54,8 @@ export function Donut({
         }
       >
         <span className="jp-donut-center">
-          <strong>{centerValue}</strong>
+          {/* A sentence instead of a number ("no data") has to fit inside the ring. */}
+          <strong className={/\d/.test(String(centerValue)) ? undefined : "is-text"}>{centerValue}</strong>
           <span>{centerLabel}</span>
         </span>
       </div>

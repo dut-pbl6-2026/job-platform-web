@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { seedSession } from "./support/session";
 
 const COMPANY_ID = "33333333-3333-3333-3333-333333333333";
 const REQUEST_ID = "77777777-7777-7777-7777-777777777777";
@@ -8,7 +9,7 @@ async function offlineBackend(page: Page) {
 }
 
 async function signIn(page: Page, role: "User" | "Recruiter", companyId: string | null) {
-  await page.addInitScript(() => localStorage.setItem("accessToken", "e2e-token"));
+  await seedSession(page);
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({
       json: {

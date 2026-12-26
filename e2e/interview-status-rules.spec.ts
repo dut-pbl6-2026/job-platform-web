@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { seedSession } from "./support/session";
 
 /**
  * Interviews follow the application: only open applications offer "Đặt lịch phỏng vấn", app-svc's
@@ -24,7 +25,7 @@ const APPLICATIONS = [
 
 async function recruiter(page: Page, opts: { scheduleError?: string; cancelledInterviews?: number } = {}) {
   await page.route("**/api/**", (route) => route.abort("connectionrefused"));
-  await page.addInitScript(() => localStorage.setItem("accessToken", "e2e-token"));
+  await seedSession(page);
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({
       json: {

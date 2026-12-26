@@ -36,7 +36,7 @@
   cursor: text;
 }
 .jp-search-field:hover { border-color: var(--c-ink); }
-.jp-search-field:focus-within { outline: var(--focus-ring); outline-offset: 0; border-color: var(--c-navy); color: var(--c-navy); }
+.jp-search-field:focus-within { outline: var(--focus-ring); outline-offset: 0; border-color: var(--c-navy); color: var(--c-link); }
 .jp-search-field--loc { flex: 0 0 280px; }
 
 .jp-search-field input {
@@ -155,8 +155,6 @@
   color: var(--c-muted);
 }
 
-.jp-filter-currency { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-2); }
-.jp-filter-currency .jp-chip { height: 32px; padding: 0 12px; }
 
 .jp-radio .jp-check-box { border-radius: 50%; }
 .jp-radio input:checked + .jp-check-box {
@@ -188,7 +186,7 @@
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
-  color: var(--c-navy);
+  color: var(--c-link);
   cursor: pointer;
 }
 .jp-filter-skill-add:disabled { color: var(--c-control); cursor: default; }

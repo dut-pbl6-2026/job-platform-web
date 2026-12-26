@@ -100,6 +100,7 @@
   margin-top: var(--sp-6);
   max-width: 780px;
 }
+.jp-home-search .jp-search-field--loc { flex-basis: 200px; }
 
 .jp-home-popular {
   display: flex;
@@ -249,7 +250,7 @@
   height: 36px;
   border-radius: 8px;
   background: var(--c-ground);
-  color: var(--c-navy);
+  color: var(--c-link);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.02em;
@@ -287,7 +288,7 @@
   padding: 12px var(--sp-4);
   background: var(--c-ground);
   border-top: 1px solid var(--c-rule);
-  color: var(--c-navy);
+  color: var(--c-link);
   font-size: var(--fs-caption);
   font-weight: 600;
 }
@@ -307,12 +308,12 @@
   font-size: 12px;
 }
 .jp-hero-float strong {
-  color: var(--c-navy);
+  color: var(--c-link);
   font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
 .jp-hero-float .jp-icon {
-  color: var(--c-navy);
+  color: var(--c-link);
 }
 .jp-hero-float.is-jobs {
   top: -22px;
@@ -348,7 +349,7 @@
 }
 .jp-home-stat .jp-icon {
   grid-row: 1 / span 2;
-  color: var(--c-navy);
+  color: var(--c-link);
 }
 .jp-home-stat strong {
   font-size: var(--fs-h2);
@@ -435,7 +436,7 @@
   height: 44px;
   border-radius: 9px;
   background: var(--c-info-soft);
-  color: var(--c-navy);
+  color: var(--c-link);
   transition: background-color 0.12s ease;
 }
 .jp-cattile:hover .jp-cattile-icon {
@@ -459,7 +460,7 @@
   color: var(--c-control);
 }
 .jp-cattile:hover .jp-cattile-go {
-  color: var(--c-navy);
+  color: var(--c-link);
 }
 
 /* Job cards ------------------------------------------------------------------------------------ */
@@ -507,7 +508,7 @@
   height: 36px;
   border-radius: 8px;
   background: var(--c-ground);
-  color: var(--c-navy);
+  color: var(--c-link);
   font-size: 12px;
   font-weight: 800;
   overflow: hidden;
@@ -540,7 +541,7 @@
   letter-spacing: -0.01em;
 }
 .jp-jobcard-salary {
-  color: var(--c-navy);
+  color: var(--c-link);
   font-size: 19px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -575,7 +576,7 @@
   font-weight: 600;
 }
 .jp-jobcard-foot .jp-icon {
-  color: var(--c-navy);
+  color: var(--c-link);
 }
 
 /* Three steps ---------------------------------------------------------------------------------- */
@@ -624,7 +625,7 @@
   border-radius: 50%;
   background: var(--c-surface);
   border: 1px solid var(--c-rule);
-  color: var(--c-navy);
+  color: var(--c-link);
 }
 .jp-steps strong {
   position: relative;
@@ -698,7 +699,7 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  color: var(--c-navy);
+  color: var(--c-link);
 }
 .jp-home-company-go-text {
   margin-right: 4px;
@@ -751,12 +752,12 @@
   flex: none;
   background: var(--c-amber);
   border-color: var(--c-amber);
-  color: var(--c-navy);
+  color: var(--c-link);
 }
 .jp-home-recruiter .jp-btn--primary:hover {
   background: var(--c-amber-soft);
   border-color: var(--c-amber-soft);
-  color: var(--c-navy);
+  color: var(--c-link);
 }
 
 .jp-home-recruiter-note {

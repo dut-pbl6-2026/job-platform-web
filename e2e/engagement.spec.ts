@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
+import { seedSession } from "./support/session";
 
 /**
  * Recruiter engagement surfaces: the candidate board, saved email templates, the interview dialog and
@@ -48,7 +49,7 @@ async function offlineBackend(page: Page) {
 }
 
 async function signIn(page: Page, role: "User" | "Recruiter" = "Recruiter") {
-  await page.addInitScript(() => localStorage.setItem("accessToken", "e2e-token"));
+  await seedSession(page);
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({
       json: {
@@ -299,4 +300,22 @@ test("the bell counts recent activity and opens a readable feed", async ({ page 
   await expect(panel).toBeVisible();
   await expect(panel).toContainText("Hồ sơ mới cho Lập trình viên React");
   await expect(panel).toContainText("Trần Thị Bình");
+});
+
+test.describe("in Vietnam just after midnight", () => {
+  test.use({ timezoneId: "Asia/Ho_Chi_Minh" });
+
+  test("the interview date cannot be set to yesterday", async ({ page }) => {
+    // 03:00 on 25 December in Vietnam is still 24 December in UTC.
+    await page.clock.setFixedTime(new Date("2026-12-24T20:00:00Z"));
+    await offlineBackend(page);
+    await signIn(page);
+    await mockEngagement(page);
+    await page.goto("/recruiter/candidates");
+
+    await page.getByRole("button", { name: /Đặt lịch phỏng vấn với Trần Thị Bình/ }).click();
+    const date = page.getByRole("dialog", { name: "Đặt lịch phỏng vấn" }).getByLabel("Ngày");
+    await expect(date).toHaveAttribute("min", "2026-12-25");
+    await expect(date).toHaveValue("2026-12-26");
+  });
 });

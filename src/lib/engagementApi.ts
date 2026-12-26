@@ -56,9 +56,16 @@ export async function deleteEmailTemplate(id: string): Promise<void> {
 export async function sendApplicationEmail(
   applicationId: string,
   input: { subject: string; body: string },
-): Promise<{ recipient: string }> {
-  const { data } = await api.post(`/applications/${encodeURIComponent(applicationId)}/email`, input);
-  return { recipient: pickStr((data ?? {}) as Record<string, unknown>, "recipient") ?? "" };
+  idempotencyKey: string,
+): Promise<{ recipient: string; threadId: string | null }> {
+  const { data } = await api.post(`/applications/${encodeURIComponent(applicationId)}/email`, input, {
+    headers: { "Idempotency-Key": idempotencyKey },
+  });
+  const o = (data ?? {}) as Record<string, unknown>;
+  return {
+    recipient: pickStr(o, "recipient") ?? "",
+    threadId: pickStr(o, "emailThreadId", "threadId") ?? null,
+  };
 }
 
 export type InterviewMode = "online" | "onsite" | "phone";
@@ -154,6 +161,8 @@ export type InterviewMutation = {
   interview: Interview;
   inviteSent: boolean;
   inviteError: string | null;
+  /** The inbox conversation the invite was sent in. */
+  threadId: string | null;
 };
 
 function normalizeMutation(data: unknown): InterviewMutation {
@@ -162,11 +171,12 @@ function normalizeMutation(data: unknown): InterviewMutation {
     interview: normalizeInterview(o.interview),
     inviteSent: Boolean(o.inviteSent ?? o.invite_sent),
     inviteError: pickStr(o, "inviteError", "invite_error") ?? null,
+    threadId: pickStr(o, "emailThreadId", "threadId") ?? null,
   };
 }
 
-export async function createInterview(input: CreateInterviewInput): Promise<InterviewMutation> {
-  const { data } = await api.post("/interviews", input);
+export async function createInterview(input: CreateInterviewInput, idempotencyKey: string): Promise<InterviewMutation> {
+  const { data } = await api.post("/interviews", input, { headers: { "Idempotency-Key": idempotencyKey } });
   return normalizeMutation(unwrap(data));
 }
 

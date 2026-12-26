@@ -34,6 +34,8 @@ export interface Application {
   createdAt: string;
   updatedAt: string;
   statusHistory?: StatusHistoryEntry[];
+  /** Recruiter responses only: where the applicant sits in the job's own pipeline. */
+  pipelineStageId?: string | null;
 }
 
 export interface PaginatedApplications {

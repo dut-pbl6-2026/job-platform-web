@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecruiterShell } from "../components/RecruiterShell";
 import { EmailComposerDialog } from "../components/EmailComposerDialog";
@@ -64,6 +64,8 @@ export default function RecruiterApplicationsPage() {
   const [params, setParams] = useSearchParams();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  // The job list passes the title along: a removed job is a 404 on job-svc, so it cannot be fetched.
+  const passedTitle = (useLocation().state as { jobTitle?: string } | null)?.jobTitle;
   const status = parseStatus(params.get("status"));
   const page = Math.max(1, Number(params.get("page")) || 1);
   useDocumentTitle(t("recruiter.documentTitles.applications"));
@@ -125,9 +127,17 @@ export default function RecruiterApplicationsPage() {
 
   const data = list.data;
   const flowMap = flow.data ?? {};
-  const title = job.data?.title
-    ? t("recruiter.applications.titleWithJob", { title: job.data.title })
+  const jobTitle = job.data?.title || passedTitle;
+  const title = jobTitle
+    ? t("recruiter.applications.titleWithJob", { title: jobTitle })
     : t("recruiter.applications.title");
+  // null: job-svc no longer serves the job (removed by the recruiter or taken down by an admin).
+  const jobNote =
+    job.data === null
+      ? t("recruiter.applications.jobRemoved")
+      : job.data?.status === "closed"
+        ? t("recruiter.applications.jobClosed")
+        : null;
 
   return (
     <RecruiterShell
@@ -145,6 +155,8 @@ export default function RecruiterApplicationsPage() {
           </FilterChip>
         ))}
       </div>
+
+      {jobNote && <Alert tone="info">{jobNote}</Alert>}
 
       <p className="jp-muted jp-score-note">{t("recruiter.applications.scoreNote")}</p>
 
@@ -308,7 +320,13 @@ export default function RecruiterApplicationsPage() {
         open={Boolean(emailFor)}
         application={emailFor}
         onClose={() => setEmailFor(null)}
-        onSent={() => showToast({ title: t("recruiter.email.sent"), kind: "success" })}
+        onSent={(threadId) =>
+          showToast({
+            title: t("recruiter.email.sent"),
+            kind: "success",
+            href: threadId ? `/inbox?thread=${threadId}` : undefined,
+          })
+        }
       />
       <InterviewDialog
         open={Boolean(interviewFor)}

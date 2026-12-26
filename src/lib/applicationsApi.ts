@@ -1,4 +1,5 @@
 import { api } from "./api";
+import { UPLOAD_TIMEOUT_MS } from "./config";
 import i18n from "../i18n";
 import { unwrap, pickStr, pickNum, toOneBased, fromOneBased, shouldUseMock, httpStatus } from "./http";
 import { MOCK_JOBS } from "../mocks/jobsMock";
@@ -90,6 +91,7 @@ export function normalizeApplication(raw: unknown): Application {
     updatedAt:
       pickStr(o, "updatedAt", "updated_at") || pickStr(o, "createdAt", "created_at") || new Date().toISOString(),
     statusHistory,
+    pipelineStageId: pickStr(o, "pipelineStageId") ?? null,
   };
 }
 
@@ -132,7 +134,7 @@ export async function submitApplication(payload: {
   if (payload.coverLetter) form.append("cover_letter", payload.coverLetter);
   form.append("cv_file", payload.cvFile);
   try {
-    const { data } = await api.post("/applications", form);
+    const { data } = await api.post("/applications", form, { timeout: UPLOAD_TIMEOUT_MS });
     const body = unwrap<Record<string, unknown>>(data);
     const id = pickStr(body, "id") || "";
     const message = pickStr(body, "message") || i18n.t("applications.submit.sent");
@@ -142,7 +144,10 @@ export async function submitApplication(payload: {
     const existing = loadStore();
     if (existing.some((a) => a.applicantId === payload.applicantId && a.jobId === payload.jobId)) {
       const err = Object.assign(new Error(i18n.t("applications.submit.duplicate")), {
-        response: { status: 409, data: { message: i18n.t("applications.submit.duplicateBody") } },
+        response: {
+          status: 409,
+          data: { errorCode: "ALREADY_APPLIED", message: i18n.t("applications.submit.duplicateBody") },
+        },
       });
       throw err;
     }
