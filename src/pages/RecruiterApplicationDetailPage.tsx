@@ -10,6 +10,7 @@ import { ScoreReport } from "../components/ScoreReport";
 import { CvViewer } from "../components/CvViewer";
 import { EmailComposerDialog } from "../components/EmailComposerDialog";
 import { InterviewDialog } from "../components/InterviewDialog";
+import { DecisionDialog, isDecision, type Decision } from "../components/DecisionDialog";
 import { Alert, BackLink, Button, Panel, SkeletonBlock, StatusMark } from "../components/ui";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { useJobReadOnly } from "../lib/people";
@@ -31,6 +32,7 @@ export default function RecruiterApplicationDetailPage() {
   const queryClient = useQueryClient();
   const [emailOpen, setEmailOpen] = useState(false);
   const [interviewOpen, setInterviewOpen] = useState(false);
+  const [decision, setDecision] = useState<Decision | null>(null);
   const [view, setView] = useState<"profile" | "score" | "interviews" | "activity">("profile");
   const [side, setSide] = useState<"notes" | "tasks" | "assignees">("notes");
 
@@ -166,7 +168,9 @@ export default function RecruiterApplicationDetailPage() {
                   e.preventDefault();
                   const form = new FormData(e.currentTarget);
                   const value = String(form.get("next") ?? "") as ApplicationStatus;
-                  if (value) update.mutate({ next: value });
+                  if (!value) return;
+                  if (isDecision(value)) setDecision({ id: app.id, name, next: value });
+                  else update.mutate({ next: value });
                 }}
               >
                 <label className="jp-sr-only" htmlFor="detail-next">
@@ -279,6 +283,12 @@ export default function RecruiterApplicationDetailPage() {
         </div>
       )}
 
+      <DecisionDialog
+        decision={decision}
+        busy={update.isPending}
+        onClose={() => setDecision(null)}
+        onConfirm={({ next }) => update.mutate({ next }, { onSettled: () => setDecision(null) })}
+      />
       <EmailComposerDialog
         open={emailOpen}
         application={app as Application | null}

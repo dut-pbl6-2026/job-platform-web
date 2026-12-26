@@ -23,6 +23,7 @@ import { loadErrorMessage } from "../lib/http";
 import { categoryLabel, jobStatusLabel } from "../lib/labels";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { SaveJobButton } from "../components/SaveJobButton";
+import { useMyApplication } from "../hooks/useMyApplications";
 
 // Internal signal only: the page renders its own translated copy for this case, so the message is not shown.
 class JobNotFoundError extends Error {
@@ -53,6 +54,7 @@ export default function JobDetailPage() {
   });
 
   const job = jobQuery.data;
+  const mine = useMyApplication(job?.id);
   const loading = jobQuery.isPending;
   const notFound = jobQuery.error instanceof JobNotFoundError;
   const err = !jobQuery.isError || notFound ? null : loadErrorMessage(jobQuery.error, t("jobs.detail.loadWhat"));
@@ -101,6 +103,9 @@ export default function JobDetailPage() {
 
   const website = safeHttpUrl(job.company.website);
   const canApply = isAuthenticated && isUser(user?.role);
+  const open = job.status === "active";
+  const category = job.category?.name;
+  const similarHref = category ? `/jobs?category=${encodeURIComponent(category)}` : "/jobs";
   const updated = new Date(job.updatedAt);
   const sections = [
     { title: t("jobs.detail.sectionDescription"), text: sectionText(job.description) },
@@ -126,7 +131,7 @@ export default function JobDetailPage() {
         </p>
       </header>
 
-      {job.status !== "active" && (
+      {!open && (
         <Alert tone="warning" className="jp-detail-status">
           {t("jobs.detail.statusNote", { status: jobStatusLabel(job.status).toLowerCase() })}
         </Alert>
@@ -162,18 +167,34 @@ export default function JobDetailPage() {
           <Panel title={t("jobs.detail.applyPanel")} className="jp-detail-apply">
             {canApply && (
               <div className="jp-detail-actions">
-                <ButtonLink size="lg" block to={`/jobs/${job.id}/apply`}>
-                  {t("jobs.detail.applyNow")}
-                </ButtonLink>
+                {mine.applicationId ? (
+                  <>
+                    <StatusMark tone="success">{t("jobs.detail.applied")}</StatusMark>
+                    <ButtonLink size="lg" block to={`/applications/${mine.applicationId}`}>
+                      {t("jobs.detail.viewApplication")}
+                    </ButtonLink>
+                  </>
+                ) : !open ? (
+                  <ButtonLink size="lg" block to={similarHref}>
+                    {t("jobs.detail.similar")}
+                  </ButtonLink>
+                ) : mine.checking ? (
+                  <Button size="lg" block loading>
+                    {t("jobs.detail.applyNow")}
+                  </Button>
+                ) : (
+                  <ButtonLink size="lg" block to={`/jobs/${job.id}/apply`}>
+                    {t("jobs.detail.applyNow")}
+                  </ButtonLink>
+                )}
                 <SaveJobButton jobId={job.id} title={job.title} labelled />
               </div>
             )}
             {!isAuthenticated && (
               <div className="jp-detail-actions">
-                <ButtonLink size="lg" block to={loginUrl(`/jobs/${job.id}/apply`)}>
-                  {t("jobs.detail.loginToApply")}
+                <ButtonLink size="lg" block to={open ? loginUrl(`/jobs/${job.id}/apply`) : similarHref}>
+                  {open ? t("jobs.detail.loginToApply") : t("jobs.detail.similar")}
                 </ButtonLink>
-                <p className="jp-detail-note jp-muted">{t("jobs.detail.loginNote")}</p>
               </div>
             )}
             {isAuthenticated && !canApply && (

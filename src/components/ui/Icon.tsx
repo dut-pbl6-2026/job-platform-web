@@ -154,6 +154,13 @@ const PATHS = {
       <circle cx="16.3" cy="14.2" r="0.9" />
     </>
   ),
+  more: (
+    <>
+      <circle cx="5" cy="12" r="1.2" />
+      <circle cx="12" cy="12" r="1.2" />
+      <circle cx="19" cy="12" r="1.2" />
+    </>
+  ),
   megaphone: (
     <>
       <path d="M4 10.5v3A1.5 1.5 0 0 0 5.5 15H8l8 4V5L8 9H5.5A1.5 1.5 0 0 0 4 10.5z" />

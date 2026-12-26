@@ -6,6 +6,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { RecruiterShell } from "../components/RecruiterShell";
 import { EmailComposerDialog } from "../components/EmailComposerDialog";
 import { InterviewDialog } from "../components/InterviewDialog";
+import { DecisionDialog, isDecision, type Decision } from "../components/DecisionDialog";
 import {
   Alert,
   BackLink,
@@ -71,6 +72,7 @@ export default function RecruiterApplicationsPage() {
   useDocumentTitle(t("recruiter.documentTitles.applications"));
   const [emailFor, setEmailFor] = useState<Application | null>(null);
   const [interviewFor, setInterviewFor] = useState<Application | null>(null);
+  const [decision, setDecision] = useState<Decision | null>(null);
 
   const job = useQuery({
     queryKey: queryKeys.job(jobId),
@@ -253,7 +255,10 @@ export default function RecruiterApplicationsPage() {
                               e.preventDefault();
                               const form = new FormData(e.currentTarget);
                               const value = String(form.get("next") ?? "") as ApplicationStatus;
-                              if (value) update.mutate({ id: app.id, next: value });
+                              if (!value) return;
+                              const who = name || t("recruiter.candidates.anonymous");
+                              if (isDecision(value)) setDecision({ id: app.id, name: who, next: value });
+                              else update.mutate({ id: app.id, next: value });
                             }}
                           >
                             <label className="jp-sr-only" htmlFor={`next-${app.id}`}>
@@ -320,6 +325,12 @@ export default function RecruiterApplicationsPage() {
         </>
       )}
 
+      <DecisionDialog
+        decision={decision}
+        busy={update.isPending}
+        onClose={() => setDecision(null)}
+        onConfirm={({ id, next }) => update.mutate({ id, next }, { onSettled: () => setDecision(null) })}
+      />
       <EmailComposerDialog
         open={Boolean(emailFor)}
         application={emailFor}

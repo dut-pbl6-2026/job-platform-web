@@ -108,7 +108,7 @@
   background: var(--c-surface);
   border: 1px solid var(--c-rule);
   border-radius: var(--radius-panel);
-  overflow: hidden;
+  overflow-x: auto;
 }
 .jp-table { width: 100%; border-collapse: collapse; }
 .jp-table thead th {

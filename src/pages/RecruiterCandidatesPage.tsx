@@ -6,6 +6,7 @@ import { RecruiterShell } from "../components/RecruiterShell";
 import { EmailComposerDialog } from "../components/EmailComposerDialog";
 import { InterviewDialog } from "../components/InterviewDialog";
 import { StageBoard } from "../components/StageBoard";
+import { DecisionDialog, isDecision, type Decision } from "../components/DecisionDialog";
 import {
   Alert,
   Button,
@@ -64,6 +65,7 @@ export default function RecruiterCandidatesPage() {
   const [emailFor, setEmailFor] = useState<Application | null>(null);
   const [interviewFor, setInterviewFor] = useState<Application | null>(null);
   const [dragging, setDragging] = useState<Application | null>(null);
+  const [decision, setDecision] = useState<Decision | null>(null);
   // A drag that ends over a column must not also count as a click on the card.
   const draggedRef = useRef(false);
   const [hover, setHover] = useState<ApplicationStatus | null>(null);
@@ -208,7 +210,13 @@ export default function RecruiterCandidatesPage() {
     const application = dragging;
     setDragging(null);
     if (application.status === status || !canMove(application, status)) return;
-    move.mutate({ id: application.id, next: status });
+    moveTo(application, status);
+  }
+
+  function moveTo(application: Application, next: ApplicationStatus) {
+    const name = application.applicantName || application.applicantEmail || t("recruiter.candidates.anonymous");
+    if (isDecision(next)) setDecision({ id: application.id, name, next });
+    else move.mutate({ id: application.id, next });
   }
 
   return (
@@ -499,6 +507,12 @@ export default function RecruiterCandidatesPage() {
         </>
       )}
 
+      <DecisionDialog
+        decision={decision}
+        busy={move.isPending}
+        onClose={() => setDecision(null)}
+        onConfirm={({ id, next }) => move.mutate({ id, next }, { onSettled: () => setDecision(null) })}
+      />
       <EmailComposerDialog
         open={Boolean(emailFor)}
         application={emailFor}

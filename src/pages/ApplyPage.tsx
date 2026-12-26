@@ -29,6 +29,7 @@ import { fetchMyProfile } from "../lib/profileApi";
 import { apiErrorCode, apiErrorMessage, httpStatus, loadErrorMessage } from "../lib/http";
 import { queryKeys } from "../lib/queryClient";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { useMyApplication } from "../hooks/useMyApplications";
 
 // Internal signal only: the page renders its own translated copy for this case, so the message is not shown.
 class JobNotFoundError extends Error {
@@ -97,6 +98,8 @@ export default function ApplyPage() {
     staleTime: 30_000,
   });
 
+  const mine = useMyApplication(job?.id);
+
   useDocumentTitle(job ? t("apply.documentTitleWithJob", { title: job.title }) : t("apply.documentTitle"));
 
   // The success screen replaces the form: move focus to its heading so keyboard and screen-reader users land on it.
@@ -123,7 +126,7 @@ export default function ApplyPage() {
     );
   }
 
-  if (jobQuery.isPending) {
+  if (jobQuery.isPending || mine.checking) {
     return (
       <main className="jp-page jp-apply">
         <BackLink to={jobHref}>{t("apply.backToJob")}</BackLink>
@@ -157,6 +160,18 @@ export default function ApplyPage() {
         >
           {loadErr ?? t("apply.loadFallback")}
         </Alert>
+      </main>
+    );
+  }
+
+  if (mine.applicationId && !sent) {
+    return (
+      <main className="jp-page jp-page--narrow">
+        <BackLink to={jobHref}>{t("apply.backToJob")}</BackLink>
+        <EmptyState
+          title={t("apply.duplicate")}
+          action={<ButtonLink to={`/applications/${mine.applicationId}`}>{t("apply.viewSubmitted")}</ButtonLink>}
+        />
       </main>
     );
   }

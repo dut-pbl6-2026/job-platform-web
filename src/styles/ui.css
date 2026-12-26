@@ -1107,3 +1107,71 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--c-link); }
   .jp-board-head, .jp-row { --board-cols: minmax(0, 1fr) 100px 124px 90px 100px 100px; column-gap: var(--sp-3); }
 }
 .jp-resend { display: grid; gap: var(--sp-3); }
+
+/* Confirmation dialog and row action menu ------------------------------------------------------- */
+
+.jp-modal.is-sm { width: min(480px, calc(100vw - 32px)); }
+.jp-confirm-body { display: grid; gap: var(--sp-3); }
+.jp-confirm-body p { margin: 0; }
+
+.jp-icon-btn[aria-expanded="true"] { background: var(--c-hover); }
+
+/* A labelled menu button: reads as a control (border and chevron), used for a status that can change. */
+.jp-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 36px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--c-rule);
+  border-radius: var(--radius-control);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.jp-menu-btn:hover:not(:disabled) { border-color: var(--c-control); background: var(--c-hover); }
+.jp-menu-btn:disabled { cursor: progress; opacity: 0.55; }
+
+.jp-menu {
+  position: fixed;
+  z-index: 70;
+  min-width: 208px;
+  max-width: 300px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  padding: var(--sp-1);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  border: 1px solid var(--c-rule);
+  border-radius: var(--radius-panel);
+  box-shadow: 0 12px 32px rgb(20 32 46 / 16%);
+}
+.jp-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 40px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.jp-menu-item:hover,
+.jp-menu-item:focus-visible { background: var(--c-hover); color: var(--c-ink); text-decoration: none; }
+.jp-menu-item:focus-visible { outline-offset: -2px; }
+.jp-menu-item[aria-disabled="true"] { opacity: 0.55; cursor: default; }
+.jp-menu-item.is-danger { color: var(--c-danger); }
+.jp-menu-item.is-danger:hover,
+.jp-menu-item.is-danger:focus-visible { background: var(--c-danger-soft); }

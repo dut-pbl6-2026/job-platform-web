@@ -80,7 +80,10 @@
       "ended": "Yêu cầu đã được xử lý.",
       "stateChanged": "Yêu cầu vừa thay đổi hoặc đã hết thời gian chờ. Danh sách đã được làm mới.",
       "linkUnavailable": "Chưa liên kết được tài khoản với công ty. Yêu cầu vẫn ở trạng thái chờ, hãy thử lại.",
-      "decideFailed": "Chưa xử lý được yêu cầu. Vui lòng thử lại."
+      "decideFailed": "Chưa xử lý được yêu cầu. Vui lòng thử lại.",
+      "rejectTitle": "Từ chối {{who}}?",
+      "thisRequest": "yêu cầu này",
+      "rejectBody": "Người này sẽ không tham gia được công ty bằng yêu cầu này. Không hoàn tác được."
     },
     "mine": {
       "documentTitle": "Yêu cầu tham gia công ty",
@@ -127,7 +130,8 @@
     "removeFilter": "Bỏ lọc {{label}}",
     "openMenu": "Mở menu",
     "closeMenu": "Đóng menu",
-    "cancel": "Huỷ"
+    "cancel": "Huỷ",
+    "close": "Đóng"
   },
   "nav": {
     "homeLabel": "Vialo, về trang chủ",
@@ -298,7 +302,6 @@
       "applyNow": "Ứng tuyển ngay",
       "checkFit": "Kiểm tra độ phù hợp CV",
       "loginToApply": "Đăng nhập để ứng tuyển",
-      "loginNote": "Đăng nhập xong, bạn vào thẳng trang nộp hồ sơ cho tin này.",
       "recruiterCannotApply": "Tài khoản nhà tuyển dụng không nộp hồ sơ được. Hãy đăng nhập bằng tài khoản ứng viên.",
       "adminCannotApply": "Tài khoản quản trị không nộp hồ sơ được. Hãy đăng nhập bằng tài khoản ứng viên.",
       "otherCannotApply": "Tài khoản này không nộp hồ sơ được.",
@@ -306,7 +309,10 @@
       "companyName": "Tên công ty",
       "industry": "Ngành",
       "address": "Địa chỉ",
-      "website": "Website"
+      "website": "Website",
+      "applied": "Đã ứng tuyển",
+      "viewApplication": "Xem đơn ứng tuyển",
+      "similar": "Xem việc tương tự"
     }
   },
   "route": {
@@ -2235,5 +2241,12 @@
     "unsave": "Bỏ lưu",
     "saveNamed": "Lưu tin {{title}}",
     "failed": "Chưa cập nhật được việc đã lưu."
+  },
+  "decision": {
+    "rejectTitle": "Không nhận {{name}}?",
+    "acceptTitle": "Chuyển {{name}} sang Nhận việc?",
+    "rejectBody": "Trạng thái Không đậu không đổi lại được. Lịch phỏng vấn sắp tới của ứng viên sẽ bị huỷ.",
+    "acceptBody": "Trạng thái Nhận việc không đổi lại được. Ứng viên sẽ thấy kết quả này.",
+    "confirm": "Chuyển sang {{status}}"
   }
 }

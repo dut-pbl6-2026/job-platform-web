@@ -109,6 +109,7 @@ test("rejecting a candidate says their upcoming interview was cancelled", async 
   const open = row(page, "Trần Thị Bình");
   await open.getByRole("combobox").selectOption("rejected");
   await open.getByRole("button", { name: "Cập nhật" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Chuyển sang Không đậu" }).click();
 
   await expect(page.getByText("Đã huỷ 1 lịch phỏng vấn sắp tới và gửi thông báo cho ứng viên.")).toBeVisible();
 });

@@ -1,8 +1,18 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecruiterShell } from "../components/RecruiterShell";
-import { Alert, Button, EmptyState, Pagination, SkeletonRows, StatusMark, type StatusTone } from "../components/ui";
+import {
+  Alert,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  Pagination,
+  SkeletonRows,
+  StatusMark,
+  type StatusTone,
+} from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { formatDate, formatDateTime } from "../lib/dates";
@@ -51,6 +61,7 @@ export default function RecruiterJoinRequestsPage() {
   const companyId = user?.companyId ?? "";
   const [params, setParams] = useSearchParams();
   const queryClient = useQueryClient();
+  const [rejecting, setRejecting] = useState<JoinRequestSummary | null>(null);
   // The URL is 1-based, like the API. The Pagination component counts from 0.
   const page = Math.max(1, Number(params.get("page")) || 1);
 
@@ -128,7 +139,10 @@ export default function RecruiterJoinRequestsPage() {
                 key={request.id}
                 request={request}
                 busy={decide.isPending && decide.variables?.id === request.id}
-                onDecide={(action) => decide.mutate({ id: request.id, action })}
+                onDecide={(action) => {
+                  if (action === "reject") setRejecting(request);
+                  else decide.mutate({ id: request.id, action });
+                }}
               />
             ))}
           </ul>
@@ -140,6 +154,22 @@ export default function RecruiterJoinRequestsPage() {
           />
         </>
       )}
+
+      <ConfirmDialog
+        open={Boolean(rejecting)}
+        title={t("joinRequest.admin.rejectTitle", {
+          who:
+            rejecting?.requesterName?.trim() || rejecting?.requesterEmail?.trim() || t("joinRequest.admin.thisRequest"),
+        })}
+        confirmLabel={t("joinRequest.admin.reject")}
+        busy={decide.isPending}
+        onClose={() => setRejecting(null)}
+        onConfirm={() =>
+          rejecting && decide.mutate({ id: rejecting.id, action: "reject" }, { onSettled: () => setRejecting(null) })
+        }
+      >
+        <p>{t("joinRequest.admin.rejectBody")}</p>
+      </ConfirmDialog>
     </RecruiterShell>
   );
 }

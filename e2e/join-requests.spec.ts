@@ -188,6 +188,11 @@ test.describe("company admin join requests", () => {
     await page.goto("/recruiter/join-requests");
 
     await page.getByRole("button", { name: "Từ chối yêu cầu gửi ngày 1/11/2026" }).click();
+    // Rejecting is final: nothing is sent until the dialog is answered.
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog.getByRole("button", { name: "Huỷ" })).toBeFocused();
+    expect(calls).toEqual([]);
+    await dialog.getByRole("button", { name: "Từ chối", exact: true }).click();
 
     await expect(page.getByText("Bị từ chối")).toBeVisible();
     expect(calls).toEqual([`/api/companies/${COMPANY_ID}/join-requests/${REQUEST_ID}/reject`]);
