@@ -303,13 +303,13 @@
 }
 
 /* Row actions and the takedown confirmation on the recruiter job list. */
-.jp-recruiter-row-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--sp-3);
-  white-space: nowrap;
+/* A real table cell (not flex), so the row rule runs straight; buttons wrap when the table is narrow. */
+.jp-recruiter-table th { white-space: nowrap; }
+.jp-recruiter-row-actions { text-align: right; }
+@media (min-width: 1360px) {
+  .jp-recruiter-row-actions { white-space: nowrap; }
 }
+.jp-recruiter-row-actions > .jp-btn { margin: 2px 0 2px var(--sp-2); white-space: nowrap; vertical-align: middle; }
 
 .jp-recruiter-confirm {
   display: flex;
@@ -338,5 +338,5 @@
   .jp-recruiter-confirm { padding: var(--sp-4); }
   .jp-recruiter-confirm-actions { width: 100%; }
   .jp-recruiter-confirm-actions .jp-btn { flex: 1 1 auto; }
-  .jp-recruiter-row-actions { justify-content: flex-start; }
+  .jp-recruiter-row-actions { text-align: left; }
 }
