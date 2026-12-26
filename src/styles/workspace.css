@@ -27,26 +27,11 @@
 .jp-workspace-mark {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   min-height: var(--tap);
-  color: var(--c-navy);
-  font-size: var(--fs-h2);
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  color: var(--c-brand);
   text-decoration: none;
-  line-height: 1;
 }
-.jp-workspace-mark:hover { text-decoration: none; color: var(--c-navy); }
-.jp-workspace-mark b {
-  display: inline-grid;
-  place-items: center;
-  height: 28px;
-  padding: 0 6px;
-  background: var(--c-amber);
-  color: var(--c-navy);
-  border-radius: 2px;
-  font-weight: 800;
-}
+.jp-workspace-mark:hover { text-decoration: none; color: var(--c-brand); }
 
 .jp-workspace-home {
   display: flex;
@@ -61,7 +46,7 @@
   font-weight: 600;
   text-decoration: none;
 }
-.jp-workspace-home:hover { color: var(--c-navy); text-decoration: none; }
+.jp-workspace-home:hover { color: var(--c-link); text-decoration: none; }
 
 /* Bell and avatar sit on one line: the row centres them and keeps a gap, so the two controls are
    not flush against each other. */
@@ -81,7 +66,7 @@
   background: var(--c-surface);
   border: 1px solid var(--c-control);
   border-radius: var(--radius-control);
-  color: var(--c-navy);
+  color: var(--c-link);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -131,12 +116,12 @@
 .jp-workspace-link.is-active {
   background: var(--c-amber-soft);
   border-left-color: var(--c-amber);
-  color: var(--c-navy);
+  color: var(--c-link);
   font-weight: 700;
 }
 
 .jp-workspace-icon { color: var(--c-muted); }
-.jp-workspace-link.is-active .jp-workspace-icon { color: var(--c-navy); }
+.jp-workspace-link.is-active .jp-workspace-icon { color: var(--c-link); }
 
 .jp-workspace-section {
   margin: var(--sp-6) 0 var(--sp-1);

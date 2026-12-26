@@ -9,6 +9,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AuthedLayout, PublicLayout } from "./layouts/PublicLayout";
 import { createQueryClient } from "./lib/queryClient";
 import LoginPage from "./pages/LoginPage";
+import SavedJobsPage from "./pages/SavedJobsPage";
 import RegisterPage from "./pages/RegisterPage";
 import RegisterCompanyPage from "./pages/RegisterCompanyPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
@@ -19,21 +20,26 @@ import JobListPage from "./pages/JobListPage";
 import JobDetailPage from "./pages/JobDetailPage";
 import CompanyPage from "./pages/CompanyPage";
 import CandidateProfilePage from "./pages/CandidateProfilePage";
+import ConnectedAppsPage from "./pages/ConnectedAppsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import ApplyPage from "./pages/ApplyPage";
 import ProfilePage from "./pages/ProfilePage";
+import CvBuilderPage from "./pages/CvBuilderPage";
+import EmailInboxPage from "./pages/EmailInboxPage";
 import ApplicationHistoryPage from "./pages/ApplicationHistoryPage";
 import ApplicationDetailPage from "./pages/ApplicationDetailPage";
 import AdminDashboardPage from "./pages/AdminDashboardPage";
 import AdminJobsPage from "./pages/AdminJobsPage";
 import AdminUsersPage from "./pages/AdminUsersPage";
 import RecruiterDashboardPage from "./pages/RecruiterDashboardPage";
+import RecruiterJobTeamPage from "./pages/RecruiterJobTeamPage";
 import RecruiterJobsPage from "./pages/RecruiterJobsPage";
 import RecruiterApplicationDetailPage from "./pages/RecruiterApplicationDetailPage";
 import RecruiterApplicationsPage from "./pages/RecruiterApplicationsPage";
 import RecruiterCandidatesPage from "./pages/RecruiterCandidatesPage";
 import RecruiterEmailTemplatesPage from "./pages/RecruiterEmailTemplatesPage";
 import RecruiterInterviewsPage from "./pages/RecruiterInterviewsPage";
+import RecruiterTasksPage from "./pages/RecruiterTasksPage";
 import InterviewsPage from "./pages/InterviewsPage";
 import RecruiterCompanyPage from "./pages/RecruiterCompanyPage";
 import RecruiterInviteCodesPage from "./pages/RecruiterInviteCodesPage";
@@ -113,6 +119,24 @@ export default function App() {
 
                 <Route element={<AuthedLayout />}>
                   <Route path="/profile" element={<ProfilePage />} />
+                  <Route
+                    path="/cv"
+                    element={
+                      <ProtectedRoute applicantOnly>
+                        <CvBuilderPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route path="/inbox" element={<EmailInboxPage />} />
+                  <Route
+                    path="/saved-jobs"
+                    element={
+                      <ProtectedRoute applicantOnly>
+                        <SavedJobsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route path="/settings/connected-apps" element={<ConnectedAppsPage />} />
                   <Route path="/join-request" element={<JoinRequestPage />} />
                   <Route
                     path="/applications"
@@ -174,6 +198,14 @@ export default function App() {
                     }
                   />
                   <Route
+                    path="/recruiter/jobs/:jobId/team"
+                    element={
+                      <RequireRole requiredRole="Recruiter">
+                        <RecruiterJobTeamPage />
+                      </RequireRole>
+                    }
+                  />
+                  <Route
                     path="/recruiter/applications/:id"
                     element={
                       <RequireRole requiredRole="Recruiter">
@@ -194,6 +226,14 @@ export default function App() {
                     element={
                       <RequireRole requiredRole="Recruiter">
                         <RecruiterInterviewsPage />
+                      </RequireRole>
+                    }
+                  />
+                  <Route
+                    path="/recruiter/tasks"
+                    element={
+                      <RequireRole requiredRole="Recruiter">
+                        <RecruiterTasksPage />
                       </RequireRole>
                     }
                   />

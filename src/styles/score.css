@@ -26,7 +26,7 @@
 
 /* The band is always written out next to the colour. */
 .rs-strong { color: var(--c-success); }
-.rs-good { color: var(--c-navy); }
+.rs-good { color: var(--c-link); }
 .rs-partial { color: var(--c-warning); }
 .rs-weak { color: var(--c-danger); }
 .rs-band { font-size: var(--fs-h2); font-weight: 800; }
@@ -58,9 +58,9 @@
   border: 1px solid var(--c-rule);
   font-size: 14px;
 }
-.rs-ok { background: var(--c-success-soft); color: #14532f; border-color: #bfdccb; }
-.rs-miss { background: var(--c-warning-soft); color: #5c3d00; border-color: #ead9a6; }
-.rs-neg { background: var(--c-danger-soft); color: #7a1a12; border-color: #f1c4c0; }
+.rs-ok { background: var(--c-success-soft); color: var(--c-success-ink); border-color: var(--c-success-line); }
+.rs-miss { background: var(--c-warning-soft); color: var(--c-warning-ink); border-color: var(--c-warning-line); }
+.rs-neg { background: var(--c-danger-soft); color: var(--c-danger-ink); border-color: var(--c-danger-line); }
 
 .rs-match { margin-top: var(--sp-3); font-size: 14px; }
 .rs-match-req { font-weight: 600; }

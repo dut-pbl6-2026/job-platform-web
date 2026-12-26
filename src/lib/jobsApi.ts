@@ -21,6 +21,8 @@ export function normalizeJob(raw: object): Job {
   const employment = s("employmentType");
   const experience = s("experienceLevel");
   return {
+    postedByMe: typeof o.postedByMe === "boolean" ? o.postedByMe : undefined,
+    canManage: typeof o.canManage === "boolean" ? o.canManage : undefined,
     ...o,
     id: String(o.id ?? ""),
     title: s("title") ?? "",
@@ -171,12 +173,7 @@ function mockSearch(params: JobSearchParams): PaginatedJobs {
         : skills.some((skill) => jobSkills.some((item) => item.includes(skill))));
     const hitMin = params.minSalary == null || (j.salaryMax || j.salaryMin) >= params.minSalary;
     const hitMax = params.maxSalary == null || (j.salaryMin || j.salaryMax) <= params.maxSalary;
-    const hitCurrency =
-      !params.salaryCurrency ||
-      !j.salaryCurrency ||
-      j.salaryCurrency === params.salaryCurrency ||
-      params.salaryCurrency === "VND";
-    return hitQ && hitLoc && hitCat && hitType && hitLevel && hitSkills && hitMin && hitMax && hitCurrency;
+    return hitQ && hitLoc && hitCat && hitType && hitLevel && hitSkills && hitMin && hitMax;
   });
 
   const sortBy = params.sortBy || "relevance";
