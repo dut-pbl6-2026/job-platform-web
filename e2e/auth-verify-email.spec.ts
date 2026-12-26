@@ -22,7 +22,6 @@ test.describe("registration and email verification", () => {
     await page.getByLabel("Họ và tên").fill("Nguyễn Văn An");
     await page.getByLabel("Email").fill("an@e2e.local");
     await page.locator("#reg-pwd").fill("Passw0rd!e2e");
-    await page.locator("#reg-confirm").fill("Passw0rd!e2e");
     await page.getByRole("button", { name: "Đăng ký ứng viên" }).click();
 
     // The form gives way to the inbox state: the address, one way on, and a resend.

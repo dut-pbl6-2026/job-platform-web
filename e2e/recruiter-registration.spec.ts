@@ -19,7 +19,6 @@ async function fillRecruiterForm(page: Page, code: string, email = "tuyen@e2e.lo
   await page.getByLabel("Họ và tên").fill("Trần Văn Tuyển");
   await page.getByLabel("Email nhận mã mời").fill(email);
   await page.locator("#reg-pwd").fill("Passw0rd!e2e");
-  await page.locator("#reg-confirm").fill("Passw0rd!e2e");
 }
 
 test.describe("recruiter registration with an invite code", () => {

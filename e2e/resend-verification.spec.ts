@@ -18,7 +18,6 @@ async function registerAndWaitForNotice(page: Page) {
   await page.getByLabel("Họ và tên").fill("Nguyễn Văn An");
   await page.getByRole("textbox", { name: "Email" }).fill("an@e2e.local");
   await page.locator("#reg-pwd").fill("Passw0rd!e2e");
-  await page.locator("#reg-confirm").fill("Passw0rd!e2e");
   await page.getByRole("button", { name: "Đăng ký ứng viên" }).click();
   await expect(page.getByText("Kiểm tra email để xác minh tài khoản của bạn.")).toBeVisible();
 }
