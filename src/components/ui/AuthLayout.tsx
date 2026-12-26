@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { PASSWORD_RULES } from "../../lib/validation";
+import { BrandLogo } from "./Brand";
 import { Icon } from "./Icon";
 import { cx } from "./controls";
 
@@ -27,8 +28,7 @@ export function AuthLayout({
       <div className="jp-auth-card">
         <section className="jp-auth-form" aria-labelledby="auth-title">
           <Link to="/" className="jp-auth-mark" aria-label={t("nav.homeLabel")}>
-            <b aria-hidden="true">jp</b>
-            <span aria-hidden="true">jobplatform</span>
+            <BrandLogo height={34} />
           </Link>
 
           <div className="jp-auth-heading">

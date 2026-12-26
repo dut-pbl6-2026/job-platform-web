@@ -56,9 +56,16 @@ export async function deleteEmailTemplate(id: string): Promise<void> {
 export async function sendApplicationEmail(
   applicationId: string,
   input: { subject: string; body: string },
-): Promise<{ recipient: string }> {
-  const { data } = await api.post(`/applications/${encodeURIComponent(applicationId)}/email`, input);
-  return { recipient: pickStr((data ?? {}) as Record<string, unknown>, "recipient") ?? "" };
+  idempotencyKey: string,
+): Promise<{ recipient: string; threadId: string | null }> {
+  const { data } = await api.post(`/applications/${encodeURIComponent(applicationId)}/email`, input, {
+    headers: { "Idempotency-Key": idempotencyKey },
+  });
+  const o = (data ?? {}) as Record<string, unknown>;
+  return {
+    recipient: pickStr(o, "recipient") ?? "",
+    threadId: pickStr(o, "emailThreadId", "threadId") ?? null,
+  };
 }
 
 export type InterviewMode = "online" | "onsite" | "phone";
@@ -86,6 +93,12 @@ export type Interview = {
   status: InterviewStatus;
   calendarUid: string;
   createdAt: string;
+  /** When the latest invite or update reached the mail service; null if never sent or not recorded. */
+  inviteSentAt: string | null;
+  /** The latest invite or update could not be sent. False for interviews from before app-svc recorded it. */
+  inviteFailed: boolean;
+  /** Moves on every change, a cancellation included. Falls back to createdAt for older app-svc builds. */
+  updatedAt: string;
 };
 
 function asMode(raw: unknown): InterviewMode {
@@ -116,6 +129,10 @@ function normalizeInterview(raw: unknown): Interview {
     status: String(o.status ?? "scheduled").toLowerCase() === "cancelled" ? "cancelled" : "scheduled",
     calendarUid: pickStr(o, "calendarUid", "calendar_uid") ?? "",
     createdAt: pickStr(o, "createdAt", "created_at") ?? new Date().toISOString(),
+    updatedAt:
+      pickStr(o, "updatedAt", "updated_at") ?? pickStr(o, "createdAt", "created_at") ?? new Date().toISOString(),
+    inviteSentAt: pickStr(o, "inviteSentAt", "invite_sent_at") ?? null,
+    inviteFailed: Boolean(o.inviteFailed ?? o.invite_failed),
   };
 }
 
@@ -144,6 +161,8 @@ export type InterviewMutation = {
   interview: Interview;
   inviteSent: boolean;
   inviteError: string | null;
+  /** The inbox conversation the invite was sent in. */
+  threadId: string | null;
 };
 
 function normalizeMutation(data: unknown): InterviewMutation {
@@ -152,11 +171,12 @@ function normalizeMutation(data: unknown): InterviewMutation {
     interview: normalizeInterview(o.interview),
     inviteSent: Boolean(o.inviteSent ?? o.invite_sent),
     inviteError: pickStr(o, "inviteError", "invite_error") ?? null,
+    threadId: pickStr(o, "emailThreadId", "threadId") ?? null,
   };
 }
 
-export async function createInterview(input: CreateInterviewInput): Promise<InterviewMutation> {
-  const { data } = await api.post("/interviews", input);
+export async function createInterview(input: CreateInterviewInput, idempotencyKey: string): Promise<InterviewMutation> {
+  const { data } = await api.post("/interviews", input, { headers: { "Idempotency-Key": idempotencyKey } });
   return normalizeMutation(unwrap(data));
 }
 

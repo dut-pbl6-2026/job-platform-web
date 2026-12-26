@@ -34,6 +34,8 @@ export interface Application {
   createdAt: string;
   updatedAt: string;
   statusHistory?: StatusHistoryEntry[];
+  /** Recruiter responses only: where the applicant sits in the job's own pipeline. */
+  pipelineStageId?: string | null;
 }
 
 export interface PaginatedApplications {
@@ -45,6 +47,11 @@ export interface PaginatedApplications {
 }
 
 export const APPLICATION_STATUSES: ApplicationStatus[] = ["pending", "reviewed", "shortlisted", "accepted", "rejected"];
+
+/** app-svc invites only applications still in the recruiter's hands (APPLICATION_NOT_INTERVIEWABLE otherwise). */
+export function canScheduleInterview(status: ApplicationStatus): boolean {
+  return status === "pending" || status === "reviewed" || status === "shortlisted";
+}
 
 // Getters, not values: each label is read through i18n when it is used, so the callers below
 // (and the recruiter and admin screens) keep their `STATUS_LABEL[status]` form unchanged.

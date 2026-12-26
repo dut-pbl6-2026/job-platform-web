@@ -12,6 +12,9 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       proxy: {
         "/api": { target: gateway, changeOrigin: true },
+        // OAuth consent pages and discovery documents, served by auth-svc through the gateway.
+        "/oauth": { target: gateway, changeOrigin: true },
+        "/.well-known/oauth-": { target: gateway, changeOrigin: true },
         // SRS WS-01: realtime channel (gateway route not implemented yet).
         "/ws": { target: gateway, changeOrigin: true, ws: true },
       },

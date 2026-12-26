@@ -32,10 +32,10 @@ test.describe("registration and email verification", () => {
     expect(registerBody).toMatchObject({ email: "an@e2e.local", role: "User" });
     // No tokens and no user id from the 202 response: nothing is stored and nothing is logged in.
     const stored = await page.evaluate(() => ({
-      access: localStorage.getItem("accessToken"),
-      refresh: localStorage.getItem("refreshToken"),
+      access: sessionStorage.getItem("accessToken"),
+      session: localStorage.getItem("jp.session"),
     }));
-    expect(stored).toEqual({ access: null, refresh: null });
+    expect(stored).toEqual({ access: null, session: null });
     expect(logins).toHaveLength(0);
   });
 
@@ -108,6 +108,6 @@ test.describe("registration and email verification", () => {
     await page.getByRole("button", { name: "Đăng nhập" }).click();
 
     await expect(page.getByRole("alert")).toHaveText("Kiểm tra lại thông tin đăng nhập hoặc xác minh email của bạn.");
-    expect(await page.evaluate(() => localStorage.getItem("accessToken"))).toBeNull();
+    expect(await page.evaluate(() => sessionStorage.getItem("accessToken"))).toBeNull();
   });
 });

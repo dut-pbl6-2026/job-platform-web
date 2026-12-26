@@ -2,7 +2,9 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Button, EmptyState, Icon, StatusMark, cx } from "./ui";
-import type { Interview } from "../lib/engagementApi";
+import { apiErrorMessage } from "../lib/http";
+import { showToast } from "../lib/toastBus";
+import { downloadInterviewIcs, type Interview } from "../lib/engagementApi";
 
 const WEEKDAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
@@ -37,20 +39,47 @@ function whenLabel(iso: string): string {
  * A month grid plus a readable list. The grid groups interviews by their local date (the API sends
  * UTC); the list carries the detail and actions, so the calendar also works with a screen reader.
  */
+/** "GMT+07:00": readable, unlike the IANA zone id. */
+function utcOffset(): string {
+  const parts = new Intl.DateTimeFormat("vi-VN", { timeZoneName: "longOffset" }).formatToParts(new Date());
+  return parts.find((part) => part.type === "timeZoneName")?.value ?? "";
+}
+
 export function InterviewCalendar({
   interviews,
   viewer,
   onCancel,
   cancellingId,
+  onReschedule,
+  reschedulingId,
+  onResend,
+  resendingId,
 }: {
   interviews: Interview[];
   viewer: "recruiter" | "candidate";
   onCancel?: (interview: Interview) => void;
   cancellingId?: string | null;
+  onReschedule?: (interview: Interview) => void;
+  reschedulingId?: string | null;
+  /** Mails the invite again at the same time, for an interview whose invite could not be sent. */
+  onResend?: (interview: Interview) => void;
+  resendingId?: string | null;
 }) {
   const { t } = useTranslation();
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selected, setSelected] = useState<Date | null>(null);
+  const [icsBusyId, setIcsBusyId] = useState<string | null>(null);
+
+  async function saveIcs(interview: Interview) {
+    setIcsBusyId(interview.id);
+    try {
+      await downloadInterviewIcs(interview);
+    } catch (e) {
+      showToast({ kind: "error", title: apiErrorMessage(e, t("interviews.icsFailed")) });
+    } finally {
+      setIcsBusyId(null);
+    }
+  }
 
   const byDay = useMemo(() => {
     const map = new Map<string, Interview[]>();
@@ -182,6 +211,7 @@ export function InterviewCalendar({
             </Button>
           )}
         </div>
+        <p className="jp-muted">{t("interviews.timezone", { zone: utcOffset() })}</p>
 
         {listed.length === 0 ? (
           <EmptyState title={t("interviews.empty")}>{t("interviews.emptyText")}</EmptyState>
@@ -204,6 +234,9 @@ export function InterviewCalendar({
                     <div className="jp-interview-title">
                       <Link to={`/jobs/${interview.jobId}`}>{interview.jobTitle}</Link>
                       {cancelled && <StatusMark tone="danger">{t("interviews.cancelled")}</StatusMark>}
+                      {viewer === "recruiter" && !cancelled && interview.inviteFailed && (
+                        <StatusMark tone="warning">{t("interviews.inviteNotSent")}</StatusMark>
+                      )}
                     </div>
                     <p className="jp-interview-meta">
                       <span>
@@ -220,8 +253,39 @@ export function InterviewCalendar({
                       </span>
                     </p>
                     {interview.notes && <p className="jp-interview-notes">{interview.notes}</p>}
-                    {viewer === "recruiter" && !cancelled && onCancel && (
-                      <div className="jp-interview-actions">
+                    <div className="jp-interview-actions">
+                      {viewer === "recruiter" && !cancelled && interview.inviteFailed && onResend && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          icon="send"
+                          loading={resendingId === interview.id}
+                          onClick={() => onResend(interview)}
+                        >
+                          {t("interviews.resend")}
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon="download"
+                        loading={icsBusyId === interview.id}
+                        onClick={() => void saveIcs(interview)}
+                      >
+                        {t("interviews.addToCalendar")}
+                      </Button>
+                      {viewer === "recruiter" && !cancelled && onReschedule && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon="calendar"
+                          loading={reschedulingId === interview.id}
+                          onClick={() => onReschedule(interview)}
+                        >
+                          {t("interviews.reschedule")}
+                        </Button>
+                      )}
+                      {viewer === "recruiter" && !cancelled && onCancel && (
                         <Button
                           variant="ghost"
                           size="sm"
@@ -231,8 +295,8 @@ export function InterviewCalendar({
                         >
                           {t("interviews.cancel")}
                         </Button>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 </li>
               );

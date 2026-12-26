@@ -1,4 +1,4 @@
-import type { JobSearchParams } from "../types/job";
+import type { Category, JobSearchParams } from "../types/job";
 
 export const JOB_PAGE_SIZE = 9;
 
@@ -20,13 +20,6 @@ export const SALARY_BANDS_VND = [
   { labelKey: "jobs.filters.bands.from5to10m", min: 5_000_000, max: 10_000_000 },
   { labelKey: "jobs.filters.bands.from10to20m", min: 10_000_000, max: 20_000_000 },
   { labelKey: "jobs.filters.bands.over20m", min: 20_000_000, max: undefined },
-] as const;
-
-export const SALARY_BANDS_USD = [
-  { labelKey: "jobs.filters.bands.underUsd500", min: 0, max: 500 },
-  { labelKey: "jobs.filters.bands.usd500to1000", min: 500, max: 1_000 },
-  { labelKey: "jobs.filters.bands.usd1000to2000", min: 1_000, max: 2_000 },
-  { labelKey: "jobs.filters.bands.overUsd2000", min: 2_000, max: undefined },
 ] as const;
 
 /** Suggestions under the place field; the visitor can still type any place. */
@@ -82,6 +75,9 @@ function num(raw: string | null): number | undefined {
 
 export function parseSearchParams(sp: URLSearchParams): JobSearchParams {
   const pageParam = Number(sp.get("page"));
+  // The salary filter is VND only (search-svc compares with VND amounts). A link from when USD was
+  // offered carries USD amounts: drop them rather than read 2000 USD as 2,000 đồng.
+  const usdSalary = sp.get("currency") === "USD";
   return {
     q: sp.get("q") || undefined,
     location: sp.get("location") || undefined,
@@ -90,14 +86,23 @@ export function parseSearchParams(sp: URLSearchParams): JobSearchParams {
     size: JOB_PAGE_SIZE,
     employmentType: csv(sp.get("employmentType")) || undefined,
     experienceLevel: csv(sp.get("experienceLevel")) || undefined,
-    minSalary: num(sp.get("minSalary")),
-    maxSalary: num(sp.get("maxSalary")),
+    minSalary: usdSalary ? undefined : num(sp.get("minSalary")),
+    maxSalary: usdSalary ? undefined : num(sp.get("maxSalary")),
     sortBy: sp.get("sort") || undefined,
     skills: csv(sp.get("skills")) || undefined,
     // api-conventions §4: default is "or" (any skill), "and" only when asked for.
     skillOp: sp.get("skillOp") === "and" ? "and" : "or",
-    salaryCurrency: sp.get("currency") === "USD" ? "USD" : "VND",
   };
+}
+
+/**
+ * The `category` URL value is the backend category name (`IT`, any case). A category id is accepted
+ * too, because older links carried it. search-svc filters by id only, so callers send `.id`.
+ */
+export function resolveCategory(value: string | undefined, categories: Category[]): Category | undefined {
+  if (!value) return undefined;
+  const wanted = value.trim().toLowerCase();
+  return categories.find((c) => c.name.toLowerCase() === wanted || c.id.toLowerCase() === wanted);
 }
 
 /** `q` belongs to the search bar and survives "clear filters", so it is not a filter here. */
