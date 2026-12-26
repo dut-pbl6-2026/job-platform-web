@@ -34,27 +34,13 @@
 
 .jp-auth-mark {
   display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
+  align-items: center;
+  min-height: var(--tap);
   width: fit-content;
-  color: var(--c-navy);
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  color: var(--c-brand);
   text-decoration: none;
 }
-.jp-auth-mark b {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  background: var(--c-navy);
-  color: var(--c-amber);
-  font-size: 15px;
-  letter-spacing: 0;
-}
-.jp-auth-mark:hover { text-decoration: none; color: var(--c-navy); }
+.jp-auth-mark:hover { text-decoration: none; color: var(--c-brand); }
 
 .jp-auth-heading { margin-top: var(--sp-8); }
 .jp-auth-title {

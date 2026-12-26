@@ -37,6 +37,19 @@ export function subscribeTokenChanges(onChange: (loggedIn: boolean) => void): ()
   return () => window.removeEventListener("storage", handler);
 }
 
+const sessionEndedHandlers = new Set<() => void>();
+
+/**
+ * The server rejected the refresh token, so this tab's session is over. The `storage` event of
+ * `subscribeTokenChanges` does not fire in the tab that cleared the tokens, hence this signal.
+ */
+export function subscribeSessionEnded(onEnded: () => void): () => void {
+  sessionEndedHandlers.add(onEnded);
+  return () => {
+    sessionEndedHandlers.delete(onEnded);
+  };
+}
+
 export const api = axios.create({
   baseURL: API_BASE,
   headers: { "Content-Type": "application/json" },
@@ -141,7 +154,12 @@ api.interceptors.response.use(
       // 401, so callers such as AuthContext do not read it as a logout.
       const status = axios.isAxiosError(e) ? e.response?.status : undefined;
       if (!axios.isAxiosError(e) || status === 401 || status === 403) {
-        setTokens(null, null);
+        // Requests that failed together all land here: only the first one still finds the token,
+        // so the session-ended handlers run once.
+        if (getRefreshToken()) {
+          setTokens(null, null);
+          for (const handler of sessionEndedHandlers) handler();
+        }
         throw error;
       }
       throw e;

@@ -1,8 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation } from "@tanstack/react-query";
 import { Alert, Button, Field, Input, Modal, Textarea } from "../components/ui";
-import { apiErrorMessage } from "../lib/http";
+import { apiErrorMessage, httpStatus } from "../lib/http";
+import { localDateTimeToUtcIso } from "../lib/dates";
+import { newIdempotencyKey } from "../lib/idempotency";
 import { createInterview, type InterviewMutation, type InterviewMode } from "../lib/engagementApi";
 import type { Application } from "../types/application";
 import { showToast } from "../lib/toastBus";
@@ -18,12 +20,6 @@ function defaultDate(): string {
   const date = new Date();
   date.setDate(date.getDate() + 1);
   return localDate(date);
-}
-
-/** Local date + time from the form → UTC instant the API stores and the .ics files carry. */
-function toUtcIso(date: string, time: string): string {
-  const local = new Date(`${date}T${time}:00`);
-  return Number.isNaN(local.getTime()) ? "" : local.toISOString();
 }
 
 /**
@@ -63,33 +59,46 @@ export function InterviewDialog({
     setNotes("");
   }, [open, application?.id]);
 
+  // One key per distinct request: retrying the same interview must not create it twice.
+  const draft = useRef({ signature: "", key: "" });
+  function keyFor(signature: string) {
+    if (draft.current.signature !== signature) draft.current = { signature, key: newIdempotencyKey() };
+    return draft.current.key;
+  }
+
   const create = useMutation({
-    mutationFn: () =>
-      createInterview({
+    mutationFn: () => {
+      const input = {
         applicationId: application!.id,
-        startsAtUtc: toUtcIso(date, time),
+        startsAtUtc: localDateTimeToUtcIso(date, time),
         durationMinutes: Number(duration),
         mode,
         location: location.trim() || null,
         notes: notes.trim() || null,
         // The invite always carries the .ics file; the API sends it after saving.
         sendInvite: true,
-      }),
+      };
+      return createInterview(input, keyFor(JSON.stringify(input)));
+    },
     onSuccess: (result) => {
       showToast({
         title: result.inviteSent ? t("recruiter.interview.sent") : t("recruiter.interview.savedNoMail"),
         kind: result.inviteSent ? "success" : "warning",
+        href: result.threadId ? `/inbox?thread=${result.threadId}` : undefined,
       });
       onCreated(result);
       onClose();
     },
-    onError: (ex: unknown) => setError(apiErrorMessage(ex, t("recruiter.interview.failed"))),
+    onError: (ex: unknown) =>
+      setError(
+        httpStatus(ex) === 502 ? t("recruiter.email.mailDown") : apiErrorMessage(ex, t("recruiter.interview.failed")),
+      ),
   });
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
-    if (!application || !toUtcIso(date, time)) {
+    if (!application || !localDateTimeToUtcIso(date, time)) {
       setError(t("recruiter.interview.invalidTime"));
       return;
     }

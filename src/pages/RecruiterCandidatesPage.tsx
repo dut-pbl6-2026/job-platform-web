@@ -1,15 +1,17 @@
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecruiterShell } from "../components/RecruiterShell";
 import { EmailComposerDialog } from "../components/EmailComposerDialog";
 import { InterviewDialog } from "../components/InterviewDialog";
+import { StageBoard } from "../components/StageBoard";
 import {
   Alert,
   Button,
   ButtonLink,
   EmptyState,
+  FilterChip,
   Icon,
   Panel,
   SkeletonRows,
@@ -34,7 +36,11 @@ const COLUMN_COLORS: Record<ApplicationStatus, string> = {
   rejected: "var(--c-danger)",
 };
 
+/** app-svc's largest page. Further pages load on request ("Tải thêm hồ sơ"), never automatically. */
 const PAGE_SIZE = 100;
+/** Newest jobs checked, in parallel, for applicants when the URL names no job. */
+const BEST_JOB_CANDIDATES = 5;
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * The candidate pipeline for one job: five status columns, drag a card to a column (or use its move
@@ -54,6 +60,12 @@ export default function RecruiterCandidatesPage() {
   // A drag that ends over a column must not also count as a click on the card.
   const draggedRef = useRef(false);
   const [hover, setHover] = useState<ApplicationStatus | null>(null);
+  const view = params.get("view") === "stage" ? "stage" : "status";
+  function setView(next: "status" | "stage") {
+    const merged = new URLSearchParams(params);
+    merged.set("view", next);
+    setParams(merged, { replace: true });
+  }
 
   const jobs = useQuery({
     queryKey: ["recruiter", "jobs", "pipeline", user?.id],
@@ -63,17 +75,19 @@ export default function RecruiterCandidatesPage() {
   const jobList = jobs.data?.items ?? [];
   const requested = params.get("job");
 
-  // With no explicit job in the URL, open the first job that actually has applicants instead of an
-  // arbitrary newest one that may have an empty board. One tiny request per job, cached for 5 minutes.
+  // With no explicit job in the URL, open the newest job that actually has applicants instead of one
+  // with an empty board. Only the newest few are checked, in parallel (one tiny request each); if none
+  // has applicants the newest job opens. Cached for 5 minutes.
   const jobIds = jobList.map((job) => job.id).join(",");
   const bestJob = useQuery({
     queryKey: ["recruiter", "pipeline", "best-job", jobIds],
     queryFn: async () => {
-      for (const job of jobList) {
-        const page = await fetchApplicationsByJob(job.id, { page: 1, size: 1 });
-        if (page.total > 0) return job.id;
-      }
-      return jobList[0]?.id ?? "";
+      const candidates = jobList.slice(0, BEST_JOB_CANDIDATES);
+      const pages = await Promise.all(
+        candidates.map((job) => fetchApplicationsByJob(job.id, { page: 1, size: 1 }).catch(() => null)),
+      );
+      const index = pages.findIndex((page) => (page?.total ?? 0) > 0);
+      return (index >= 0 ? candidates[index] : jobList[0])?.id ?? "";
     },
     enabled: jobList.length > 0 && !requested,
     staleTime: 5 * 60_000,
@@ -88,9 +102,29 @@ export default function RecruiterCandidatesPage() {
     staleTime: 10 * 60_000,
   });
 
-  const list = useQuery({
+  // Newest first, PAGE_SIZE at a time. Invalidating the job's pipeline key refetches every loaded page.
+  const list = useInfiniteQuery({
     queryKey: ["recruiter", "pipeline", selectedJob?.id, "all"],
-    queryFn: () => fetchApplicationsByJob(selectedJob!.id, { page: 1, size: PAGE_SIZE }),
+    queryFn: ({ pageParam }) => fetchApplicationsByJob(selectedJob!.id, { page: pageParam, size: PAGE_SIZE }),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
+    enabled: Boolean(selectedJob?.id),
+    staleTime: 0,
+  });
+
+  // Column totals from the API (one size-1 request per status), so counts and the bar stay right while
+  // only some applications are loaded.
+  const counts = useQuery({
+    queryKey: ["recruiter", "pipeline", selectedJob?.id, "counts"],
+    queryFn: async () => {
+      const pages = await Promise.all(
+        APPLICATION_STATUSES.map((status) => fetchApplicationsByJob(selectedJob!.id, { page: 1, size: 1, status })),
+      );
+      return Object.fromEntries(APPLICATION_STATUSES.map((status, i) => [status, pages[i].total])) as Record<
+        ApplicationStatus,
+        number
+      >;
+    },
     enabled: Boolean(selectedJob?.id),
     staleTime: 0,
   });
@@ -117,7 +151,12 @@ export default function RecruiterCandidatesPage() {
     },
   });
 
-  const applications = list.data?.items ?? [];
+  const applications = useMemo(() => {
+    // A new application arriving between two page loads shifts the offsets: keep each one once.
+    const byId = new Map<string, Application>();
+    for (const page of list.data?.pages ?? []) for (const item of page.items) byId.set(item.id, item);
+    return [...byId.values()];
+  }, [list.data]);
   const flowMap = flow.data ?? {};
   const grouped = useMemo(() => {
     const map: Record<ApplicationStatus, Application[]> = {
@@ -131,12 +170,15 @@ export default function RecruiterCandidatesPage() {
     return map;
   }, [applications]);
 
-  const total = applications.length;
-  const recentCount = applications.filter((application) => {
-    const day = new Date(application.createdAt).getTime();
-    return Date.now() - day < 7 * 24 * 60 * 60 * 1000;
-  }).length;
-  const interviewing = grouped.shortlisted.length + grouped.accepted.length;
+  const total = list.data?.pages[0]?.total ?? 0;
+  const loaded = applications.length;
+  const columnCount = (status: ApplicationStatus) => counts.data?.[status] ?? grouped[status].length;
+  // Applications come newest first. Once a loaded one is older than 7 days, or all are loaded, every
+  // recent one is loaded too; until then the count is only a lower bound.
+  const now = Date.now();
+  const recentCount = applications.filter((a) => now - new Date(a.createdAt).getTime() < WEEK_MS).length;
+  const recentExact = !list.hasNextPage || recentCount < loaded;
+  const interviewing = columnCount("shortlisted") + columnCount("accepted");
 
   function selectJob(id: string) {
     const merged = new URLSearchParams(params);
@@ -197,12 +239,21 @@ export default function RecruiterCandidatesPage() {
                 ))}
               </select>
             </label>
+            <div className="jp-recruiter-filters jp-board-switch" role="group" aria-label={t("collab.board.view")}>
+              <FilterChip pressed={view === "status"} onClick={() => setView("status")}>
+                {t("collab.board.byStatus")}
+              </FilterChip>
+              <FilterChip pressed={view === "stage"} onClick={() => setView("stage")}>
+                {t("collab.board.byStage")}
+              </FilterChip>
+            </div>
             <div className="jp-pipeline-stats">
               <span>
                 <strong>{total}</strong> {t("recruiter.candidates.statTotal")}
               </span>
               <span>
-                <strong>{recentCount}</strong> {t("recruiter.candidates.statNew")}
+                <strong>{recentExact ? recentCount : t("recruiter.candidates.atLeast", { count: recentCount })}</strong>{" "}
+                {t("recruiter.candidates.statNew")}
               </span>
               <span>
                 <strong>{interviewing}</strong> {t("recruiter.candidates.statInterview")}
@@ -210,11 +261,13 @@ export default function RecruiterCandidatesPage() {
             </div>
           </div>
 
-          <Panel title={t("recruiter.candidates.pipelineTitle")}>
+          {view === "stage" && selectedJob && <StageBoard jobId={selectedJob.id} applications={applications} />}
+
+          <Panel className={view === "stage" ? "jp-hidden" : undefined} title={t("recruiter.candidates.pipelineTitle")}>
             <p className="jp-dash-note">{t("recruiter.candidates.pipelineLead")}</p>
             <div className="jp-pipe" role="img" aria-label={t("recruiter.candidates.pipelineAria", { total })}>
               {APPLICATION_STATUSES.map((status) => {
-                const count = grouped[status].length;
+                const count = columnCount(status);
                 const width = total > 0 ? Math.max(count > 0 ? 4 : 0, Math.round((count / total) * 100)) : 0;
                 return (
                   <span
@@ -230,7 +283,7 @@ export default function RecruiterCandidatesPage() {
               {APPLICATION_STATUSES.map((status) => (
                 <li key={status}>
                   <i style={{ background: COLUMN_COLORS[status] }} aria-hidden="true" />
-                  {STATUS_LABEL[status]} <strong>{grouped[status].length}</strong>
+                  {STATUS_LABEL[status]} <strong>{columnCount(status)}</strong>
                 </li>
               ))}
             </ul>
@@ -254,7 +307,7 @@ export default function RecruiterCandidatesPage() {
             <EmptyState title={t("recruiter.candidates.empty")}>{t("recruiter.candidates.emptyText")}</EmptyState>
           )}
 
-          {total > 0 && (
+          {total > 0 && view === "status" && (
             <div className="jp-kanban" role="list" aria-label={t("recruiter.candidates.boardLabel")}>
               {APPLICATION_STATUSES.map((status) => (
                 <section
@@ -263,7 +316,7 @@ export default function RecruiterCandidatesPage() {
                   className={cx("jp-kanban-col", hover === status && "is-hover", `is-${status}`)}
                   aria-label={t("recruiter.candidates.columnLabel", {
                     status: STATUS_LABEL[status],
-                    count: grouped[status].length,
+                    count: columnCount(status),
                   })}
                   onDragOver={(event) => {
                     if (!dragging) return;
@@ -280,7 +333,7 @@ export default function RecruiterCandidatesPage() {
                   <header className="jp-kanban-head">
                     <span className="jp-kanban-dot" style={{ background: COLUMN_COLORS[status] }} aria-hidden="true" />
                     <h2>{STATUS_LABEL[status]}</h2>
-                    <span className="jp-kanban-count">{grouped[status].length}</span>
+                    <span className="jp-kanban-count">{columnCount(status)}</span>
                   </header>
 
                   <div className="jp-kanban-list">
@@ -412,6 +465,15 @@ export default function RecruiterCandidatesPage() {
               ))}
             </div>
           )}
+
+          {total > 0 && list.hasNextPage && (
+            <div className="jp-pipeline-more">
+              <p>{t("recruiter.candidates.showing", { shown: loaded, total })}</p>
+              <Button variant="secondary" loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
+                {t("recruiter.candidates.loadMore")}
+              </Button>
+            </div>
+          )}
         </>
       )}
 
@@ -419,7 +481,13 @@ export default function RecruiterCandidatesPage() {
         open={Boolean(emailFor)}
         application={emailFor}
         onClose={() => setEmailFor(null)}
-        onSent={() => showToast({ title: t("recruiter.email.sent"), kind: "success" })}
+        onSent={(threadId) =>
+          showToast({
+            title: t("recruiter.email.sent"),
+            kind: "success",
+            href: threadId ? `/inbox?thread=${threadId}` : undefined,
+          })
+        }
       />
       <InterviewDialog
         open={Boolean(interviewFor)}

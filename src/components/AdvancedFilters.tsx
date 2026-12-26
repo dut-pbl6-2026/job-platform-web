@@ -1,16 +1,11 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { JobSearchParams, SearchFacets } from "../types/job";
-import {
-  EMPLOYMENT_OPTIONS,
-  EXPERIENCE_OPTIONS,
-  SALARY_BANDS_USD,
-  SALARY_BANDS_VND,
-  splitCsv,
-  toggleCsv,
-} from "../lib/searchFilters";
+import { EMPLOYMENT_OPTIONS, EXPERIENCE_OPTIONS, SALARY_BANDS_VND, splitCsv, toggleCsv } from "../lib/searchFilters";
 import { employmentTypeLabel, experienceLevelLabel } from "../lib/labels";
-import { Checkbox, FilterChip, Icon, RemovableChip } from "./ui";
+import { Checkbox, Icon, RemovableChip } from "./ui";
+
+const MILLION = 1_000_000;
 
 type Props = {
   params: JobSearchParams;
@@ -30,21 +25,18 @@ function facetCount(facets: SearchFacets | undefined, key: "experienceLevel" | "
   return hits.length ? hits.reduce((sum, item) => sum + item.count, 0) : undefined;
 }
 
-/** VND amounts are typed in millions ("15" = 15,000,000 VND); USD as is. The URL always holds the raw amount. */
+/** Amounts are typed in millions of đồng ("15" = 15,000,000 VND). The URL always holds the raw amount. */
 function SalaryInput({
   label,
   value,
-  currency,
   onCommit,
 }: {
   label: string;
   value?: number;
-  currency: "VND" | "USD";
   onCommit: (raw: string | undefined) => void;
 }) {
   const id = useId();
-  const scale = currency === "VND" ? 1_000_000 : 1;
-  const current = value != null ? String(value / scale) : "";
+  const current = value != null ? String(value / MILLION) : "";
   const [draft, setDraft] = useState(current);
   useEffect(() => setDraft(current), [current]);
   const commit = () => {
@@ -52,7 +44,7 @@ function SalaryInput({
     if (typed === current) return;
     const n = Number(typed);
     if (!typed) onCommit(undefined);
-    else if (Number.isFinite(n) && n >= 0) onCommit(String(Math.round(n * scale)));
+    else if (Number.isFinite(n) && n >= 0) onCommit(String(Math.round(n * MILLION)));
     else setDraft(current);
   };
   return (
@@ -107,8 +99,7 @@ export function AdvancedFilters({ params, facets, onChange }: Props) {
   const selectedTypes = splitCsv(params.employmentType);
   const selectedLevels = splitCsv(params.experienceLevel);
   const selectedSkills = splitCsv(params.skills);
-  const currency = params.salaryCurrency === "USD" ? "USD" : "VND";
-  const bands = currency === "USD" ? SALARY_BANDS_USD : SALARY_BANDS_VND;
+  const bands = SALARY_BANDS_VND;
   const noSalary = params.minSalary == null && params.maxSalary == null;
   const bandMatch = bands.find((band) => params.minSalary === band.min && params.maxSalary === band.max);
 
@@ -124,25 +115,11 @@ export function AdvancedFilters({ params, facets, onChange }: Props) {
     <div className="jp-filters">
       <fieldset className="jp-filter-group">
         <legend className="jp-filter-title">{t("jobs.filters.salaryGroup")}</legend>
-        <div className="jp-filter-currency" role="group" aria-label={t("jobs.filters.currencyGroup")}>
-          {(["VND", "USD"] as const).map((c) => (
-            <FilterChip
-              key={c}
-              pressed={currency === c}
-              onClick={() =>
-                currency !== c &&
-                onChange({ currency: c === "VND" ? undefined : c, minSalary: undefined, maxSalary: undefined })
-              }
-            >
-              {c}
-            </FilterChip>
-          ))}
-        </div>
         <Radio
           name={`${uid}-salary`}
           checked={noSalary}
           label={t("jobs.filters.allSalaries")}
-          onSelect={() => onChange({ minSalary: undefined, maxSalary: undefined })}
+          onSelect={() => onChange({ minSalary: undefined, maxSalary: undefined, currency: undefined })}
         />
         {bands.map((band) => (
           <Radio
@@ -151,22 +128,24 @@ export function AdvancedFilters({ params, facets, onChange }: Props) {
             checked={bandMatch === band}
             label={t(band.labelKey)}
             onSelect={() =>
-              onChange({ minSalary: String(band.min), maxSalary: band.max != null ? String(band.max) : undefined })
+              onChange({
+                minSalary: String(band.min),
+                maxSalary: band.max != null ? String(band.max) : undefined,
+                currency: undefined,
+              })
             }
           />
         ))}
         <div className="jp-filter-salary">
           <SalaryInput
-            label={currency === "VND" ? t("jobs.filters.fromMillion") : t("jobs.filters.fromUsd")}
+            label={t("jobs.filters.fromMillion")}
             value={params.minSalary}
-            currency={currency}
-            onCommit={(raw) => onChange({ minSalary: raw })}
+            onCommit={(raw) => onChange({ minSalary: raw, currency: undefined })}
           />
           <SalaryInput
-            label={currency === "VND" ? t("jobs.filters.toMillion") : t("jobs.filters.toUsd")}
+            label={t("jobs.filters.toMillion")}
             value={params.maxSalary}
-            currency={currency}
-            onCommit={(raw) => onChange({ maxSalary: raw })}
+            onCommit={(raw) => onChange({ maxSalary: raw, currency: undefined })}
           />
         </div>
       </fieldset>
