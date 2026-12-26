@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "re
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ApplyReturnBar } from "../components/ApplyReturnBar";
 import { CvContentTab } from "../components/CvContentTab";
 import { CvLayoutTab, DEFAULT_STYLE, type CvLayout } from "../components/CvLayoutTab";
 import { PdfViewer } from "../components/PdfViewer";
@@ -69,6 +70,7 @@ export default function CvBuilderPage() {
 
   return (
     <main className="jp-page">
+      <ApplyReturnBar />
       <PageHead title={t("cvBuilder.title")} lead={t("cvBuilder.lead")} />
       {failed ? (
         <Alert
@@ -164,8 +166,10 @@ function CvWorkspace({
 
   const freshCv = () => queryClient.fetchQuery({ queryKey: queryKeys.cv, queryFn: fetchCv, staleTime: 0 });
 
-  async function save() {
-    if (!dirty || saving) return;
+  /** False when the changes are still unsaved. */
+  async function save(): Promise<boolean> {
+    if (!dirty) return true;
+    if (saving) return false;
     setSaving(true);
     try {
       await updateCvConfig({
@@ -179,6 +183,7 @@ function CvWorkspace({
       setLayout(savedLayout(next));
       showToast({ kind: "success", title: t("cvBuilder.saved") });
       if (next.sections.length > 0) void render(stampOf(next));
+      return true;
     } catch (e) {
       if (httpStatus(e) === 409) {
         // Someone else saved first: show their version instead of overwriting it.
@@ -187,6 +192,7 @@ function CvWorkspace({
       } else {
         showToast({ kind: "error", title: apiErrorMessage(e, t("cvBuilder.saveFailed")) });
       }
+      return false;
     } finally {
       setSaving(false);
     }
@@ -226,6 +232,7 @@ function CvWorkspace({
 
   return (
     <main className="jp-page jp-cvpage" onKeyDown={onKeyDown}>
+      <ApplyReturnBar beforeReturn={save} />
       <PageHead
         title={t("cvBuilder.title")}
         lead={t("cvBuilder.lead")}

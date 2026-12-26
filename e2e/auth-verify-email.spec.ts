@@ -66,7 +66,7 @@ test.describe("registration and email verification", () => {
     await expect(page.getByText("Email của bạn đã được xác minh.")).toBeVisible();
     await page.waitForTimeout(300);
     expect(calls).toBe(1);
-    await expect(page.getByText("Liên kết xác minh này không hợp lệ")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Liên kết đã hết hạn" })).toHaveCount(0);
   });
 
   test("verify-email with an invalid, expired or used token (422) shows a message and a link back to login", async ({
@@ -81,9 +81,10 @@ test.describe("registration and email verification", () => {
     );
     await page.goto("/verify-email?token=expired-e2e");
 
-    await expect(page.getByText("Liên kết xác minh này không hợp lệ, đã hết hạn hoặc đã được sử dụng.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Liên kết đã hết hạn" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Gửi liên kết mới" })).toBeEnabled();
     await expect(page.getByText("Email của bạn đã được xác minh.")).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Quay lại đăng nhập" }).first()).toHaveAttribute("href", "/login");
+    await expect(page.getByRole("link", { name: "Quay về đăng nhập" })).toHaveAttribute("href", "/login");
   });
 
   test("verify-email without a token shows the invalid-link message and sends nothing", async ({ page }) => {
@@ -95,7 +96,7 @@ test.describe("registration and email verification", () => {
     });
     await page.goto("/verify-email");
 
-    await expect(page.getByText("Liên kết xác minh này không hợp lệ")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Liên kết đã hết hạn" })).toBeVisible();
     expect(calls).toBe(0);
   });
 

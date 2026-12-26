@@ -384,14 +384,12 @@
       "title": "Đặt lại mật khẩu",
       "lead": "Mã đặt lại dùng được một lần và có hiệu lực 15 phút.",
       "backToLogin": "Quay lại đăng nhập",
-      "getNewLink": "Nhận liên kết mới",
       "tokenRequired": "Hãy dán mã đặt lại từ email",
       "tokenLabel": "Mã đặt lại",
       "tokenHint": "Dán mã trong email đặt lại mật khẩu.",
       "newPasswordLabel": "Mật khẩu mới",
       "confirmNewPasswordLabel": "Nhập lại mật khẩu mới",
       "success": "Đặt lại mật khẩu thành công. Vui lòng đăng nhập.",
-      "invalidToken": "Mã đặt lại không hợp lệ hoặc đã hết hạn.",
       "failed": "Đặt lại thất bại. Vui lòng thử lại.",
       "submitting": "Đang xử lý…",
       "submit": "Đặt lại mật khẩu"
@@ -405,7 +403,6 @@
       "backToLogin": "Quay lại đăng nhập",
       "verifying": "Đang xác minh email của bạn…",
       "successLogin": "Đăng nhập",
-      "invalid": "Liên kết xác minh này không hợp lệ, đã hết hạn hoặc đã được sử dụng.",
       "success": "Email của bạn đã được xác minh."
     },
     "resend": {
@@ -426,6 +423,12 @@
     "inbox": {
       "title": "Kiểm tra email",
       "otherEmail": "Dùng email khác"
+    },
+    "expired": {
+      "title": "Liên kết đã hết hạn",
+      "line": "Nhập email để nhận liên kết mới.",
+      "send": "Gửi liên kết mới",
+      "backToLogin": "Quay về đăng nhập"
     }
   },
   "validation": {
@@ -603,7 +606,27 @@
     "exit": "Thoát",
     "stay": "Ở lại",
     "leaveTitle": "Thoát mà chưa gửi hồ sơ?",
-    "leaveBody": "File và lời nhắn vừa nhập sẽ không được giữ lại."
+    "leaveBody": "File và lời nhắn vừa nhập sẽ không được giữ lại.",
+    "cv": {
+      "sourceLabel": "CV gửi đi",
+      "builder": "Từ trình tạo CV",
+      "upload": "Tải file lên",
+      "preview": "Xem trước",
+      "previewTitle": "Xem trước CV",
+      "edit": "Sửa CV",
+      "create": "Tạo CV",
+      "createHint": "Chưa có CV? Tạo trong trình tạo",
+      "empty": "CV trong trình tạo chưa có nội dung.",
+      "loading": "Đang tải CV",
+      "loadWhat": "CV từ trình tạo",
+      "preparing": "Đang tạo file PDF…",
+      "tooLarge": "CV tạo ra lớn hơn 5 MB. Bỏ bớt nội dung hoặc tải file khác.",
+      "chooseError": "CV từ trình tạo chưa dùng được. Sửa CV hoặc tải file lên.",
+      "returnTo": "Đang nộp hồ sơ: {{title}}",
+      "return": "Quay lại nộp hồ sơ",
+      "unavailable": "Chưa tạo được PDF lúc này. Thử lại hoặc tải file lên.",
+      "renderFailed": "Không tạo được PDF từ CV này. Sửa CV hoặc tải file lên."
+    }
   },
   "applications": {
     "title": "Đơn ứng tuyển của tôi",

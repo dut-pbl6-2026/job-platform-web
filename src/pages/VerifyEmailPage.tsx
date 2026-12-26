@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { Alert, AuthLayout, ButtonLink } from "../components/ui";
-import { ResendVerification } from "../components/ResendVerification";
-import { verifyEmail } from "../lib/api";
+import { ExpiredLink } from "../components/ExpiredLink";
+import { resendVerification, verifyEmail } from "../lib/api";
 import { apiErrorMessage, httpStatus } from "../lib/http";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
@@ -32,6 +32,19 @@ export default function VerifyEmailPage() {
       });
   }, [token, t]);
 
+  // A bad, expired or used token: offer a new link instead of an error. The server answers 202 for every
+  // address, so the message says "if", never "sent".
+  if (result.kind === "invalid") {
+    return (
+      <ExpiredLink
+        send={resendVerification}
+        sentMessage={t("auth.resend.sent")}
+        rateLimitedMessage={t("auth.resend.rateLimited")}
+        failedMessage={t("auth.resend.sendFailed")}
+      />
+    );
+  }
+
   return (
     <AuthLayout
       title={t("auth.verifyEmail.title")}
@@ -53,8 +66,6 @@ export default function VerifyEmailPage() {
           </ButtonLink>
         </>
       )}
-      {result.kind === "invalid" && <Alert tone="error">{t("auth.verifyEmail.invalid")}</Alert>}
-      {result.kind === "invalid" && <ResendVerification />}
       {result.kind === "error" && <Alert tone="error">{result.message}</Alert>}
     </AuthLayout>
   );

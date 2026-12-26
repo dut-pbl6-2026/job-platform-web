@@ -330,3 +330,15 @@
   .jp-auth-pair { grid-template-columns: minmax(0, 1fr); }
   .jp-auth-heading { margin-top: var(--sp-6); }
 }
+
+/* An expired email link: calm amber, on the same left axis as the title and the field. */
+.jp-expired-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-panel);
+  background: var(--c-amber-soft);
+  color: var(--c-warning-ink);
+}
+.jp-expired-line { margin: 0; color: var(--c-muted); }

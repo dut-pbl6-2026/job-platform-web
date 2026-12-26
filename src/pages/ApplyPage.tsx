@@ -16,17 +16,20 @@ import {
   WizardSteps,
   cx,
 } from "../components/ui";
+import { ApplyBuilderCv, CvPreviewDialog } from "../components/ApplyBuilderCv";
 import { ProfileDrawer } from "../components/ProfileDrawer";
 import { FocusShell } from "../layouts/FocusShell";
 import { useAuth } from "../contexts/AuthContext";
 import { isUser } from "../lib/roles";
 import { fetchJobById } from "../lib/jobsApi";
-import { CV_ACCEPT, submitApplication, validateCvFile } from "../lib/applicationsApi";
+import { CV_ACCEPT, CV_MAX_BYTES, submitApplication, validateCvFile } from "../lib/applicationsApi";
 import { fetchMyProfile } from "../lib/profileApi";
 import { apiErrorCode, apiErrorMessage, httpStatus, loadErrorMessage } from "../lib/http";
 import { queryKeys } from "../lib/queryClient";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { useMyApplication } from "../hooks/useMyApplications";
+import { useBuilderCv } from "../hooks/useBuilderCv";
+import { clearApplyDraft, readApplyDraft, saveApplyDraft, type CvSource } from "../lib/applyDraft";
 
 // Internal signal only: the page renders its own translated copy for this case, so the message is not shown.
 class JobNotFoundError extends Error {
@@ -48,7 +51,8 @@ type SubmitError = { message: string; kind: "closed" | "other" };
 
 /**
  * Applying is a focused two-step task in its own shell: (1) the CV and an optional letter, beside the
- * profile that goes with them; (2) review and send. Both steps have the same frame, so nothing jumps
+ * profile that goes with them; (2) review and send. The CV is the builder's PDF (the default when the
+ * builder has content) or an uploaded file. Both steps have the same frame, so nothing jumps
  * and the primary action is always on screen. Job title and company stay in the top bar.
  */
 export default function ApplyPage() {
@@ -60,9 +64,13 @@ export default function ApplyPage() {
   const dropRef = useRef<HTMLButtonElement>(null);
   const doneRef = useRef<HTMLHeadingElement>(null);
   const stepRef = useRef<HTMLHeadingElement>(null);
+  // What was typed before a detour to the CV builder.
+  const [draft] = useState(() => readApplyDraft(user?.id, id));
   const [step, setStep] = useState(0);
-  const [file, setFile] = useState<File | null>(null);
-  const [cover, setCover] = useState("");
+  const [file, setFile] = useState<File | null>(draft?.file ?? null);
+  const [cover, setCover] = useState(draft?.cover ?? "");
+  const [chosenSource, setSource] = useState<CvSource | null>(draft?.source ?? null);
+  const [previewing, setPreviewing] = useState(false);
   const [fileErr, setFileErr] = useState<string | null>(null);
   const [submitErr, setSubmitErr] = useState<SubmitError | null>(null);
   const [sending, setSending] = useState(false);
@@ -98,6 +106,12 @@ export default function ApplyPage() {
     staleTime: 30_000,
   });
   const mine = useMyApplication(job?.id);
+  const builder = useBuilderCv(user && isUser(user.role) ? user.id : undefined, chosenSource !== "upload");
+  // Until the candidate chooses: the builder CV when it has content, otherwise a file. Null while unknown.
+  const source: CvSource | null = chosenSource ?? (builder.cv.isPending ? null : builder.filled ? "builder" : "upload");
+  const builderFile = builder.pdf.data && builder.pdf.data.size <= CV_MAX_BYTES ? builder.pdf.data : null;
+  const cvFile = source === "builder" ? (builder.filled ? builderFile : null) : file;
+  const preparing = source === null || (source === "builder" && builder.filled && builder.pdf.isPending);
 
   useDocumentTitle(job ? t("apply.documentTitleWithJob", { title: job.title }) : t("apply.documentTitle"));
 
@@ -116,7 +130,7 @@ export default function ApplyPage() {
   const dirty = Boolean(file || cover.trim()) && !sent && !duplicate;
 
   const exit = (
-    <Button variant="ghost" icon="x" onClick={() => (dirty ? setLeaving(true) : navigate(jobHref))}>
+    <Button variant="ghost" icon="x" onClick={() => (dirty ? setLeaving(true) : leave())}>
       {t("apply.exit")}
     </Button>
   );
@@ -126,6 +140,11 @@ export default function ApplyPage() {
       <span>{job.company.name}</span>
     </>
   ) : undefined;
+
+  function leave() {
+    clearApplyDraft();
+    navigate(jobHref);
+  }
 
   /** A state that replaces the form: centred in the same shell. */
   function notice(content: ReactNode) {
@@ -222,7 +241,26 @@ export default function ApplyPage() {
       ].filter((value): value is string => Boolean(value))
     : [];
 
+  function keepDraft() {
+    if (!user) return;
+    saveApplyDraft({
+      userId: user.id,
+      jobId: currentJob.id,
+      jobTitle: currentJob.title,
+      cover,
+      file,
+      source: chosenSource,
+    });
+  }
+
+  function choose(next: CvSource) {
+    setSource(next);
+    setFileErr(null);
+    setSubmitErr(null);
+  }
+
   function pick(f: File | null) {
+    if (f) setSource("upload");
     setFile(f);
     setFileErr(f ? validateCvFile(f) : null);
     setSubmitErr(null);
@@ -235,11 +273,16 @@ export default function ApplyPage() {
     if (f) pick(f);
   }
 
+  function checkCv(): string | null {
+    if (source === "builder") return cvFile ? null : t("apply.cv.chooseError");
+    return validateCvFile(file);
+  }
+
   function goNext() {
-    const fe = validateCvFile(file);
+    const fe = checkCv();
     setFileErr(fe);
     if (fe) {
-      dropRef.current?.focus();
+      (source === "builder" ? document.getElementById("apply-source-builder") : dropRef.current)?.focus();
       return;
     }
     setStep(LAST_STEP);
@@ -252,7 +295,7 @@ export default function ApplyPage() {
       goNext();
       return;
     }
-    if (!file || !user || validateCvFile(file)) {
+    if (!cvFile || !user || validateCvFile(cvFile)) {
       setStep(0);
       return;
     }
@@ -262,10 +305,11 @@ export default function ApplyPage() {
       await submitApplication({
         jobId: currentJob.id,
         coverLetter: cover.trim() || undefined,
-        cvFile: file,
+        cvFile,
         applicantId: user.id,
       });
-      setSent({ fileName: file.name });
+      clearApplyDraft();
+      setSent({ fileName: cvFile.name });
       void queryClient.invalidateQueries({ queryKey: ["applications"] });
     } catch (ex: unknown) {
       // app-svc answers 409 both for a job that stopped accepting applications and for a second one.
@@ -316,26 +360,73 @@ export default function ApplyPage() {
                   {t("apply.documents.title")}
                 </h2>
 
-                <Field id="apply-cv" label={t("apply.cvLabel")} required hint={t("apply.cvHint")} error={fileErr}>
-                  <button
-                    ref={dropRef}
-                    type="button"
-                    className={cx("jp-drop", dragging && "is-dragging", fileErr && "is-error", file && "has-file")}
-                    onClick={() => pickRef.current?.click()}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setDragging(true);
-                    }}
-                    onDragLeave={() => setDragging(false)}
-                    onDrop={onDrop}
-                  >
-                    <Icon name={file ? "file" : "upload"} size={24} />
-                    <span className="jp-drop-text">
-                      <strong>{file ? file.name : t("apply.chooseCv")}</strong>
-                      <span>{file ? t("apply.changeFile", { size: fileSize(file.size) }) : t("apply.dropHint")}</span>
-                    </span>
-                  </button>
-                </Field>
+                <fieldset className="jp-seg-field">
+                  <legend className="jp-label">{t("apply.cv.sourceLabel")}</legend>
+                  <div className="jp-seg">
+                    {(["builder", "upload"] as const).map((key) => (
+                      <button
+                        key={key}
+                        id={`apply-source-${key}`}
+                        type="button"
+                        aria-pressed={source === key}
+                        className={cx("jp-seg-btn", source === key && "is-on")}
+                        onClick={() => choose(key)}
+                      >
+                        {t(`apply.cv.${key}`)}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+
+                {source !== "upload" && (
+                  <>
+                    <ApplyBuilderCv builder={builder} onPreview={() => setPreviewing(true)} onLeave={keepDraft} />
+                    {fileErr && (
+                      <p className="jp-error" role="alert">
+                        <Icon name="alert" size={16} />
+                        {fileErr}
+                      </p>
+                    )}
+                  </>
+                )}
+
+                {source === "upload" && (
+                  <>
+                    <Field id="apply-cv" label={t("apply.cvLabel")} required hint={t("apply.cvHint")} error={fileErr}>
+                      <button
+                        ref={dropRef}
+                        type="button"
+                        className={cx("jp-drop", dragging && "is-dragging", fileErr && "is-error", file && "has-file")}
+                        onClick={() => pickRef.current?.click()}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setDragging(true);
+                        }}
+                        onDragLeave={() => setDragging(false)}
+                        onDrop={onDrop}
+                      >
+                        <Icon name={file ? "file" : "upload"} size={24} />
+                        <span className="jp-drop-text">
+                          <strong>{file ? file.name : t("apply.chooseCv")}</strong>
+                          <span>
+                            {file ? t("apply.changeFile", { size: fileSize(file.size) }) : t("apply.dropHint")}
+                          </span>
+                        </span>
+                      </button>
+                    </Field>
+                    {file && (
+                      <Button variant="ghost" icon="trash" className="jp-apply-remove" onClick={() => pick(null)}>
+                        {t("apply.removeFile")}
+                      </Button>
+                    )}
+                    {!file && builder.cv.data && !builder.filled && (
+                      <ButtonLink variant="ghost" to="/cv" onClick={keepDraft} className="jp-apply-remove">
+                        {t("apply.cv.createHint")}
+                      </ButtonLink>
+                    )}
+                  </>
+                )}
+                {/* Outside the choice, so a file can be dropped in or set whichever side is showing. */}
                 <input
                   ref={pickRef}
                   type="file"
@@ -349,11 +440,6 @@ export default function ApplyPage() {
                     e.target.value = "";
                   }}
                 />
-                {file && (
-                  <Button variant="ghost" icon="trash" className="jp-apply-remove" onClick={() => pick(null)}>
-                    {t("apply.removeFile")}
-                  </Button>
-                )}
 
                 <Field id="apply-cover" label={t("apply.coverLabel")} optional className="jp-apply-cover">
                   <Textarea
@@ -465,7 +551,17 @@ export default function ApplyPage() {
                   </div>
                   <div>
                     <dt>{t("apply.cvLabel")}</dt>
-                    <dd>{file?.name}</dd>
+                    <dd className="jp-apply-cv-sent">
+                      <span>{cvFile?.name}</span>
+                      {source === "builder" && (
+                        <>
+                          <span className="jp-muted">{t("apply.cv.builder")}</span>
+                          <Button variant="ghost" icon="eye" onClick={() => setPreviewing(true)}>
+                            {t("apply.cv.preview")}
+                          </Button>
+                        </>
+                      )}
+                    </dd>
                   </div>
                 </dl>
                 <div className="jp-apply-letter">
@@ -485,7 +581,7 @@ export default function ApplyPage() {
           )}
           {step === LAST_STEP && <p className="jp-focus-note">{t("apply.review.final")}</p>}
           {step < LAST_STEP ? (
-            <Button key="next" type="button" onClick={goNext} iconEnd="arrowRight">
+            <Button key="next" type="button" loading={preparing} onClick={goNext} iconEnd="arrowRight">
               {t("apply.next")}
             </Button>
           ) : (
@@ -502,15 +598,22 @@ export default function ApplyPage() {
           profile={profileValue}
           userId={user.id}
           onClose={() => setEditing(false)}
-          onChange={() => queryClient.invalidateQueries({ queryKey: queryKeys.profile(user.id) })}
+          onChange={async () => {
+            // The builder CV is assembled from the profile.
+            await Promise.all([
+              queryClient.invalidateQueries({ queryKey: queryKeys.profile(user.id) }),
+              queryClient.invalidateQueries({ queryKey: queryKeys.cv }),
+            ]);
+          }}
         />
       )}
+      <CvPreviewDialog file={builderFile} open={previewing} onClose={() => setPreviewing(false)} />
       <ConfirmDialog
         open={leaving}
         title={t("apply.leaveTitle")}
         confirmLabel={t("apply.exit")}
         cancelLabel={t("apply.stay")}
-        onConfirm={() => navigate(jobHref)}
+        onConfirm={leave}
         onClose={() => setLeaving(false)}
       >
         <p>{t("apply.leaveBody")}</p>

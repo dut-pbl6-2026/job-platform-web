@@ -72,7 +72,9 @@ test.describe("resend verification email", () => {
     expect(calls).toBe(1);
   });
 
-  test("verify-email page asks for the address and sends it", async ({ page }) => {
+  test("an expired verification link asks for the address, validates it and shows the inbox state", async ({
+    page,
+  }) => {
     await offlineBackend(page);
     await page.route("**/api/auth/verify-email", (route) =>
       route.fulfill({
@@ -87,10 +89,15 @@ test.describe("resend verification email", () => {
     });
     await page.goto("/verify-email?token=expired-resend-e2e");
 
-    await expect(page.getByText("Liên kết xác minh này không hợp lệ")).toBeVisible();
-    await page.getByRole("textbox", { name: "Email" }).fill("an@e2e.local");
-    await page.getByRole("button", { name: RESEND_BUTTON }).click();
+    const send = page.getByRole("button", { name: "Gửi liên kết mới" });
+    await send.click();
+    await expect(page.getByText("Email là bắt buộc")).toBeVisible();
+    expect(bodies).toEqual([]);
 
+    await page.getByRole("textbox", { name: "Email" }).fill("an@e2e.local");
+    await send.click();
+
+    await expect(page.getByRole("heading", { name: "Kiểm tra email" })).toBeVisible();
     await expect(page.getByText(SENT)).toBeVisible();
     expect(bodies).toEqual([{ email: "an@e2e.local" }]);
   });

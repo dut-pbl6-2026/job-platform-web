@@ -143,6 +143,46 @@
 
 .jp-apply-submit { min-width: 180px; }
 
+/* The builder's CV: one row saying what will be sent, with its two actions under it. */
+.jp-apply-builder {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-2) var(--sp-4);
+  align-items: center;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--c-rule);
+  border-radius: var(--radius-panel);
+  background: var(--c-ground);
+}
+.jp-apply-builder.is-ready { border-color: var(--c-navy); background: var(--c-surface); }
+.jp-apply-builder > .jp-icon { color: var(--c-link); }
+.jp-apply-builder-text { display: grid; gap: 2px; min-width: 0; margin: 0; }
+.jp-apply-builder-text strong { overflow-wrap: anywhere; }
+.jp-apply-builder-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--c-muted);
+}
+.jp-apply-builder-actions { grid-column: 2; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.jp-apply-cv-sent { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); }
+
+/* On the CV builder and the profile, while an application is waiting. */
+.jp-apply-return {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--c-navy);
+  border-radius: var(--radius-panel);
+  background: var(--c-info-soft);
+}
+.jp-apply-return p { margin: 0; font-weight: 600; }
+
 /* Drop zone: one real button, so it takes focus and Enter/Space like any control. */
 .jp-drop {
   width: 100%;

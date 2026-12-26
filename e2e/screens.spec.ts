@@ -286,8 +286,8 @@ test("reset password: expired token offers a new link", async ({ page }, testInf
   await page.getByLabel(/^Mật khẩu mới/).fill("Abcdefg1");
   await page.getByLabel("Nhập lại mật khẩu mới").fill("Abcdefg1");
   await page.getByRole("button", { name: "Đặt lại mật khẩu" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Mã đặt lại không hợp lệ hoặc đã hết hạn." })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Nhận liên kết mới" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Liên kết đã hết hạn" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Gửi liên kết mới" })).toBeEnabled();
   await shoot(page, testInfo, "reset-password-expired");
 });
 

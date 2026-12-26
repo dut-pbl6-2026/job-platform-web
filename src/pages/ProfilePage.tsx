@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ApplyReturnBar } from "../components/ApplyReturnBar";
 import { CustomSectionPanels, ProfileSectionPanel, restOps, type SectionOps } from "../components/ProfileSections";
 import { SectionForm } from "../components/SectionForm";
 import { Alert, Button, Field, Input, PageHead, Panel, SkeletonBlock, Textarea } from "../components/ui";
@@ -70,6 +71,7 @@ export default function ProfilePage() {
 
   return (
     <main className="jp-page">
+      <ApplyReturnBar />
       <PageHead title={t("profile.title")} lead={admin ? t("profile.leadAdmin") : t("profile.lead")} />
 
       {query.isPending && <SkeletonBlock height={360} label={t("profile.loading")} />}
