@@ -100,14 +100,6 @@
 
 /* Apply: profile review ----------------------------------------------------------------------- */
 
-.jp-profile-review {
-  display: grid;
-  gap: var(--sp-3);
-  padding: var(--sp-4);
-  background: var(--c-ground);
-  border: 1px solid var(--c-rule);
-  border-radius: 10px;
-}
 .jp-profile-review-head {
   display: flex;
   align-items: center;
@@ -133,57 +125,6 @@
 }
 .jp-profile-review-id strong { font-size: var(--fs-title); }
 .jp-profile-review-id span { color: var(--c-muted); font-size: 13px; }
-.jp-profile-review-edit {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex: none;
-  font-size: 13px;
-  font-weight: 600;
-}
-.jp-profile-facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--sp-3);
-  margin: 0;
-  padding-top: var(--sp-3);
-  border-top: 1px solid var(--c-row-rule);
-}
-.jp-profile-facts div { min-width: 0; display: grid; gap: 2px; }
-.jp-profile-facts dt { color: var(--c-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
-.jp-profile-facts dd { margin: 0; overflow-wrap: anywhere; font-size: 13px; }
-.jp-profile-summary {
-  padding-top: var(--sp-3);
-  border-top: 1px solid var(--c-row-rule);
-}
-.jp-profile-summary p { margin: 0; }
-.jp-profile-summary-label {
-  margin: 0 0 2px;
-  color: var(--c-muted);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-.jp-profile-missing {
-  padding: var(--sp-3);
-  background: var(--c-amber-soft);
-  border-radius: 8px;
-  font-size: 13px;
-}
-.jp-profile-missing > p {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-weight: 700;
-}
-.jp-profile-missing ul {
-  margin: 6px 0;
-  padding-left: 18px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
-}
 .jp-profile-complete {
   display: flex;
   align-items: center;
@@ -879,7 +820,6 @@
   .jp-kanban { grid-template-columns: minmax(0, 1fr); }
   .jp-kanban-col { max-height: none; }
   .jp-template-grid { grid-template-columns: minmax(0, 1fr); }
-  .jp-profile-facts { grid-template-columns: minmax(0, 1fr); }
   .jp-review-list > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .jp-modal-form .jp-form-row { grid-template-columns: minmax(0, 1fr); }
   .jp-cal-day { min-height: 64px; }
@@ -920,12 +860,6 @@ html.jp-modal-open .jp-workspace-main {
   margin-inline: auto;
 }
 
-/* The wizards have a wider measure than the old single-page forms. */
-.jp-apply .jp-apply-form,
-.jp-apply .jp-wizard-steps {
-  max-width: 980px;
-  margin-inline: auto;
-}
 .jp-recruiter-form.jp-wizard-card {
   max-width: 920px;
 }
@@ -1082,12 +1016,3 @@ a.jp-cand-avatar:hover { text-decoration: none; box-shadow: 0 0 0 2px var(--c-na
 
 .jp-cand-name { overflow-wrap: anywhere; white-space: normal; }
 
-/* The apply step keeps its Continue / Send button on screen however long the step is. */
-.jp-apply .jp-wizard-actions {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  margin-bottom: calc(-1 * var(--sp-3));
-  padding-bottom: var(--sp-3);
-  background: var(--c-surface);
-}

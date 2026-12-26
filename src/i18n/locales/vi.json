@@ -574,9 +574,6 @@
   "apply": {
     "documentTitle": "Ứng tuyển",
     "documentTitleWithJob": "Ứng tuyển · {{title}}",
-    "notCandidate": "Chỉ tài khoản ứng viên mới nộp hồ sơ được.",
-    "backToJobShort": "Về tin tuyển dụng",
-    "backToJob": "Quay lại tin tuyển dụng",
     "loading": "Đang tải tin tuyển dụng",
     "loadWhat": "tin tuyển dụng",
     "loadFallback": "Không tải được tin tuyển dụng.",
@@ -589,12 +586,8 @@
     "position": "Vị trí",
     "company": "Công ty",
     "cvSent": "File CV đã gửi",
-    "doneNote": "Nhà tuyển dụng sẽ xem CV của bạn. Theo dõi kết quả ở mục Đơn của tôi.",
     "viewMyApplications": "Xem đơn của tôi",
     "findOthers": "Tìm việc khác",
-    "pageTitle": "Gửi hồ sơ ứng tuyển",
-    "lead": "Chọn CV, viết thêm thư xin việc nếu muốn, rồi gửi.",
-    "jobBoardLabel": "Tin bạn đang ứng tuyển",
     "cvLabel": "File CV",
     "cvHint": "PDF, DOC hoặc DOCX, tối đa 5 MB.",
     "changeFile": "{{size}} · bấm để chọn file khác",
@@ -602,56 +595,43 @@
     "dropHint": "hoặc kéo thả file vào đây",
     "removeFile": "Bỏ file này",
     "coverLabel": "Thư xin việc",
-    "coverCounter": "{{length}}/{{max}} ký tự",
     "coverPlaceholder": "Ví dụ: Tôi muốn ứng tuyển vì…",
-    "submitStep": "Gửi hồ sơ",
     "submitting": "Đang gửi…",
     "submit": "Gửi hồ sơ",
     "back": "Quay lại",
     "next": "Tiếp tục",
     "wizard": {
       "label": "Các bước nộp hồ sơ",
-      "profileTitle": "Hồ sơ của bạn",
-      "profileHint": "Kiểm tra thông tin",
-      "documentsTitle": "CV & thư giới thiệu",
-      "documentsHint": "Tệp đính kèm",
-      "reviewTitle": "Xem lại & gửi",
-      "reviewHint": "Xác nhận",
-      "progress": "Bước {{current}}/{{total}}"
+      "documentsTitle": "CV và lời nhắn",
+      "reviewTitle": "Xem lại & gửi"
     },
     "profile": {
-      "title": "Kiểm tra hồ sơ trước khi gửi",
-      "lead": "Nhà tuyển dụng nhận được hồ sơ này cùng CV của bạn, nên thông tin cần chính xác và đầy đủ.",
-      "requiredNote": "Thông tin hồ sơ không phải phần tuỳ chọn: tên, vị trí mong muốn, kỹ năng và giới thiệu giúp nhà tuyển dụng đánh giá bạn nhanh hơn. Hãy xem lại và bổ sung nếu còn thiếu.",
+      "title": "Hồ sơ gửi kèm",
       "loading": "Đang tải hồ sơ",
-      "loadError": "Chưa tải được hồ sơ. Bạn vẫn có thể mở trang hồ sơ để kiểm tra.",
-      "noHeadline": "Chưa có vị trí mong muốn",
-      "edit": "Sửa hồ sơ",
+      "loadError": "Chưa tải được hồ sơ. Bạn vẫn có thể gửi CV.",
+      "edit": "Sửa",
       "email": "Email",
       "phone": "Số điện thoại",
       "skills": "Kỹ năng",
-      "summary": "Giới thiệu bản thân",
-      "empty": "Chưa cập nhật",
-      "missingTitle": "Hồ sơ còn thiếu:",
+      "summary": "Giới thiệu",
+      "missingTitle": "Còn thiếu",
       "complete": "Hồ sơ đã có đủ thông tin chính.",
-      "completeNow": "Bổ sung ngay",
-      "confirm": "Tôi đã kiểm tra và cập nhật hồ sơ của mình",
-      "confirmMissing": "Bạn chưa xác nhận đã kiểm tra hồ sơ.",
-      "headline": "Vị trí mong muốn"
+      "headline": "Vị trí mong muốn",
+      "drawerTitle": "Sửa hồ sơ"
     },
     "documents": {
-      "title": "Chọn CV và lời nhắn",
-      "lead": "CV là bắt buộc; thư giới thiệu giúp bạn nói rõ vì sao phù hợp với vị trí này."
+      "title": "CV và lời nhắn"
     },
     "review": {
       "title": "Xem lại trước khi gửi",
-      "lead": "Kiểm tra nhanh một lần. Sau khi gửi, hồ sơ không sửa được.",
       "candidate": "Ứng viên",
-      "cvMissing": "Chưa chọn CV",
       "coverEmpty": "Không gửi kèm thư giới thiệu",
-      "profileNote": "Hồ sơ và CV của bạn sẽ được gửi tới nhà tuyển dụng cùng đơn ứng tuyển này.",
-      "backToProfile": "Quay lại bước hồ sơ"
-    }
+      "final": "Gửi rồi không sửa được."
+    },
+    "exit": "Thoát",
+    "stay": "Ở lại",
+    "leaveTitle": "Thoát mà chưa gửi hồ sơ?",
+    "leaveBody": "File và lời nhắn vừa nhập sẽ không được giữ lại."
   },
   "applications": {
     "title": "Đơn ứng tuyển của tôi",

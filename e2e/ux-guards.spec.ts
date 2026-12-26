@@ -86,3 +86,79 @@ test("a job already applied to shows that state with a way to the application", 
   await expect(page.getByText("Bạn đã nộp hồ sơ cho tin này rồi.")).toBeVisible();
   await expect(page.locator('input[type="file"]')).toHaveCount(0);
 });
+
+/** How far the document scrolls past the viewport. */
+const overflowY = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
+
+for (const [width, height] of [
+  [1366, 768],
+  [1440, 900],
+]) {
+  test(`applying is a focused flow that fits ${width}x${height}, errors included`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await signIn(page, "User");
+    await job(page, "active");
+    await myApplications(page, []);
+    await page.route("**/api/profiles/me", (route) => route.fulfill({ status: 404, json: {} }));
+    await page.goto(`/jobs/${JOB_ID}/apply`);
+
+    await expect(page.getByRole("navigation", { name: /chính/i })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Thoát" })).toBeInViewport();
+    await page.getByRole("button", { name: "Tiếp tục" }).click();
+    await expect(page.getByText("Hãy chọn file CV")).toBeInViewport();
+    await expect(page.getByRole("button", { name: "Tiếp tục" })).toBeInViewport({ ratio: 1 });
+    expect(await overflowY(page)).toBe(0);
+
+    await page
+      .locator('input[type="file"]')
+      .setInputFiles({ name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 e2e") });
+    await page.getByRole("button", { name: "Tiếp tục" }).click();
+    await expect(page.getByRole("button", { name: "Gửi hồ sơ", exact: true })).toBeInViewport({ ratio: 1 });
+    expect(await overflowY(page)).toBe(0);
+  });
+}
+
+test("leaving a started application asks first", async ({ page }) => {
+  await signIn(page, "User");
+  await job(page, "active");
+  await myApplications(page, []);
+  await page.goto(`/jobs/${JOB_ID}/apply`);
+  await page.getByLabel(/Thư xin việc/).fill("Tôi muốn ứng tuyển.");
+  await page.getByRole("button", { name: "Thoát" }).click();
+
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByRole("button", { name: "Ở lại" }).click();
+  await expect(page.getByLabel(/Thư xin việc/)).toHaveValue("Tôi muốn ứng tuyển.");
+
+  await page.getByRole("button", { name: "Thoát" }).click();
+  await dialog.getByRole("button", { name: "Thoát" }).click();
+  await expect(page).toHaveURL(new RegExp(`/jobs/${JOB_ID}$`));
+});
+
+test("the profile is completed beside the form without losing it", async ({ page }) => {
+  await signIn(page, "User");
+  await job(page, "active");
+  await myApplications(page, []);
+  let phone = "";
+  await page.route("**/api/profiles/me", async (route) => {
+    if (route.request().method() === "PUT") {
+      phone = route.request().postDataJSON().phone;
+      return route.fulfill({ status: 204 });
+    }
+    return route.fulfill({
+      json: { userId: "e2e-User", fullName: "Người dùng thử", address: "Đà Nẵng", phone, skills: [] },
+    });
+  });
+  await page.goto(`/jobs/${JOB_ID}/apply`);
+  await page.getByLabel(/Thư xin việc/).fill("Chào anh chị.");
+
+  await page.getByRole("button", { name: "Sửa", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Sửa hồ sơ" });
+  await drawer.getByLabel("Điện thoại").fill("0905123456");
+  await drawer.getByRole("button", { name: /^Lưu/ }).last().click();
+
+  await expect(drawer).toBeHidden();
+  await expect(page.getByText("0905123456")).toBeVisible();
+  await expect(page.getByLabel(/Thư xin việc/)).toHaveValue("Chào anh chị.");
+});

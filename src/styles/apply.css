@@ -1,73 +1,157 @@
 /*
- * /jobs/:id/apply: the job as one static board row (the same row as the list and the detail strip),
- * then a form of three numbered steps. The step order is information here (CV, letter, send), so the
- * numbers stay; everything else is the shared field and button set.
+ * /jobs/:id/apply: a focused flow in its own shell (layouts/FocusShell). The shell is exactly one
+ * viewport tall: bar, stepper, then a card whose body may scroll on a very short screen while its
+ * action row stays put. The page itself never scrolls.
  */
 
-.jp-apply-job { margin-bottom: var(--sp-6); }
-
-.jp-apply-form {
-  max-width: 720px;
+.jp-focus {
+  height: 100dvh;
   display: grid;
-  gap: var(--sp-6);
+  grid-template-rows: 64px minmax(0, 1fr);
+  background: var(--c-ground);
 }
 
-.jp-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--sp-8);
-}
-
-.jp-step {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr);
-  gap: var(--sp-4);
-  align-items: start;
-}
-
-/* A square, not a circle: the world has no pills. */
-.jp-step-no {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-control);
-  background: var(--c-navy);
-  color: #fff;
-  font-weight: 700;
-  font-size: var(--fs-body);
-}
-
-.jp-step-body {
-  display: grid;
-  gap: var(--sp-3);
-  justify-items: start;
-  min-width: 0;
-}
-.jp-step-body > .jp-field { width: 100%; }
-
-.jp-step-title {
-  margin: 0;
-  min-height: 32px;
+.jp-focus-bar {
   display: flex;
   align-items: center;
-  font-size: 14px;
+  gap: var(--sp-6);
+  padding: 0 var(--sp-6);
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-rule);
+}
+.jp-focus-mark { display: inline-flex; color: var(--c-brand); }
+.jp-focus-summary {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  padding-left: var(--sp-6);
+  border-left: 1px solid var(--c-rule);
+  white-space: nowrap;
+}
+.jp-focus-summary:empty { border-left: 0; }
+.jp-focus-summary > * { overflow: hidden; text-overflow: ellipsis; }
+.jp-focus-summary strong { font-size: var(--fs-title); }
+.jp-focus-summary span { color: var(--c-muted); }
+
+.jp-focus-main {
+  min-height: 0;
+  overflow-y: auto;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: var(--sp-4) var(--sp-6) var(--sp-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.jp-focus-main > .jp-wizard-steps { display: flex; justify-content: center; margin: 0; }
+.jp-focus-main > .jp-wizard-steps .jp-wizard-step { padding: 6px var(--sp-4) 6px 8px; min-width: 200px; }
+
+.jp-focus-card {
+  flex: 0 1 620px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+.jp-focus-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-6);
+}
+.jp-focus-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-6);
+  border-top: 1px solid var(--c-rule);
+}
+.jp-focus-foot > .jp-btn:first-child:not(:only-child) { margin-right: auto; }
+.jp-focus-note { margin: 0; font-size: 14px; color: var(--c-muted); }
+
+.jp-focus-notice { width: 100%; max-width: 640px; margin: auto; }
+.jp-focus-notice > .jp-empty {
+  background: var(--c-surface);
+  border: 1px solid var(--c-rule);
+  border-radius: var(--radius-panel);
+}
+
+.jp-apply-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--sp-6);
+  align-items: start;
+}
+.jp-apply-docs { display: grid; gap: var(--sp-3); align-content: start; }
+.jp-apply-remove { justify-self: start; margin-top: calc(-1 * var(--sp-2)); }
+.jp-apply-cover .jp-textarea { min-height: 88px; max-height: 240px; }
+
+.jp-apply-profile {
+  display: grid;
+  gap: var(--sp-3);
+  align-content: start;
+  padding: var(--sp-4);
+  border: 1px solid var(--c-rule);
+  border-radius: var(--radius-panel);
+  background: var(--c-ground);
+}
+.jp-apply-profile p { margin: 0; font-size: 14px; }
+.jp-apply-profile-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.jp-apply-profile-head h3 { margin: 0; }
+.jp-apply-contact { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); font-size: 14px; }
+.jp-apply-contact li { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; overflow-wrap: anywhere; }
+.jp-apply-contact .jp-icon { color: var(--c-muted); }
+.jp-apply-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.jp-apply-missing { display: grid; gap: var(--sp-2); font-size: var(--fs-caption); color: var(--c-warning-ink); }
+.jp-apply-missing ul { display: flex; flex-wrap: wrap; gap: var(--sp-2); list-style: none; margin: 0; padding: 0; }
+.jp-apply-missing li {
+  padding: 2px var(--sp-2);
+  border: 1px solid var(--c-warning-line);
+  border-radius: var(--radius-control);
+  background: var(--c-warning-soft);
   font-weight: 600;
 }
 
-.jp-apply-submit { min-width: 200px; }
+.jp-apply-review { display: grid; gap: var(--sp-4); }
+.jp-apply-letter { display: grid; gap: var(--sp-2); min-width: 0; }
+.jp-apply-letter h3 { margin: 0; }
+.jp-apply-letter p {
+  margin: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: var(--sp-3);
+  border: 1px solid var(--c-rule);
+  border-radius: var(--radius-control);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.jp-apply-submit { min-width: 180px; }
 
 /* Drop zone: one real button, so it takes focus and Enter/Space like any control. */
 .jp-drop {
   width: 100%;
-  min-height: 96px;
+  min-height: 80px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--sp-4);
-  padding: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
   border: 2px dashed var(--c-control);
   border-radius: var(--radius-panel);
   background: var(--c-ground);
@@ -84,23 +168,14 @@
 .jp-drop .jp-icon { color: var(--c-link); }
 .jp-drop.is-error .jp-icon { color: var(--c-danger); }
 
-.jp-drop-text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
+.jp-drop-text { display: grid; gap: 2px; min-width: 0; }
 .jp-drop-text strong { overflow-wrap: anywhere; }
 .jp-drop-text span { font-size: 14px; color: var(--c-muted); }
 
 /* Success */
-.jp-apply-done {
-  display: grid;
-  gap: var(--sp-4);
-  justify-items: start;
-}
+.jp-apply-done { display: grid; gap: var(--sp-4); justify-items: start; }
 .jp-apply-done-icon { color: var(--c-success); }
 .jp-apply-done .jp-h1:focus { outline: none; }
-.jp-apply-done p { margin: 0; }
 
 .jp-apply-sent {
   margin: 0;
@@ -117,10 +192,26 @@
 .jp-apply-done-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
 
 @media (max-width: 767px) {
-  .jp-step { grid-template-columns: 28px minmax(0, 1fr); gap: var(--sp-3); }
-  .jp-step-no { width: 28px; height: 28px; }
-  .jp-step-title { min-height: 28px; }
-  .jp-apply-submit { width: 100%; }
+  .jp-focus-bar { gap: var(--sp-3); padding: 0 var(--sp-4); }
+  .jp-focus-summary { padding-left: var(--sp-3); }
+  .jp-focus-summary span { display: none; }
+  .jp-focus-main { padding: var(--sp-3); }
+  .jp-focus-card { flex-basis: auto; flex-grow: 1; }
+  .jp-focus-body { padding: var(--sp-4); }
+  .jp-apply-cols { grid-template-columns: minmax(0, 1fr); }
   .jp-apply-sent > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-  .jp-apply-done-actions .jp-btn { flex: 1 1 100%; }
 }
+
+/* The drawer: a full-height dialog on the right, for editing beside a task. */
+.jp-modal.is-drawer {
+  width: min(520px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  border-radius: 0;
+}
+.jp-modal.is-drawer .jp-modal-card { height: 100%; max-height: 100dvh; }
+.jp-modal.is-drawer .jp-modal-body { flex: 1; }
+.jp-drawer-stack,
+.jp-drawer-form { display: grid; gap: var(--sp-4); }

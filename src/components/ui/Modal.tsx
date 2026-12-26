@@ -23,7 +23,7 @@ export function Modal({
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "drawer";
   /** "alertdialog" for a confirmation the person has to answer. */
   role?: "alertdialog";
 }) {

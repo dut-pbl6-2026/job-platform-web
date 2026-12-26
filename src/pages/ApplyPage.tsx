@@ -1,26 +1,23 @@
-import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
-  BackLink,
-  Board,
   Button,
   ButtonLink,
-  Checkbox,
+  ConfirmDialog,
   EmptyState,
   Field,
   Icon,
-  JobRow,
-  PageHead,
   Panel,
   SkeletonBlock,
-  StatusMark,
   Textarea,
   WizardSteps,
   cx,
 } from "../components/ui";
+import { ProfileDrawer } from "../components/ProfileDrawer";
+import { FocusShell } from "../layouts/FocusShell";
 import { useAuth } from "../contexts/AuthContext";
 import { isUser } from "../lib/roles";
 import { fetchJobById } from "../lib/jobsApi";
@@ -39,7 +36,7 @@ class JobNotFoundError extends Error {
 }
 
 const COVER_MAX = 4000;
-const LAST_STEP = 2;
+const LAST_STEP = 1;
 
 function fileSize(bytes: number): string {
   return bytes < 1024 * 1024
@@ -47,23 +44,23 @@ function fileSize(bytes: number): string {
     : `${(bytes / 1024 / 1024).toLocaleString("vi-VN", { maximumFractionDigits: 2 })} MB`;
 }
 
-type SubmitError = { message: string; kind: "duplicate" | "closed" | "other" };
+type SubmitError = { message: string; kind: "closed" | "other" };
 
 /**
- * Applying is three short steps instead of one long form: check the profile that recruiters receive,
- * attach a CV and an optional note, then review and send. The profile step is explicit because the
- * application carries the candidate's profile into the recruiter's pipeline; it is not optional data.
+ * Applying is a focused two-step task in its own shell: (1) the CV and an optional letter, beside the
+ * profile that goes with them; (2) review and send. Both steps have the same frame, so nothing jumps
+ * and the primary action is always on screen. Job title and company stay in the top bar.
  */
 export default function ApplyPage() {
   const { t } = useTranslation();
   const { id } = useParams();
-  const { user, isAuthenticated } = useAuth();
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const pickRef = useRef<HTMLInputElement>(null);
   const dropRef = useRef<HTMLButtonElement>(null);
   const doneRef = useRef<HTMLHeadingElement>(null);
   const stepRef = useRef<HTMLHeadingElement>(null);
   const [step, setStep] = useState(0);
-  const [profileReviewed, setProfileReviewed] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [cover, setCover] = useState("");
   const [fileErr, setFileErr] = useState<string | null>(null);
@@ -71,6 +68,9 @@ export default function ApplyPage() {
   const [sending, setSending] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [sent, setSent] = useState<{ fileName: string } | null>(null);
+  const [duplicate, setDuplicate] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   // Same key as the detail page: arriving from there reuses the loaded job.
   // A failed load (network, 5xx) is not "job not found": fetchJobById returns null only on 404.
@@ -97,7 +97,6 @@ export default function ApplyPage() {
     enabled: !!user && isUser(user.role),
     staleTime: 30_000,
   });
-
   const mine = useMyApplication(job?.id);
 
   useDocumentTitle(job ? t("apply.documentTitleWithJob", { title: job.title }) : t("apply.documentTitle"));
@@ -110,88 +109,108 @@ export default function ApplyPage() {
   // Each step is a new screen: move focus to its heading rather than leaving it on the button just pressed.
   // biome-ignore lint/correctness/useExhaustiveDependencies: step is the trigger; the effect only moves focus.
   useEffect(() => {
-    if (!sent) stepRef.current?.focus();
+    if (!sent) stepRef.current?.focus({ preventScroll: true });
   }, [step, sent]);
 
-  if (!isAuthenticated) return null;
-
   const jobHref = `/jobs/${id}`;
+  const dirty = Boolean(file || cover.trim()) && !sent && !duplicate;
 
-  if (!isUser(user?.role)) {
+  const exit = (
+    <Button variant="ghost" icon="x" onClick={() => (dirty ? setLeaving(true) : navigate(jobHref))}>
+      {t("apply.exit")}
+    </Button>
+  );
+  const summary = job ? (
+    <>
+      <strong>{job.title}</strong>
+      <span>{job.company.name}</span>
+    </>
+  ) : undefined;
+
+  /** A state that replaces the form: centred in the same shell. */
+  function notice(content: ReactNode) {
     return (
-      <main className="jp-page jp-page--narrow">
-        <BackLink to={jobHref}>{t("apply.backToJobShort")}</BackLink>
-        <Alert tone="error">{t("apply.notCandidate")}</Alert>
-      </main>
+      <FocusShell summary={summary} exit={exit}>
+        <div className="jp-focus-notice">{content}</div>
+      </FocusShell>
+    );
+  }
+
+  if (sent && job) {
+    return notice(
+      <Panel className="jp-apply-done">
+        <Icon name="checkCircle" size={32} className="jp-apply-done-icon" />
+        <h1 className="jp-h1" ref={doneRef} tabIndex={-1}>
+          {t("apply.doneTitle")}
+        </h1>
+        <dl className="jp-apply-sent">
+          <div>
+            <dt>{t("apply.position")}</dt>
+            <dd>{job.title}</dd>
+          </div>
+          <div>
+            <dt>{t("apply.company")}</dt>
+            <dd>{job.company.name}</dd>
+          </div>
+          <div>
+            <dt>{t("apply.cvSent")}</dt>
+            <dd>{sent.fileName}</dd>
+          </div>
+        </dl>
+        <div className="jp-apply-done-actions">
+          <ButtonLink to="/applications">{t("apply.viewMyApplications")}</ButtonLink>
+          <ButtonLink variant="secondary" to="/jobs">
+            {t("apply.findOthers")}
+          </ButtonLink>
+        </div>
+      </Panel>,
     );
   }
 
   if (jobQuery.isPending || mine.checking) {
-    return (
-      <main className="jp-page jp-apply">
-        <BackLink to={jobHref}>{t("apply.backToJob")}</BackLink>
-        <SkeletonBlock height={420} label={t("apply.loading")} />
-      </main>
-    );
+    return notice(<SkeletonBlock height={420} label={t("apply.loading")} />);
   }
 
   if (notFound) {
-    return (
-      <main className="jp-page jp-page--narrow">
-        <EmptyState
-          title={t("jobs.detail.notFound")}
-          action={<ButtonLink to="/jobs">{t("jobs.detail.viewBoard")}</ButtonLink>}
-        />
-      </main>
+    return notice(
+      <EmptyState
+        title={t("jobs.detail.notFound")}
+        action={<ButtonLink to="/jobs">{t("jobs.detail.viewBoard")}</ButtonLink>}
+      />,
     );
   }
 
   if (loadErr || !job) {
-    return (
-      <main className="jp-page jp-page--narrow">
-        <BackLink to={jobHref}>{t("apply.backToJob")}</BackLink>
-        <Alert
-          tone="error"
-          action={
-            <Button variant="secondary" loading={jobQuery.isFetching} onClick={() => void jobQuery.refetch()}>
-              {jobQuery.isFetching ? t("jobs.retrying") : t("jobs.retry")}
-            </Button>
-          }
-        >
-          {loadErr ?? t("apply.loadFallback")}
-        </Alert>
-      </main>
+    return notice(
+      <Alert
+        tone="error"
+        action={
+          <Button variant="secondary" loading={jobQuery.isFetching} onClick={() => void jobQuery.refetch()}>
+            {jobQuery.isFetching ? t("jobs.retrying") : t("jobs.retry")}
+          </Button>
+        }
+      >
+        {loadErr ?? t("apply.loadFallback")}
+      </Alert>,
     );
   }
 
-  if (mine.applicationId && !sent) {
-    return (
-      <main className="jp-page jp-page--narrow">
-        <BackLink to={jobHref}>{t("apply.backToJob")}</BackLink>
-        <EmptyState
-          title={t("apply.duplicate")}
-          action={<ButtonLink to={`/applications/${mine.applicationId}`}>{t("apply.viewSubmitted")}</ButtonLink>}
-        />
-      </main>
+  if (duplicate || mine.applicationId) {
+    const to = mine.applicationId ? `/applications/${mine.applicationId}` : "/applications";
+    return notice(
+      <EmptyState title={t("apply.duplicate")} action={<ButtonLink to={to}>{t("apply.viewSubmitted")}</ButtonLink>} />,
     );
   }
 
   // Closed or taken down since the board was loaded: say so before the candidate fills anything in.
-  if (job.status !== "active" && !sent) {
-    return (
-      <main className="jp-page jp-page--narrow">
-        <BackLink to={jobHref}>{t("apply.backToJob")}</BackLink>
-        <EmptyState title={t("apply.jobClosed")} action={<ButtonLink to="/jobs">{t("apply.findOthers")}</ButtonLink>} />
-      </main>
+  if (job.status !== "active") {
+    return notice(
+      <EmptyState title={t("apply.jobClosed")} action={<ButtonLink to="/jobs">{t("apply.findOthers")}</ButtonLink>} />,
     );
   }
 
   const currentJob = job;
-  const steps = [
-    { title: t("apply.wizard.profileTitle"), hint: t("apply.wizard.profileHint") },
-    { title: t("apply.wizard.documentsTitle"), hint: t("apply.wizard.documentsHint") },
-    { title: t("apply.wizard.reviewTitle"), hint: t("apply.wizard.reviewHint") },
-  ];
+  const steps = [{ title: t("apply.wizard.documentsTitle") }, { title: t("apply.wizard.reviewTitle") }];
 
   const profileValue = profile.data;
   const missing = profileValue
@@ -217,19 +236,13 @@ export default function ApplyPage() {
   }
 
   function goNext() {
-    if (step === 1) {
-      const fe = validateCvFile(file);
-      setFileErr(fe);
-      if (fe) {
-        dropRef.current?.focus();
-        return;
-      }
+    const fe = validateCvFile(file);
+    setFileErr(fe);
+    if (fe) {
+      dropRef.current?.focus();
+      return;
     }
-    setStep((current) => Math.min(LAST_STEP, current + 1));
-  }
-
-  function goBack() {
-    setStep((current) => Math.max(0, current - 1));
+    setStep(LAST_STEP);
   }
 
   async function onSubmit(e: FormEvent) {
@@ -239,18 +252,8 @@ export default function ApplyPage() {
       goNext();
       return;
     }
-
-    const fe = validateCvFile(file);
-    setFileErr(fe);
-    if (!profileReviewed) {
+    if (!file || !user || validateCvFile(file)) {
       setStep(0);
-      return;
-    }
-    if (fe || !file || !user) {
-      if (fe) {
-        setStep(1);
-        dropRef.current?.focus();
-      }
       return;
     }
 
@@ -263,6 +266,7 @@ export default function ApplyPage() {
         applicantId: user.id,
       });
       setSent({ fileName: file.name });
+      void queryClient.invalidateQueries({ queryKey: ["applications"] });
     } catch (ex: unknown) {
       // app-svc answers 409 both for a job that stopped accepting applications and for a second one.
       const code = httpStatus(ex) === 409 ? apiErrorCode(ex) : undefined;
@@ -270,7 +274,8 @@ export default function ApplyPage() {
         setSubmitErr({ message: t("apply.jobClosed"), kind: "closed" });
         void queryClient.invalidateQueries({ queryKey: queryKeys.job(currentJob.id) });
       } else if (code === "ALREADY_APPLIED") {
-        setSubmitErr({ message: t("apply.duplicate"), kind: "duplicate" });
+        setDuplicate(true);
+        void queryClient.invalidateQueries({ queryKey: ["applications"] });
       } else if (httpStatus(ex) === 409) {
         // An app-svc without error codes: do not claim either reason.
         setSubmitErr({ message: t("apply.conflict"), kind: "other" });
@@ -282,337 +287,234 @@ export default function ApplyPage() {
     }
   }
 
-  if (sent) {
-    return (
-      <main className="jp-page jp-page--narrow">
-        <Panel className="jp-apply-done">
-          <Icon name="checkCircle" size={32} className="jp-apply-done-icon" />
-          <h1 className="jp-h1" ref={doneRef} tabIndex={-1}>
-            {t("apply.doneTitle")}
-          </h1>
-          <dl className="jp-apply-sent">
-            <div>
-              <dt>{t("apply.position")}</dt>
-              <dd>{currentJob.title}</dd>
-            </div>
-            <div>
-              <dt>{t("apply.company")}</dt>
-              <dd>{currentJob.company.name}</dd>
-            </div>
-            <div>
-              <dt>{t("apply.cvSent")}</dt>
-              <dd>{sent.fileName}</dd>
-            </div>
-          </dl>
-          <p className="jp-muted">{t("apply.doneNote")}</p>
-          <div className="jp-apply-done-actions">
-            <ButtonLink to="/applications">{t("apply.viewMyApplications")}</ButtonLink>
-            <ButtonLink variant="secondary" to="/jobs">
-              {t("apply.findOthers")}
-            </ButtonLink>
-          </div>
-        </Panel>
-      </main>
-    );
-  }
-
   return (
-    <main className="jp-page jp-apply">
-      <PageHead
-        back={<BackLink to={jobHref}>{t("apply.backToJob")}</BackLink>}
-        title={t("apply.pageTitle")}
-        lead={t("apply.lead")}
-      />
-
-      <Board label={t("apply.jobBoardLabel")} className="jp-apply-job">
-        <JobRow job={currentJob} static />
-      </Board>
-
+    <FocusShell summary={summary} exit={exit}>
+      <h1 className="jp-sr">{t("apply.documentTitleWithJob", { title: job.title })}</h1>
       <WizardSteps steps={steps} current={step} label={t("apply.wizard.label")} />
 
-      <form className="jp-panel jp-apply-form jp-wizard-card" onSubmit={onSubmit} noValidate>
-        {submitErr && (
-          <Alert
-            tone="error"
-            action={
-              submitErr.kind === "duplicate" ? (
-                <ButtonLink variant="secondary" to="/applications">
-                  {t("apply.viewSubmitted")}
-                </ButtonLink>
-              ) : submitErr.kind === "closed" ? (
-                <ButtonLink variant="secondary" to="/jobs">
-                  {t("apply.findOthers")}
-                </ButtonLink>
-              ) : undefined
-            }
-          >
-            {submitErr.message}
-          </Alert>
-        )}
+      <form className="jp-panel jp-focus-card" onSubmit={onSubmit} noValidate>
+        <div className="jp-focus-body">
+          {submitErr && (
+            <Alert
+              tone="error"
+              action={
+                submitErr.kind === "closed" ? (
+                  <ButtonLink variant="secondary" to="/jobs">
+                    {t("apply.findOthers")}
+                  </ButtonLink>
+                ) : undefined
+              }
+            >
+              {submitErr.message}
+            </Alert>
+          )}
 
-        {step === 0 && (
-          <section className="jp-wizard-pane" aria-labelledby="apply-step-profile">
-            <h2 className="jp-wizard-title" id="apply-step-profile" ref={stepRef} tabIndex={-1}>
-              {t("apply.profile.title")}
-            </h2>
-            <p className="jp-wizard-lead">{t("apply.profile.lead")}</p>
+          {step === 0 && (
+            <div className="jp-apply-cols">
+              <section className="jp-apply-docs" aria-labelledby="apply-step-documents">
+                <h2 className="jp-wizard-title" id="apply-step-documents" ref={stepRef} tabIndex={-1}>
+                  {t("apply.documents.title")}
+                </h2>
 
-            <Alert tone="info">{t("apply.profile.requiredNote")}</Alert>
-
-            {profile.isPending && <SkeletonBlock height={160} label={t("apply.profile.loading")} />}
-            {profile.isError && (
-              <Alert
-                tone="warning"
-                action={
-                  <Button variant="secondary" loading={profile.isFetching} onClick={() => void profile.refetch()}>
-                    {t("jobs.retry")}
+                <Field id="apply-cv" label={t("apply.cvLabel")} required hint={t("apply.cvHint")} error={fileErr}>
+                  <button
+                    ref={dropRef}
+                    type="button"
+                    className={cx("jp-drop", dragging && "is-dragging", fileErr && "is-error", file && "has-file")}
+                    onClick={() => pickRef.current?.click()}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDragging(true);
+                    }}
+                    onDragLeave={() => setDragging(false)}
+                    onDrop={onDrop}
+                  >
+                    <Icon name={file ? "file" : "upload"} size={24} />
+                    <span className="jp-drop-text">
+                      <strong>{file ? file.name : t("apply.chooseCv")}</strong>
+                      <span>{file ? t("apply.changeFile", { size: fileSize(file.size) }) : t("apply.dropHint")}</span>
+                    </span>
+                  </button>
+                </Field>
+                <input
+                  ref={pickRef}
+                  type="file"
+                  accept={CV_ACCEPT}
+                  hidden
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  onChange={(e) => {
+                    pick(e.target.files?.[0] ?? null);
+                    // Picking the same file again after a rejection must still fire onChange.
+                    e.target.value = "";
+                  }}
+                />
+                {file && (
+                  <Button variant="ghost" icon="trash" className="jp-apply-remove" onClick={() => pick(null)}>
+                    {t("apply.removeFile")}
                   </Button>
-                }
-              >
-                {t("apply.profile.loadError")}
-              </Alert>
-            )}
+                )}
 
-            {profileValue && (
-              <div className="jp-profile-review">
-                <div className="jp-profile-review-head">
-                  <span className="jp-profile-avatar" aria-hidden="true">
-                    {profileValue.fullName.trim().charAt(0).toUpperCase() || "?"}
-                  </span>
-                  <div className="jp-profile-review-id">
-                    <strong>{profileValue.fullName || user?.fullName}</strong>
-                    <span>{profileValue.headline || t("apply.profile.noHeadline")}</span>
-                  </div>
-                  <Link className="jp-link jp-profile-review-edit" to="/profile">
-                    <Icon name="pencil" size={15} />
-                    {t("apply.profile.edit")}
-                  </Link>
+                <Field id="apply-cover" label={t("apply.coverLabel")} optional className="jp-apply-cover">
+                  <Textarea
+                    id="apply-cover"
+                    rows={3}
+                    maxLength={COVER_MAX}
+                    placeholder={t("apply.coverPlaceholder")}
+                    value={cover}
+                    onChange={(e) => setCover(e.target.value)}
+                  />
+                </Field>
+              </section>
+
+              <aside className="jp-apply-profile" aria-label={t("apply.profile.title")}>
+                <div className="jp-apply-profile-head">
+                  <h3 className="jp-label">{t("apply.profile.title")}</h3>
+                  {profileValue && (
+                    <Button variant="ghost" icon="pencil" onClick={() => setEditing(true)}>
+                      {t("apply.profile.edit")}
+                    </Button>
+                  )}
                 </div>
 
-                <dl className="jp-profile-facts">
+                {profile.isPending && <SkeletonBlock height={160} label={t("apply.profile.loading")} />}
+                {profile.isError && (
+                  <Alert
+                    tone="warning"
+                    action={
+                      <Button variant="secondary" loading={profile.isFetching} onClick={() => void profile.refetch()}>
+                        {t("jobs.retry")}
+                      </Button>
+                    }
+                  >
+                    {t("apply.profile.loadError")}
+                  </Alert>
+                )}
+
+                {profileValue && (
+                  <>
+                    <div className="jp-profile-review-head">
+                      <span className="jp-profile-avatar" aria-hidden="true">
+                        {profileValue.fullName.trim().charAt(0).toUpperCase() || "?"}
+                      </span>
+                      <div className="jp-profile-review-id">
+                        <strong>{profileValue.fullName || user?.fullName}</strong>
+                        {profileValue.headline && <span>{profileValue.headline}</span>}
+                      </div>
+                    </div>
+                    <ul className="jp-apply-contact">
+                      <li>
+                        <Icon name="mail" size={16} />
+                        {user?.email}
+                      </li>
+                      {profileValue.phone && (
+                        <li>
+                          <Icon name="phone" size={16} />
+                          {profileValue.phone}
+                        </li>
+                      )}
+                    </ul>
+                    {profileValue.skills.length > 0 && (
+                      <p className="jp-apply-clamp">{profileValue.skills.map((skill) => skill.name).join(" · ")}</p>
+                    )}
+                    {profileValue.summary && <p className="jp-apply-clamp jp-muted">{profileValue.summary}</p>}
+
+                    {missing.length > 0 ? (
+                      <div className="jp-apply-missing">
+                        <span>{t("apply.profile.missingTitle")}</span>
+                        <ul>
+                          {missing.map((label) => (
+                            <li key={label}>{label}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : (
+                      <p className="jp-profile-complete">
+                        <Icon name="checkCircle" size={16} />
+                        {t("apply.profile.complete")}
+                      </p>
+                    )}
+                  </>
+                )}
+              </aside>
+            </div>
+          )}
+
+          {step === LAST_STEP && (
+            <section className="jp-apply-review" aria-labelledby="apply-step-review">
+              <h2 className="jp-wizard-title" id="apply-step-review" ref={stepRef} tabIndex={-1}>
+                {t("apply.review.title")}
+              </h2>
+              <div className="jp-apply-cols">
+                <dl className="jp-review-list">
+                  <div>
+                    <dt>{t("apply.position")}</dt>
+                    <dd>{currentJob.title}</dd>
+                  </div>
+                  <div>
+                    <dt>{t("apply.company")}</dt>
+                    <dd>{currentJob.company.name}</dd>
+                  </div>
+                  <div>
+                    <dt>{t("apply.review.candidate")}</dt>
+                    <dd>{profileValue?.fullName || user?.fullName}</dd>
+                  </div>
                   <div>
                     <dt>{t("apply.profile.email")}</dt>
                     <dd>{user?.email}</dd>
                   </div>
                   <div>
-                    <dt>{t("apply.profile.phone")}</dt>
-                    <dd>{profileValue.phone || <span className="jp-muted">{t("apply.profile.empty")}</span>}</dd>
-                  </div>
-                  <div>
-                    <dt>{t("apply.profile.skills")}</dt>
-                    <dd>
-                      {profileValue.skills.length > 0
-                        ? profileValue.skills.map((skill) => skill.name).join(", ")
-                        : t("apply.profile.empty")}
-                    </dd>
+                    <dt>{t("apply.cvLabel")}</dt>
+                    <dd>{file?.name}</dd>
                   </div>
                 </dl>
-
-                <div className="jp-profile-summary">
-                  <p className="jp-profile-summary-label">{t("apply.profile.summary")}</p>
-                  <p>{profileValue.summary || t("apply.profile.empty")}</p>
+                <div className="jp-apply-letter">
+                  <h3 className="jp-label">{t("apply.coverLabel")}</h3>
+                  <p>{cover.trim() || <span className="jp-muted">{t("apply.review.coverEmpty")}</span>}</p>
                 </div>
-
-                {missing.length > 0 ? (
-                  <div className="jp-profile-missing">
-                    <p>
-                      <Icon name="alert" size={16} />
-                      {t("apply.profile.missingTitle")}
-                    </p>
-                    <ul>
-                      {missing.map((label) => (
-                        <li key={label}>{label}</li>
-                      ))}
-                    </ul>
-                    <Link className="jp-link" to="/profile">
-                      {t("apply.profile.completeNow")}
-                    </Link>
-                  </div>
-                ) : (
-                  <p className="jp-profile-complete">
-                    <Icon name="checkCircle" size={16} />
-                    {t("apply.profile.complete")}
-                  </p>
-                )}
               </div>
-            )}
+            </section>
+          )}
+        </div>
 
-            <Checkbox
-              label={t("apply.profile.confirm")}
-              checked={profileReviewed}
-              onChange={(e) => setProfileReviewed(e.target.checked)}
-            />
-          </section>
-        )}
-
-        {step === 1 && (
-          <section className="jp-wizard-pane" aria-labelledby="apply-step-documents">
-            <h2 className="jp-wizard-title" id="apply-step-documents" ref={stepRef} tabIndex={-1}>
-              {t("apply.documents.title")}
-            </h2>
-            <p className="jp-wizard-lead">{t("apply.documents.lead")}</p>
-
-            <Field id="apply-cv" label={t("apply.cvLabel")} required hint={t("apply.cvHint")} error={fileErr}>
-              <button
-                ref={dropRef}
-                type="button"
-                className={cx("jp-drop", dragging && "is-dragging", fileErr && "is-error", file && "has-file")}
-                onClick={() => pickRef.current?.click()}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setDragging(true);
-                }}
-                onDragLeave={() => setDragging(false)}
-                onDrop={onDrop}
-              >
-                {file ? (
-                  <>
-                    <Icon name="file" size={24} />
-                    <span className="jp-drop-text">
-                      <strong>{file.name}</strong>
-                      <span>{t("apply.changeFile", { size: fileSize(file.size) })}</span>
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <Icon name="upload" size={24} />
-                    <span className="jp-drop-text">
-                      <strong>{t("apply.chooseCv")}</strong>
-                      <span>{t("apply.dropHint")}</span>
-                    </span>
-                  </>
-                )}
-              </button>
-            </Field>
-            <input
-              ref={pickRef}
-              type="file"
-              accept={CV_ACCEPT}
-              hidden
-              tabIndex={-1}
-              aria-hidden="true"
-              onChange={(e) => {
-                pick(e.target.files?.[0] ?? null);
-                // Picking the same file again after a rejection must still fire onChange.
-                e.target.value = "";
-              }}
-            />
-            {file && (
-              <Button variant="ghost" size="sm" icon="trash" onClick={() => pick(null)}>
-                {t("apply.removeFile")}
-              </Button>
-            )}
-
-            <Field
-              id="apply-cover"
-              label={t("apply.coverLabel")}
-              optional
-              hint={t("apply.coverCounter", {
-                length: cover.length.toLocaleString("vi-VN"),
-                max: COVER_MAX.toLocaleString("vi-VN"),
-              })}
-            >
-              <Textarea
-                id="apply-cover"
-                rows={6}
-                maxLength={COVER_MAX}
-                placeholder={t("apply.coverPlaceholder")}
-                value={cover}
-                onChange={(e) => setCover(e.target.value)}
-              />
-            </Field>
-          </section>
-        )}
-
-        {step === 2 && (
-          <section className="jp-wizard-pane" aria-labelledby="apply-step-review">
-            <h2 className="jp-wizard-title" id="apply-step-review" ref={stepRef} tabIndex={-1}>
-              {t("apply.review.title")}
-            </h2>
-            <p className="jp-wizard-lead">{t("apply.review.lead")}</p>
-
-            <dl className="jp-review-list">
-              <div>
-                <dt>{t("apply.position")}</dt>
-                <dd>{currentJob.title}</dd>
-              </div>
-              <div>
-                <dt>{t("apply.company")}</dt>
-                <dd>{currentJob.company.name}</dd>
-              </div>
-              <div>
-                <dt>{t("apply.review.candidate")}</dt>
-                <dd>{profileValue?.fullName || user?.fullName}</dd>
-              </div>
-              <div>
-                <dt>{t("apply.profile.email")}</dt>
-                <dd>{user?.email}</dd>
-              </div>
-              <div>
-                <dt>{t("apply.cvLabel")}</dt>
-                <dd>{file?.name ?? <StatusMark tone="danger">{t("apply.review.cvMissing")}</StatusMark>}</dd>
-              </div>
-              <div>
-                <dt>{t("apply.coverLabel")}</dt>
-                <dd className="jp-review-cover">
-                  {cover.trim() || <span className="jp-muted">{t("apply.review.coverEmpty")}</span>}
-                </dd>
-              </div>
-            </dl>
-
-            <p className="jp-review-note">
-              <Icon name="info" size={16} />
-              {t("apply.review.profileNote")}
-            </p>
-
-            {!profileReviewed && (
-              <Alert tone="warning">
-                {t("apply.profile.confirmMissing")}{" "}
-                <button type="button" className="jp-link" onClick={() => setStep(0)}>
-                  {t("apply.review.backToProfile")}
-                </button>
-              </Alert>
-            )}
-          </section>
-        )}
-
-        <div className="jp-wizard-actions">
-          <Button
-            variant="secondary"
-            onClick={step === 0 ? undefined : goBack}
-            disabled={step === 0 || sending}
-            type="button"
-            icon="arrowLeft"
-          >
-            {t("apply.back")}
-          </Button>
-          <span className="jp-wizard-progress">
-            {t("apply.wizard.progress", { current: step + 1, total: steps.length })}
-          </span>
+        <div className="jp-focus-foot">
+          {step === LAST_STEP && (
+            <Button variant="secondary" icon="arrowLeft" disabled={sending} onClick={() => setStep(0)}>
+              {t("apply.back")}
+            </Button>
+          )}
+          {step === LAST_STEP && <p className="jp-focus-note">{t("apply.review.final")}</p>}
           {step < LAST_STEP ? (
-            <Button
-              key="next"
-              type="button"
-              onClick={goNext}
-              disabled={step === 0 && !profileReviewed}
-              iconEnd="arrowRight"
-            >
+            <Button key="next" type="button" onClick={goNext} iconEnd="arrowRight">
               {t("apply.next")}
             </Button>
           ) : (
-            <Button
-              key="submit"
-              type="submit"
-              size="lg"
-              loading={sending}
-              className="jp-apply-submit"
-              disabled={!profileReviewed}
-            >
+            <Button key="submit" type="submit" loading={sending} className="jp-apply-submit">
               {sending ? t("apply.submitting") : t("apply.submit")}
             </Button>
           )}
         </div>
       </form>
-    </main>
+
+      {user && (
+        <ProfileDrawer
+          open={editing}
+          profile={profileValue}
+          userId={user.id}
+          onClose={() => setEditing(false)}
+          onChange={() => queryClient.invalidateQueries({ queryKey: queryKeys.profile(user.id) })}
+        />
+      )}
+      <ConfirmDialog
+        open={leaving}
+        title={t("apply.leaveTitle")}
+        confirmLabel={t("apply.exit")}
+        cancelLabel={t("apply.stay")}
+        onConfirm={() => navigate(jobHref)}
+        onClose={() => setLeaving(false)}
+      >
+        <p>{t("apply.leaveBody")}</p>
+      </ConfirmDialog>
+    </FocusShell>
   );
 }

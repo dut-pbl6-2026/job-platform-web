@@ -90,20 +90,10 @@ async function openApply(page: Page) {
   await offlineBackend(page);
   await signIn(page, "User");
   await page.goto("/jobs/seed-1/apply");
-  await expect(page.getByRole("heading", { name: "Gửi hồ sơ ứng tuyển" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "CV và lời nhắn" })).toBeVisible();
 }
 
-/** Step 1 is the profile review: confirm it before the CV step becomes reachable. */
-async function confirmProfile(page: Page) {
-  await page.getByRole("checkbox", { name: /Tôi đã kiểm tra/ }).check();
-  await page.getByRole("button", { name: "Tiếp tục" }).click();
-  await expect(page.getByRole("heading", { name: "Chọn CV và lời nhắn" })).toBeFocused();
-}
-
-async function openApplyDocuments(page: Page) {
-  await openApply(page);
-  await confirmProfile(page);
-}
+const openApplyDocuments = openApply;
 
 async function openApplyReview(page: Page) {
   await openApplyDocuments(page);
@@ -147,10 +137,9 @@ test("apply: success, then 409 on the same job", async ({ page }, testInfo) => {
   await expect(page.getByText(PDF.name)).toBeVisible(); // the success screen repeats the CV file name
   await shoot(page, testInfo, "apply-success");
 
-  // The mock store remembers the first application: the second one is a duplicate.
-  await openApplyReview(page);
-  await page.getByRole("button", { name: "Gửi hồ sơ", exact: true }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "đã nộp hồ sơ cho tin này" })).toBeVisible();
+  // The mock store remembers the first application: applying again shows that state, not a form.
+  await page.goto("/jobs/seed-1/apply");
+  await expect(page.getByText("Bạn đã nộp hồ sơ cho tin này rồi.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Xem đơn đã nộp" })).toBeVisible();
   await shoot(page, testInfo, "apply-duplicate");
 });
