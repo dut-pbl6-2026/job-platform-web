@@ -122,6 +122,8 @@ export function JobFormDialog({
   const [form, setForm] = useState<Form>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [step, setStep] = useState(0);
+  // Esc, the close button or a backdrop click on a form with typed content asks first (in the footer).
+  const [confirmingClose, setConfirmingClose] = useState(false);
   const stepRef = useRef<HTMLLegendElement>(null);
 
   const categories = useQuery({
@@ -157,6 +159,7 @@ export function JobFormDialog({
     filledFor.current = target;
     setStep(0);
     setErrors({});
+    setConfirmingClose(false);
     setForm(jobId && job.data ? formFromJob(job.data) : EMPTY);
   }, [open, jobId, job.data, client]);
 
@@ -188,6 +191,24 @@ export function JobFormDialog({
       onClose();
     },
   });
+
+  const baseline = jobId && job.data ? formFromJob(job.data) : EMPTY;
+  const dirty = (Object.keys(baseline) as (keyof Form)[]).some((key) => form[key] !== baseline[key]);
+
+  function requestClose() {
+    // The dialog also reports its own close after the parent has already closed it: nothing to ask.
+    if (!open) return;
+    if (confirmingClose) {
+      // Esc again while asking means "keep writing".
+      setConfirmingClose(false);
+      return;
+    }
+    if (dirty && !submit.isPending) {
+      setConfirmingClose(true);
+      return;
+    }
+    onClose();
+  }
 
   function set<K extends keyof Form>(key: K, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -252,49 +273,63 @@ export function JobFormDialog({
       title={t(editing ? "recruiter.post.editTitle" : "recruiter.post.title")}
       lead={t(editing ? "recruiter.post.editLead" : "recruiter.post.lead")}
       size="lg"
-      onClose={onClose}
+      onClose={requestClose}
       footer={
-        <>
-          <Button
-            variant="secondary"
-            type="button"
-            icon="arrowLeft"
-            onClick={goBack}
-            disabled={step === 0 || submit.isPending || loading || failed || missing}
-          >
-            {t("recruiter.post.wizard.back")}
-          </Button>
-          <span className="jp-wizard-progress">
-            {t("recruiter.post.wizard.progress", { current: step + 1, total: steps.length })}
-          </span>
-          {step < LAST_STEP ? (
+        confirmingClose ? (
+          <>
+            <span className="jp-wizard-progress" role="status">
+              {t("recruiter.post.discardQuestion")}
+            </span>
+            <Button variant="secondary" type="button" autoFocus onClick={() => setConfirmingClose(false)}>
+              {t("recruiter.post.keepEditing")}
+            </Button>
+            <Button variant="danger" type="button" onClick={onClose}>
+              {t("recruiter.post.discard")}
+            </Button>
+          </>
+        ) : (
+          <>
             <Button
-              key="next"
+              variant="secondary"
               type="button"
-              iconEnd="arrowRight"
-              onClick={goNext}
-              disabled={loading || failed || missing}
+              icon="arrowLeft"
+              onClick={goBack}
+              disabled={step === 0 || submit.isPending || loading || failed || missing}
             >
-              {t("recruiter.post.wizard.next")}
+              {t("recruiter.post.wizard.back")}
             </Button>
-          ) : (
-            <Button
-              key="submit"
-              type="submit"
-              form="job-form"
-              loading={submit.isPending}
-              disabled={!companyId || loading || failed || missing}
-            >
-              {editing
-                ? submit.isPending
-                  ? t("recruiter.post.saving")
-                  : t("recruiter.post.save")
-                : submit.isPending
-                  ? t("recruiter.post.publishing")
-                  : t("recruiter.post.publish")}
-            </Button>
-          )}
-        </>
+            <span className="jp-wizard-progress">
+              {t("recruiter.post.wizard.progress", { current: step + 1, total: steps.length })}
+            </span>
+            {step < LAST_STEP ? (
+              <Button
+                key="next"
+                type="button"
+                iconEnd="arrowRight"
+                onClick={goNext}
+                disabled={loading || failed || missing}
+              >
+                {t("recruiter.post.wizard.next")}
+              </Button>
+            ) : (
+              <Button
+                key="submit"
+                type="submit"
+                form="job-form"
+                loading={submit.isPending}
+                disabled={!companyId || loading || failed || missing}
+              >
+                {editing
+                  ? submit.isPending
+                    ? t("recruiter.post.saving")
+                    : t("recruiter.post.save")
+                  : submit.isPending
+                    ? t("recruiter.post.publishing")
+                    : t("recruiter.post.publish")}
+              </Button>
+            )}
+          </>
+        )
       }
     >
       {loading && <SkeletonBlock height={320} />}

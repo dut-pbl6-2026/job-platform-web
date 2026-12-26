@@ -11,10 +11,15 @@ import { showToast } from "../lib/toastBus";
 
 const DURATIONS = [30, 45, 60, 90, 120];
 
+/** yyyy-mm-dd in the browser's own zone; toISOString would give the UTC date, a day behind after midnight in Vietnam. */
+function localDate(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
 function defaultDate(): string {
   const date = new Date();
   date.setDate(date.getDate() + 1);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  return localDate(date);
 }
 
 /**
@@ -133,7 +138,7 @@ export function InterviewDialog({
               id="interview-date"
               type="date"
               value={date}
-              min={new Date().toISOString().slice(0, 10)}
+              min={localDate(new Date())}
               onChange={(e) => setDate(e.target.value)}
             />
           </Field>
