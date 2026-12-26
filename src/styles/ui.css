@@ -1116,7 +1116,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--c-link); }
 
 .jp-icon-btn[aria-expanded="true"] { background: var(--c-hover); }
 .jp-modal-head .jp-icon-btn,
-.jp-icon-btn[aria-haspopup="menu"] { width: var(--tap); height: var(--tap); }
+.jp-icon-btn[aria-haspopup="menu"] { flex: none; width: var(--tap); height: var(--tap); }
 
 /* A labelled menu button: reads as a control (border and chevron), used for a status that can change. */
 .jp-menu-btn {

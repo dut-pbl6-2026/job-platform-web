@@ -8,6 +8,7 @@
   height: 100dvh;
   display: grid;
   grid-template-rows: 64px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   background: var(--c-ground);
 }
 
@@ -236,6 +237,7 @@
   .jp-focus-summary { padding-left: var(--sp-3); }
   .jp-focus-summary span { display: none; }
   .jp-focus-main { padding: var(--sp-3); }
+  .jp-focus-main > .jp-wizard-steps .jp-wizard-step { min-width: 0; }
   .jp-focus-card { flex-basis: auto; flex-grow: 1; }
   .jp-focus-body { padding: var(--sp-4); }
   .jp-apply-cols { grid-template-columns: minmax(0, 1fr); }
