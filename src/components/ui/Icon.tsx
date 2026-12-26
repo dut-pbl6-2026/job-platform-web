@@ -18,12 +18,14 @@ const PATHS = {
     </>
   ),
   chevronDown: <path d="M6 9l6 6 6-6" />,
+  chevronUp: <path d="M6 15l6-6 6 6" />,
   chevronLeft: <path d="M15 6l-6 6 6 6" />,
   chevronRight: <path d="M9 6l6 6-6 6" />,
   arrowLeft: <path d="M19 12H5M11 6l-6 6 6 6" />,
   arrowRight: <path d="M5 12h14M13 6l6 6-6 6" />,
   sortDown: <path d="M8 5v14M4.5 15.5L8 19l3.5-3.5M14 7h6M14 12h4M14 17h2" />,
   sortUp: <path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M14 7h2M14 12h4M14 17h6" />,
+  bookmark: <path d="M6 4h12v16l-6-4-6 4z" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   x: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
   alert: (

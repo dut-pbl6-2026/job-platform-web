@@ -7,6 +7,7 @@ import { AccountMenu } from "./AccountMenu";
 import { NotificationBell } from "../NotificationBell";
 import { Icon } from "./Icon";
 import { DevTag, cx } from "./controls";
+import { BrandLogo } from "./Brand";
 
 type Item = { to: string; label: string; match: (path: string) => boolean; dev?: boolean };
 
@@ -37,6 +38,7 @@ export function TopBar({ compact = false }: { compact?: boolean }) {
     });
   }
   if (isAuthenticated && isUser(user?.role)) {
+    items.push({ to: "/saved-jobs", label: t("nav.savedJobs"), match: (p) => p.startsWith("/saved-jobs") });
     items.push({ to: "/applications", label: t("nav.myApplications"), match: (p) => p.startsWith("/applications") });
     items.push({ to: "/interviews", label: t("nav.interviews"), match: (p) => p.startsWith("/interviews") });
   }
@@ -55,8 +57,7 @@ export function TopBar({ compact = false }: { compact?: boolean }) {
     >
       <div className="jp-shell-bar">
         <Link to="/" className="jp-mark" aria-label={t("nav.homeLabel")}>
-          <b aria-hidden="true">jp</b>
-          <span aria-hidden="true">jobplatform</span>
+          <BrandLogo />
         </Link>
 
         <nav id="jp-nav" className="jp-nav" aria-label={t("nav.mainLabel")}>

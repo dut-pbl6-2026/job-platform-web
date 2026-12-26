@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
+import { seedSession } from "./support/session";
 
 type Role = "User" | "Recruiter";
 
@@ -13,7 +14,7 @@ async function offlineBackend(page: Page) {
 }
 
 async function signIn(page: Page, role: Role) {
-  await page.addInitScript(() => localStorage.setItem("accessToken", "e2e-token"));
+  await seedSession(page);
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({
       json: {
@@ -294,6 +295,10 @@ test("status filter is in the URL and is sent to the API", async ({ page }) => {
 test("the application page shows the cover letter, the CV in the page and the score report without advice", async ({
   page,
 }) => {
+  // No built-in PDF viewer, whichever browser runs the suite, so the pdf.js path is the one checked.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "pdfViewerEnabled", { configurable: true, get: () => false });
+  });
   await offlineBackend(page);
   await signIn(page, "Recruiter");
   await mockApplications(page);
@@ -321,12 +326,14 @@ test("the application page shows the cover letter, the CV in the page and the sc
   await expect(page.getByRole("heading", { level: 1, name: "Trần Thị Bình" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Thư ứng tuyển" })).toBeVisible();
   await expect(page.getByText("Tôi có 3 năm làm React.")).toBeVisible();
+  await page.getByRole("tab", { name: "Điểm phù hợp AI" }).click();
   await expect(page.getByRole("heading", { name: "Điểm phù hợp AI" })).toBeVisible();
   await expect(page.getByText("Rất phù hợp")).toBeVisible();
   // The report is the candidate-facing one minus the improvement advice.
   await expect(page.getByText("Gợi ý cải thiện CV")).toHaveCount(0);
   await expect(page.getByText("Add measurable results to your CV.")).toHaveCount(0);
 
+  await page.getByRole("tab", { name: "Hồ sơ" }).click();
   // The CV is rendered by the app itself, so it shows even where the browser has no PDF viewer.
   await expect(page.locator("canvas.jp-cv-page").first()).toBeVisible({ timeout: 15_000 });
 });

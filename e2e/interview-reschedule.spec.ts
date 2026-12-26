@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { seedSession } from "./support/session";
 
 const INTERVIEW_ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
 
@@ -37,7 +38,7 @@ function interview(extra: Record<string, unknown> = {}) {
 async function interviewsPage(page: Page, first: Record<string, unknown>) {
   await page.clock.setFixedTime(new Date("2026-12-10T03:00:00Z"));
   await page.route("**/api/**", (route) => route.abort("connectionrefused"));
-  await page.addInitScript(() => localStorage.setItem("accessToken", "e2e-token"));
+  await seedSession(page);
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({
       json: {
@@ -106,11 +107,11 @@ test("the recruiter moves an interview to a new time and the candidate is mailed
   await expect(dialog.getByLabel("Ngày")).toHaveValue("2026-12-15");
   await expect(dialog.getByLabel("Giờ")).toHaveValue("09:00");
   await dialog.getByLabel("Giờ").fill("10:30");
-  await dialog.getByRole("button", { name: "Lưu và gửi thư" }).click();
+  await dialog.getByRole("button", { name: "Lưu lịch mới" }).click();
 
   await expect
     .poll(() => puts)
     .toEqual([{ startsAtUtc: "2026-12-15T03:30:00.000Z", durationMinutes: 45, sendUpdate: true }]);
-  await expect(page.getByText("Đã đổi lịch và gửi thư cho ứng viên.")).toBeVisible();
+  await expect(page.getByText("Đã đổi lịch phỏng vấn.")).toBeVisible();
   await expect(dialog).toHaveCount(0);
 });

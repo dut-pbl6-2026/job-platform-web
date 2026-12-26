@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecruiterShell } from "../components/RecruiterShell";
 import { InterviewCalendar } from "../components/InterviewCalendar";
-import { RescheduleInterviewDialog } from "../components/RescheduleInterviewDialog";
+import { InterviewRescheduleDialog } from "../components/InterviewRescheduleDialog";
 import { Alert, Button, Modal, SkeletonBlock } from "../components/ui";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { cancelInterview, listInterviews, rescheduleInterview, type Interview } from "../lib/engagementApi";
@@ -87,20 +87,6 @@ export default function RecruiterInterviewsPage() {
         />
       )}
 
-      <RescheduleInterviewDialog
-        interview={rescheduling}
-        onClose={() => setRescheduling(null)}
-        onSaved={(result) => {
-          showToast({
-            title: result.inviteSent
-              ? t("recruiter.interview.rescheduledAndMailed")
-              : t("recruiter.interview.rescheduledNoMail"),
-            kind: result.inviteSent ? "success" : "warning",
-          });
-          refresh();
-        }}
-      />
-
       <Modal
         open={Boolean(cancelling)}
         title={t("recruiter.interview.cancelTitle")}
@@ -127,6 +113,8 @@ export default function RecruiterInterviewsPage() {
           })}
         </p>
       </Modal>
+
+      <InterviewRescheduleDialog interview={rescheduling} onClose={() => setRescheduling(null)} onDone={refresh} />
     </RecruiterShell>
   );
 }
