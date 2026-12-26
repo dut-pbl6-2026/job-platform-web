@@ -1,5 +1,6 @@
 import i18n from "../i18n";
-export type ApplicationStatus = "pending" | "reviewed" | "shortlisted" | "accepted" | "rejected";
+/** `cancelled` is set by app-svc only, when the job is deleted while the application is still open. */
+export type ApplicationStatus = "pending" | "reviewed" | "shortlisted" | "accepted" | "rejected" | "cancelled";
 
 export interface StatusHistoryEntry {
   id: string;
@@ -46,7 +47,11 @@ export interface PaginatedApplications {
   totalPages: number;
 }
 
+/** The recruiter workflow, in order: filters, pipeline columns and charts. `cancelled` is not a step in it. */
 export const APPLICATION_STATUSES: ApplicationStatus[] = ["pending", "reviewed", "shortlisted", "accepted", "rejected"];
+
+/** Every status app-svc can return. */
+export const KNOWN_APPLICATION_STATUSES: ApplicationStatus[] = [...APPLICATION_STATUSES, "cancelled"];
 
 /** app-svc invites only applications still in the recruiter's hands (APPLICATION_NOT_INTERVIEWABLE otherwise). */
 export function canScheduleInterview(status: ApplicationStatus): boolean {
@@ -70,5 +75,8 @@ export const STATUS_LABEL: Record<ApplicationStatus, string> = {
   },
   get rejected() {
     return i18n.t("applications.status.rejected");
+  },
+  get cancelled() {
+    return i18n.t("applications.status.cancelled");
   },
 };

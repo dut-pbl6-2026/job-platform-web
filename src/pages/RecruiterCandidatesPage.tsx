@@ -40,6 +40,7 @@ const COLUMN_COLORS: Record<ApplicationStatus, string> = {
   shortlisted: "var(--c-navy-line)",
   accepted: "var(--c-success)",
   rejected: "var(--c-danger)",
+  cancelled: "var(--c-muted)",
 };
 
 /** app-svc's largest page. Further pages load on request ("Tải thêm hồ sơ"), never automatically. */
@@ -175,6 +176,7 @@ export default function RecruiterCandidatesPage() {
       shortlisted: [],
       accepted: [],
       rejected: [],
+      cancelled: [],
     };
     for (const application of applications) map[application.status].push(application);
     return map;
@@ -461,7 +463,15 @@ export default function RecruiterCandidatesPage() {
                           </div>
 
                           {next.length === 0 && (
-                            <StatusMark tone={application.status === "rejected" ? "danger" : "success"}>
+                            <StatusMark
+                              tone={
+                                application.status === "rejected"
+                                  ? "danger"
+                                  : application.status === "cancelled"
+                                    ? "neutral"
+                                    : "success"
+                              }
+                            >
                               {t("recruiter.candidates.closed")}
                             </StatusMark>
                           )}

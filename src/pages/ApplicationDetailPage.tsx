@@ -121,13 +121,16 @@ export default function ApplicationDetailPage() {
             : t("applications.jobGone")
         }
         actions={
-          app.jobId ? (
+          // A cancelled application's job was deleted: its page is a 404.
+          app.jobId && app.status !== "cancelled" ? (
             <ButtonLink to={`/jobs/${app.jobId}`} variant="secondary">
               {t("applications.detail.viewJob")}
             </ButtonLink>
           ) : undefined
         }
       />
+
+      {app.status === "cancelled" && <Alert tone="info">{t("applications.detail.cancelledNote")}</Alert>}
 
       <div className="jp-detail-grid">
         <div className="jp-detail-main">
@@ -150,7 +153,8 @@ export default function ApplicationDetailPage() {
                     <span className="jp-history-status">
                       <ApplicationStatusMark status={h.status} />
                     </span>
-                    {h.note && <span className="jp-history-note">{h.note}</span>}
+                    {/* "cancelled" is set by app-svc itself, with an English note; the banner above explains it. */}
+                    {h.note && h.status !== "cancelled" && <span className="jp-history-note">{h.note}</span>}
                   </li>
                 ))}
               </ol>

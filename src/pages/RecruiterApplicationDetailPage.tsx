@@ -130,7 +130,17 @@ export default function RecruiterApplicationDetailPage() {
       {app && (
         <div className="jp-app-detail">
           <div className="jp-app-detail-bar">
-            <StatusMark tone={app.status === "rejected" ? "danger" : app.status === "accepted" ? "success" : "info"}>
+            <StatusMark
+              tone={
+                app.status === "rejected"
+                  ? "danger"
+                  : app.status === "accepted"
+                    ? "success"
+                    : app.status === "cancelled"
+                      ? "neutral"
+                      : "info"
+              }
+            >
               {STATUS_LABEL[app.status]}
             </StatusMark>
             <span className="jp-apps-email">{app.applicantEmail ?? ""}</span>

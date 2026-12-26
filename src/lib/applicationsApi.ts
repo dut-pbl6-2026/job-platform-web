@@ -5,7 +5,7 @@ import { unwrap, pickStr, pickNum, toOneBased, fromOneBased, shouldUseMock, http
 import { MOCK_JOBS } from "../mocks/jobsMock";
 import type { Application, ApplicationStatus, PaginatedApplications, StatusHistoryEntry } from "../types/application";
 import type { ResumeScore } from "../types/resumeScore";
-import { APPLICATION_STATUSES } from "../types/application";
+import { KNOWN_APPLICATION_STATUSES } from "../types/application";
 
 const STORE_KEY = "jp.mock.applications";
 export const CV_MAX_BYTES = 5 * 1024 * 1024;
@@ -41,7 +41,7 @@ function saveStore(items: Application[]) {
 
 function asStatus(raw: unknown): ApplicationStatus {
   const s = String(raw || "pending").toLowerCase();
-  return (APPLICATION_STATUSES as string[]).includes(s) ? (s as ApplicationStatus) : "pending";
+  return (KNOWN_APPLICATION_STATUSES as string[]).includes(s) ? (s as ApplicationStatus) : "pending";
 }
 
 function normalizeHistory(raw: unknown): StatusHistoryEntry | null {
