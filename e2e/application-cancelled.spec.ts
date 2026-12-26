@@ -56,4 +56,5 @@ test("a cancelled application explains why and does not link to the removed job"
 
   await expect(page.getByText("Nhà tuyển dụng đã gỡ tin này nên hồ sơ của bạn được đóng lại.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Xem việc làm" })).toHaveCount(0);
+  await expect(page.getByText("Job removed")).toHaveCount(0);
 });
