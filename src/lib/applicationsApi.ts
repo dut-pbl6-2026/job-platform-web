@@ -90,6 +90,7 @@ export function normalizeApplication(raw: unknown): Application {
     updatedAt:
       pickStr(o, "updatedAt", "updated_at") || pickStr(o, "createdAt", "created_at") || new Date().toISOString(),
     statusHistory,
+    pipelineStageId: pickStr(o, "pipelineStageId") ?? null,
   };
 }
 
@@ -142,7 +143,10 @@ export async function submitApplication(payload: {
     const existing = loadStore();
     if (existing.some((a) => a.applicantId === payload.applicantId && a.jobId === payload.jobId)) {
       const err = Object.assign(new Error(i18n.t("applications.submit.duplicate")), {
-        response: { status: 409, data: { message: i18n.t("applications.submit.duplicateBody") } },
+        response: {
+          status: 409,
+          data: { errorCode: "ALREADY_APPLIED", message: i18n.t("applications.submit.duplicateBody") },
+        },
       });
       throw err;
     }

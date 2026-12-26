@@ -1,9 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Alert, Button, Field, Input, Modal, Textarea } from "../components/ui";
 import { fetchEmailTemplates, sendApplicationEmail } from "../lib/engagementApi";
-import { apiErrorMessage } from "../lib/http";
+import { apiErrorMessage, httpStatus } from "../lib/http";
+import { newIdempotencyKey } from "../lib/idempotency";
 import type { Application } from "../types/application";
 
 const SUBJECT_MAX = 200;
@@ -23,7 +24,7 @@ export function EmailComposerDialog({
   open: boolean;
   application: Application | null;
   onClose: () => void;
-  onSent: () => void;
+  onSent: (threadId: string | null) => void;
 }) {
   const { t } = useTranslation();
   const [templateId, setTemplateId] = useState("");
@@ -55,13 +56,25 @@ export function EmailComposerDialog({
     setBody(found.body);
   }
 
+  // One key per distinct message: retrying the same one must not send it twice.
+  const draft = useRef({ signature: "", key: "" });
+
   const send = useMutation({
-    mutationFn: () => sendApplicationEmail(application!.id, { subject: subject.trim(), body: body.trim() }),
-    onSuccess: () => {
-      onSent();
+    mutationFn: () => {
+      const input = { subject: subject.trim(), body: body.trim() };
+      const signature = JSON.stringify([application!.id, input]);
+      if (draft.current.signature !== signature) draft.current = { signature, key: newIdempotencyKey() };
+      return sendApplicationEmail(application!.id, input, draft.current.key);
+    },
+    onSuccess: (result) => {
+      draft.current = { signature: "", key: "" };
+      onSent(result.threadId);
       onClose();
     },
-    onError: (ex: unknown) => setError(apiErrorMessage(ex, t("recruiter.email.failed"))),
+    onError: (ex: unknown) =>
+      setError(
+        httpStatus(ex) === 502 ? t("recruiter.email.mailDown") : apiErrorMessage(ex, t("recruiter.email.failed")),
+      ),
   });
 
   function onSubmit(event: FormEvent) {

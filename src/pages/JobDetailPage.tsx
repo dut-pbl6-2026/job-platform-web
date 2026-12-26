@@ -22,6 +22,7 @@ import { loginUrl } from "../lib/redirect";
 import { loadErrorMessage } from "../lib/http";
 import { categoryLabel, jobStatusLabel } from "../lib/labels";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
+import { SaveJobButton } from "../components/SaveJobButton";
 
 // Internal signal only: the page renders its own translated copy for this case, so the message is not shown.
 class JobNotFoundError extends Error {
@@ -164,6 +165,7 @@ export default function JobDetailPage() {
                 <ButtonLink size="lg" block to={`/jobs/${job.id}/apply`}>
                   {t("jobs.detail.applyNow")}
                 </ButtonLink>
+                <SaveJobButton jobId={job.id} title={job.title} labelled />
               </div>
             )}
             {!isAuthenticated && (

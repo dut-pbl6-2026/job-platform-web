@@ -104,6 +104,9 @@ export interface Job {
   updatedAt: string;
   recruiterId?: string;
   skills?: string[];
+  /** Set on the recruiter list: the company's jobs, who posted them and whether I may edit. */
+  postedByMe?: boolean;
+  canManage?: boolean;
 }
 
 export type FacetBucket = { value: string; count: number };
