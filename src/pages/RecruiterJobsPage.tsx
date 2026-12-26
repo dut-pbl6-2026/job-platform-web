@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecruiterShell } from "../components/RecruiterShell";
 import { JobFormDialog } from "../components/JobFormDialog";
-import { Alert, Button, EmptyState, FilterChip, Pagination, SkeletonRows } from "../components/ui";
+import { Alert, Button, ButtonLink, EmptyState, FilterChip, Pagination, SkeletonRows } from "../components/ui";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { formatDate } from "../lib/dates";
 import { apiErrorMessage, loadErrorMessage } from "../lib/http";
@@ -173,6 +173,9 @@ export default function RecruiterJobsPage() {
                   <tr key={job.id}>
                     <td>
                       <Link to={`/jobs/${job.id}`}>{job.title}</Link>
+                      {job.postedByMe === false && (
+                        <span className="jp-recruiter-poster">{t("recruiter.jobs.byColleague")}</span>
+                      )}
                     </td>
                     <td data-label={t("recruiter.jobs.colLocation")}>{locationLabel(job.location)}</td>
                     <td data-label={t("recruiter.jobs.colStatus")}>{jobStatusLabel(job.status)}</td>
@@ -181,19 +184,28 @@ export default function RecruiterJobsPage() {
                       <Link to={`/recruiter/jobs/${job.id}/applications`}>{t("recruiter.jobs.viewApplicants")}</Link>
                     </td>
                     <td className="jp-recruiter-row-actions" data-label={t("recruiter.jobs.colActions")}>
-                      <Button variant="secondary" size="sm" onClick={() => openDialog(job.id)}>
-                        {t("recruiter.jobs.edit")}
-                      </Button>
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        onClick={() => {
-                          remove.reset();
-                          setRemoving(job);
-                        }}
-                      >
-                        {t("recruiter.jobs.remove")}
-                      </Button>
+                      <ButtonLink variant="secondary" size="sm" to={`/recruiter/jobs/${job.id}/team`}>
+                        {t("collab.job.title")}
+                      </ButtonLink>
+                      {job.canManage === false ? (
+                        <span className="jp-muted jp-recruiter-poster">{t("recruiter.jobs.cannotManage")}</span>
+                      ) : (
+                        <>
+                          <Button variant="secondary" size="sm" onClick={() => openDialog(job.id)}>
+                            {t("recruiter.jobs.edit")}
+                          </Button>
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            onClick={() => {
+                              remove.reset();
+                              setRemoving(job);
+                            }}
+                          >
+                            {t("recruiter.jobs.remove")}
+                          </Button>
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))}

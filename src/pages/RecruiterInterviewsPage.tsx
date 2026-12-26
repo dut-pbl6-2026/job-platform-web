@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecruiterShell } from "../components/RecruiterShell";
 import { InterviewCalendar } from "../components/InterviewCalendar";
+import { InterviewRescheduleDialog } from "../components/InterviewRescheduleDialog";
 import { Alert, Button, Modal, SkeletonBlock } from "../components/ui";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { cancelInterview, listInterviews, type Interview } from "../lib/engagementApi";
@@ -15,6 +16,7 @@ export default function RecruiterInterviewsPage() {
   useDocumentTitle(t("recruiter.documentTitles.interviews"));
   const queryClient = useQueryClient();
   const [cancelling, setCancelling] = useState<Interview | null>(null);
+  const [rescheduling, setRescheduling] = useState<Interview | null>(null);
 
   const interviews = useQuery({
     queryKey: ["recruiter", "interviews"],
@@ -59,6 +61,7 @@ export default function RecruiterInterviewsPage() {
           viewer="recruiter"
           onCancel={setCancelling}
           cancellingId={cancel.isPending ? (cancel.variables ?? null) : null}
+          onReschedule={setRescheduling}
         />
       )}
 
@@ -88,6 +91,12 @@ export default function RecruiterInterviewsPage() {
           })}
         </p>
       </Modal>
+
+      <InterviewRescheduleDialog
+        interview={rescheduling}
+        onClose={() => setRescheduling(null)}
+        onDone={() => void queryClient.invalidateQueries({ queryKey: ["recruiter", "interviews"] })}
+      />
     </RecruiterShell>
   );
 }
