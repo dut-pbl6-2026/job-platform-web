@@ -115,7 +115,11 @@ export default function ApplicationDetailPage() {
       <PageHead
         back={<BackLink to="/applications">{t("nav.myApplications")}</BackLink>}
         title={app.jobTitle || t("applications.detail.fallbackTitle")}
-        lead={[company, app.location ? locationLabel(app.location) : null].filter(Boolean).join(" · ") || undefined}
+        lead={
+          app.jobTitle
+            ? [company, app.location ? locationLabel(app.location) : null].filter(Boolean).join(" · ") || undefined
+            : t("applications.jobGone")
+        }
         actions={
           app.jobId ? (
             <ButtonLink to={`/jobs/${app.jobId}`} variant="secondary">
