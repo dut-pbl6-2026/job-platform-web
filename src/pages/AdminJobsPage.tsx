@@ -31,6 +31,7 @@ import {
 } from "../lib/adminApi";
 import { timeAgo } from "../lib/jobsApi";
 import { formatDate } from "../lib/dates";
+import { forgetJob, refreshJobListsLater } from "../lib/forgetJob";
 import { apiErrorMessage, httpStatus, loadErrorMessage } from "../lib/http";
 import { categoryLabel, jobStatusLabel } from "../lib/labels";
 import { queryKeys } from "../lib/queryClient";
@@ -116,17 +117,23 @@ export default function AdminJobsPage() {
     setDone(null);
   }
 
-  async function refresh(jobId?: string) {
-    if (jobId) {
+  /**
+   * The admin lists read job-svc and reload now. The public lists read search-svc, which catches up a
+   * few seconds later: a removed job leaves them at once, any other change reloads them after a delay.
+   */
+  async function refresh(jobId: string, change: "removed" | "changed") {
+    queryClient.removeQueries({ queryKey: queryKeys.adminJob(jobId) });
+    if (change === "removed") {
+      forgetJob(queryClient, jobId);
+    } else {
       queryClient.removeQueries({ queryKey: queryKeys.job(jobId) });
-      queryClient.removeQueries({ queryKey: queryKeys.adminJob(jobId) });
+      refreshJobListsLater(queryClient);
     }
-    void queryClient.invalidateQueries({ queryKey: queryKeys.allJobs });
     void queryClient.invalidateQueries({ queryKey: queryKeys.adminStats });
     await queryClient.invalidateQueries({ queryKey: queryKeys.allAdminJobs });
   }
 
-  async function run(jobId: string, action: () => Promise<string>, fallback: string) {
+  async function run(jobId: string, change: "removed" | "changed", action: () => Promise<string>, fallback: string) {
     setBusyId(jobId);
     setActionErr(null);
     setDone(null);
@@ -135,10 +142,10 @@ export default function AdminJobsPage() {
       setOpen(null);
       setReason("");
       setDone(message);
-      await refresh(jobId);
+      await refresh(jobId, change);
     } catch (e: unknown) {
       const status = httpStatus(e);
-      if (status === 404 || status === 409) void refresh(jobId);
+      if (status === 404 || status === 409) void refresh(jobId, status === 404 ? "removed" : "changed");
       setActionErr(
         status === 404
           ? t("admin.jobs.gone")
@@ -160,6 +167,7 @@ export default function AdminJobsPage() {
     setReasonErr(null);
     void run(
       job.id,
+      "removed",
       async () => {
         await takedownAdminJob(job.id, reason);
         return t("admin.jobs.takenDown", { title: job.title });
@@ -173,7 +181,7 @@ export default function AdminJobsPage() {
     setOpen(null);
     setActionErr(null);
     setDone(t("admin.jobs.saved", { title: input.title }));
-    await refresh(jobId);
+    await refresh(jobId, "changed");
   }
 
   const showing = status ? jobStatusLabel(status).toLowerCase() : null;
@@ -406,6 +414,7 @@ export default function AdminJobsPage() {
                         onConfirm={() =>
                           void run(
                             job.id,
+                            "changed",
                             async () => {
                               await restoreAdminJob(job.id);
                               return t("admin.jobs.restored", { title: job.title });
@@ -428,6 +437,7 @@ export default function AdminJobsPage() {
                         onConfirm={() =>
                           void run(
                             job.id,
+                            "removed",
                             async () => {
                               await hardDeleteAdminJob(job.id);
                               return t("admin.jobs.purged", { title: job.title });

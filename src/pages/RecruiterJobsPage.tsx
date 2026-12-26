@@ -9,6 +9,7 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { formatDate } from "../lib/dates";
 import { apiErrorMessage, loadErrorMessage } from "../lib/http";
 import { jobStatusLabel, locationLabel } from "../lib/labels";
+import { forgetJob } from "../lib/forgetJob";
 import { deleteJob, fetchRecruiterJobs, type RecruiterJobStatus } from "../lib/jobsApi";
 import { showToast } from "../lib/toastBus";
 import type { Job } from "../types/job";
@@ -68,9 +69,10 @@ export default function RecruiterJobsPage() {
   const [removing, setRemoving] = useState<Job | null>(null);
   const remove = useMutation({
     mutationFn: (id: string) => deleteJob(id),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
       showToast({ title: t("recruiter.jobs.removed"), kind: "success" });
       setRemoving(null);
+      forgetJob(client, id);
       void client.invalidateQueries({ queryKey: ["recruiter", "jobs"] });
     },
   });
