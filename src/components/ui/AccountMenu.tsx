@@ -6,6 +6,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { isAdmin, isRecruiter, isUser } from "../../lib/roles";
 import { fetchMyProfile } from "../../lib/profileApi";
 import { queryKeys } from "../../lib/queryClient";
+import { currentTheme, setTheme, type Theme } from "../../lib/theme";
 import { safeHttpUrl } from "../../lib/safeUrl";
 import { cx } from "./controls";
 
@@ -31,6 +32,7 @@ export function AccountMenu({ onNavy = false }: { onNavy?: boolean }) {
   const [open, setOpen] = useState(false);
   const [openedAt, setOpenedAt] = useState(pathname);
   const [imageFailed, setImageFailed] = useState(false);
+  const [theme, setThemeState] = useState<Theme>(() => currentTheme());
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
@@ -74,14 +76,24 @@ export function AccountMenu({ onNavy = false }: { onNavy?: boolean }) {
   const name = user.fullName || user.email;
   const avatar = imageFailed ? null : safeHttpUrl(profile.data?.avatarUrl);
   const items: Item[] = [{ to: "/profile", label: t("accountMenu.profile") }];
+  items.push({ to: "/inbox", label: t("accountMenu.inbox") });
+  if (isUser(user.role)) items.push({ to: "/cv", label: t("accountMenu.cvBuilder") });
   if (isUser(user.role)) items.push({ to: "/applications", label: t("accountMenu.applications") });
+  if (isUser(user.role)) items.push({ to: "/saved-jobs", label: t("accountMenu.savedJobs") });
   if (isRecruiter(user.role)) items.push({ to: "/recruiter/company", label: t("accountMenu.company") });
   if (isAdmin(user.role)) items.push({ to: "/admin", label: t("accountMenu.admin") });
+  items.push({ to: "/settings/connected-apps", label: t("accountMenu.connectedApps") });
 
   async function signOut() {
     setOpen(false);
     await logout();
     nav("/login");
+  }
+
+  function toggleTheme() {
+    const next: Theme = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    setThemeState(next);
   }
 
   return (
@@ -122,6 +134,9 @@ export function AccountMenu({ onNavy = false }: { onNavy?: boolean }) {
               {item.label}
             </Link>
           ))}
+          <button type="button" role="menuitem" className="jp-account-item" onClick={toggleTheme}>
+            {theme === "dark" ? t("accountMenu.themeLight") : t("accountMenu.themeDark")}
+          </button>
           <button type="button" role="menuitem" className="jp-account-item jp-account-signout" onClick={signOut}>
             {t("nav.logout")}
           </button>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Field, Icon, Input, Modal, Select, SkeletonBlock, Textarea, WizardSteps } from "./ui";
 import { useAuth } from "../contexts/AuthContext";
 import i18n from "../i18n";
@@ -31,6 +31,8 @@ type Form = {
   experienceLevel: string;
   salaryMin: string;
   salaryMax: string;
+  /** Kept from the job when editing (mobile and admin can post USD); new web posts are VND. */
+  salaryCurrency: string;
   requirements: string;
   benefits: string;
 };
@@ -44,11 +46,13 @@ const EMPTY: Form = {
   experienceLevel: "Entry",
   salaryMin: "",
   salaryMax: "",
+  salaryCurrency: "VND",
   requirements: "",
   benefits: "",
 };
 
 const LAST_STEP = 2;
+const EDIT_KEY = ["job", "edit"] as const;
 
 function formFromJob(job: Job): Form {
   return {
@@ -60,6 +64,7 @@ function formFromJob(job: Job): Form {
     experienceLevel: toBackendExperienceLevel(job.experienceLevel),
     salaryMin: job.salaryMin > 0 ? String(job.salaryMin) : "",
     salaryMax: job.salaryMax > 0 ? String(job.salaryMax) : "",
+    salaryCurrency: job.salaryCurrency || "VND",
     requirements: job.requirements ?? "",
     benefits: job.benefits ?? "",
   };
@@ -112,6 +117,7 @@ export function JobFormDialog({
 }) {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const client = useQueryClient();
   const editing = Boolean(jobId);
   const [form, setForm] = useState<Form>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
@@ -124,19 +130,35 @@ export function JobFormDialog({
     staleTime: 5 * 60_000,
     enabled: open,
   });
+  // PUT sends the whole form, so the form must start from what the server holds now: every open
+  // fetches again (no cached copy is shown first), and the copy is dropped when the dialog closes.
   const job = useQuery({
-    queryKey: ["job", "edit", jobId ?? ""],
+    queryKey: [...EDIT_KEY, jobId ?? ""],
     queryFn: () => fetchJobById(jobId!),
     enabled: open && editing,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
-  // A fresh open starts at step 1 with the job's values (or an empty form); closing keeps nothing.
+  // A fresh open starts at step 1 with the job's values (or an empty form). The form is filled once
+  // per open: a later refetch must not wipe what the recruiter has typed since.
+  const filledFor = useRef<string | null>(null);
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      filledFor.current = null;
+      client.removeQueries({ queryKey: EDIT_KEY });
+      return;
+    }
+    const target = jobId ?? "";
+    if (filledFor.current === target) return;
+    if (jobId && !job.data) return;
+    filledFor.current = target;
     setStep(0);
     setErrors({});
     setForm(jobId && job.data ? formFromJob(job.data) : EMPTY);
-  }, [open, jobId, job.data]);
+  }, [open, jobId, job.data, client]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: step is the trigger; the effect only moves focus.
   useEffect(() => {
@@ -154,6 +176,10 @@ export function JobFormDialog({
       await createJob(payload);
     },
     onSuccess: () => {
+      if (jobId) {
+        client.removeQueries({ queryKey: [...EDIT_KEY, jobId] });
+        void client.invalidateQueries({ queryKey: queryKeys.job(jobId) });
+      }
       showToast({
         title: t(editing ? "recruiter.post.saved" : "recruiter.post.published"),
         kind: "success",
@@ -199,7 +225,7 @@ export function JobFormDialog({
       location: form.location.trim(),
       salaryMin: num(form.salaryMin),
       salaryMax: num(form.salaryMax),
-      salaryCurrency: "VND",
+      salaryCurrency: form.salaryCurrency,
       categoryId: form.categoryId || null,
       requirements: form.requirements.trim() || null,
       benefits: form.benefits.trim() || null,
@@ -214,7 +240,7 @@ export function JobFormDialog({
     { title: t("recruiter.post.wizard.publishTitle"), hint: t("recruiter.post.wizard.publishHint") },
   ];
   const categoryName = (categories.data ?? []).find((category) => category.id === form.categoryId)?.name;
-  const salaryPreview = formatSalary(Number(form.salaryMin) || 0, Number(form.salaryMax) || 0, "VND");
+  const salaryPreview = formatSalary(Number(form.salaryMin) || 0, Number(form.salaryMax) || 0, form.salaryCurrency);
 
   const loading = editing && job.isPending;
   const failed = editing && job.isError;
@@ -242,7 +268,13 @@ export function JobFormDialog({
             {t("recruiter.post.wizard.progress", { current: step + 1, total: steps.length })}
           </span>
           {step < LAST_STEP ? (
-            <Button key="next" type="button" icon="arrowRight" onClick={goNext} disabled={loading || failed || missing}>
+            <Button
+              key="next"
+              type="button"
+              iconEnd="arrowRight"
+              onClick={goNext}
+              disabled={loading || failed || missing}
+            >
               {t("recruiter.post.wizard.next")}
             </Button>
           ) : (
@@ -398,7 +430,7 @@ export function JobFormDialog({
                   <div className="jp-recruiter-row">
                     <Field
                       id="post-salary-min"
-                      label={t("recruiter.post.salaryMinLabel")}
+                      label={t("recruiter.post.salaryMinLabel", { currency: form.salaryCurrency })}
                       optional
                       error={errors.salaryMin}
                     >
@@ -411,7 +443,7 @@ export function JobFormDialog({
                     </Field>
                     <Field
                       id="post-salary-max"
-                      label={t("recruiter.post.salaryMaxLabel")}
+                      label={t("recruiter.post.salaryMaxLabel", { currency: form.salaryCurrency })}
                       optional
                       error={errors.salaryMax}
                     >

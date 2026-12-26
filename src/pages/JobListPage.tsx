@@ -25,6 +25,7 @@ import {
   SORT_OPTIONS,
   hasActiveFilters,
   parseSearchParams,
+  resolveCategory,
   splitCsv,
   toggleCsv,
 } from "../lib/searchFilters";
@@ -57,18 +58,41 @@ export default function JobListPage() {
   const drawerRef = useRef<HTMLDialogElement>(null);
   const boardRef = useRef<HTMLElement>(null);
 
+  const catsQuery = useQuery({ queryKey: queryKeys.categories, queryFn: fetchCategories });
+  const categories = (catsQuery.data ?? []).filter((c) => c.id && c.name);
+
+  // The URL names the category (`?category=IT`); search-svc filters by its id. A category in the URL
+  // is never sent as written: the jobs wait for the category list, and an unknown name is reported.
+  const selectedCategory = resolveCategory(params.category, categories);
+  const categoryProblem =
+    !params.category || selectedCategory
+      ? null
+      : catsQuery.isError
+        ? "failed"
+        : catsQuery.isPending
+          ? "loading"
+          : "unknown";
+  const searchParams = { ...params, category: selectedCategory?.id };
+
   const jobsQuery = useQuery({
-    queryKey: queryKeys.jobs(params),
-    queryFn: () => fetchJobs(params),
+    queryKey: queryKeys.jobs(searchParams),
+    queryFn: () => fetchJobs(searchParams),
+    enabled: categoryProblem === null,
     // Keep the current rows on screen while the next filter or page loads, instead of a blank board.
     placeholderData: (previous) => previous,
   });
-  const catsQuery = useQuery({ queryKey: queryKeys.categories, queryFn: fetchCategories });
 
-  const data = jobsQuery.data;
+  const data = categoryProblem ? undefined : jobsQuery.data;
   const items = data?.items ?? [];
   const err = jobsQuery.isError ? loadErrorMessage(jobsQuery.error, t("jobs.listWhat")) : null;
-  const categories = (catsQuery.data ?? []).filter((c) => c.id && c.name);
+
+  // Old links carry the category id: show the readable name instead, without a new history entry.
+  useEffect(() => {
+    if (!selectedCategory || params.category === selectedCategory.name) return;
+    const next = new URLSearchParams(sp);
+    next.set("category", selectedCategory.name);
+    setSp(next, { replace: true });
+  }, [selectedCategory, params.category, sp, setSp]);
 
   useEffect(() => {
     const dialog = drawerRef.current;
@@ -109,10 +133,9 @@ export default function JobListPage() {
   // One removable chip per active filter, in the order the filters appear on screen.
   const chips: { key: string; label: string; clear: Patch }[] = [];
   if (params.category) {
-    const name = categories.find((c) => c.id === params.category)?.name;
     chips.push({
       key: "cat",
-      label: name ? categoryLabel(name) : t("jobs.chip.category"),
+      label: selectedCategory ? categoryLabel(selectedCategory.name) : t("jobs.chip.category"),
       clear: { category: undefined },
     });
   }
@@ -120,7 +143,7 @@ export default function JobListPage() {
   if (params.minSalary != null || params.maxSalary != null) {
     chips.push({
       key: "sal",
-      label: formatSalary(params.minSalary ?? 0, params.maxSalary ?? 0, params.salaryCurrency),
+      label: formatSalary(params.minSalary ?? 0, params.maxSalary ?? 0, "VND"),
       clear: { minSalary: undefined, maxSalary: undefined },
     });
   }
@@ -164,12 +187,13 @@ export default function JobListPage() {
       <main className="jp-page jp-jobs">
         <CategoryRow
           categories={categories}
-          selectedId={params.category}
+          selectedName={selectedCategory?.name}
           facets={data?.facets}
-          loadFailed={catsQuery.isError}
+          // With a category in the URL the board says it instead, next to the jobs it holds back.
+          loadFailed={catsQuery.isError && categoryProblem !== "failed"}
           retrying={catsQuery.isFetching}
           onRetry={() => void catsQuery.refetch()}
-          onSelect={(id) => update({ category: id })}
+          onSelect={(name) => update({ category: name })}
         />
 
         <div className="jp-jobs-grid">
@@ -250,7 +274,38 @@ export default function JobListPage() {
               </Alert>
             )}
 
-            {jobsQuery.isPending && (
+            {categoryProblem === "failed" && (
+              <Alert
+                tone="error"
+                action={
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={catsQuery.isFetching}
+                    onClick={() => void catsQuery.refetch()}
+                  >
+                    {catsQuery.isFetching ? t("jobs.retrying") : t("jobs.retry")}
+                  </Button>
+                }
+              >
+                {t("categories.loadFailed")}
+              </Alert>
+            )}
+
+            {categoryProblem === "unknown" && (
+              <Alert
+                tone="warning"
+                action={
+                  <Button variant="secondary" size="sm" onClick={() => update({ category: undefined })}>
+                    {t("jobs.dropCategory")}
+                  </Button>
+                }
+              >
+                {t("jobs.categoryUnknown")}
+              </Alert>
+            )}
+
+            {(categoryProblem === null || categoryProblem === "loading") && jobsQuery.isPending && (
               <div className="jp-board">
                 <SkeletonRows rows={8} label={t("jobs.loadingBoard")} />
               </div>
