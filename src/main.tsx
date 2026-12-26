@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 // Imported first: the resources must be ready before any module calls t() at import time.
 import "./i18n";
 import App from "./App";
+import { migrateLegacyTokens } from "./lib/api";
 import { MOCKS_ENABLED } from "./lib/config";
 import { applyStoredTheme } from "./lib/theme";
 import "./styles/fonts.css";
@@ -41,6 +42,8 @@ if (!MOCKS_ENABLED) {
   }
 }
 
+// Before the first request: a session kept in localStorage by an older build moves into the cookie.
+migrateLegacyTokens();
 applyStoredTheme();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(

@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
+import { seedSession } from "./support/session";
 
 type Role = "User" | "Recruiter";
 
@@ -30,7 +31,7 @@ async function offlineBackend(page: Page) {
 }
 
 async function signIn(page: Page, role: Role) {
-  await page.addInitScript(() => localStorage.setItem("accessToken", "e2e-token"));
+  await seedSession(page);
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({
       json: {

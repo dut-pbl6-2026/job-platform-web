@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { seedSession } from "./support/session";
 
 const JOB_ID = "55555555-5555-4555-8555-555555555555";
 const OTHER_ID = "77777777-7777-4777-8777-777777777777";
@@ -46,7 +47,7 @@ function searchDocument(id: string, title: string) {
 
 async function signInAsRecruiter(page: Page) {
   await page.route("**/api/**", (route) => route.abort("connectionrefused"));
-  await page.addInitScript(() => localStorage.setItem("accessToken", "e2e-token"));
+  await seedSession(page);
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({
       json: {

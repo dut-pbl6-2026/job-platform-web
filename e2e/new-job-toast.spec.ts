@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { seedSession } from "./support/session";
 
 /**
  * The signed-in shell polls the 20 newest jobs every 30 s and announces new ones. A job deleted from
@@ -26,7 +27,7 @@ async function signedInWithJobs(page: Page) {
   let items = catalogue.slice(0, 20);
   await page.clock.install({ time: NOW });
   await page.route("**/api/**", (route) => route.abort("connectionrefused"));
-  await page.addInitScript(() => localStorage.setItem("accessToken", "e2e-token"));
+  await seedSession(page);
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({
       json: { id: "e2e-User", email: "user@e2e.local", fullName: "Ứng viên thử", role: "User", isActive: true },

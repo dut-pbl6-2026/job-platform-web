@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { seedSession } from "./support/session";
 
 const JOB_ID = "55555555-5555-4555-8555-555555555555";
 
@@ -23,7 +24,7 @@ const PDF = { name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from("
 
 async function signInAsCandidate(page: Page) {
   await page.route("**/api/**", (route) => route.abort("connectionrefused"));
-  await page.addInitScript(() => localStorage.setItem("accessToken", "e2e-token"));
+  await seedSession(page);
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({
       json: { id: "e2e-User", email: "user@e2e.local", fullName: "Ứng viên thử", role: "User", isActive: true },

@@ -6,7 +6,7 @@ import { fetchJobs } from "../lib/jobsApi";
 import { queryKeys } from "../lib/queryClient";
 import { toastFromJob, toastFromSocketMessage } from "../lib/notificationMessages";
 import { connectNotificationSocket } from "../lib/notificationSocket";
-import { getAccessToken } from "../lib/api";
+import { hasSession } from "../lib/api";
 import { showToast, TOAST_EVENT } from "../lib/toastBus";
 import type { ToastInput, ToastItem } from "../types/notification";
 import { useAuth } from "./AuthContext";
@@ -96,7 +96,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isAuthenticated || !userId) return;
-    if (!getAccessToken()) return;
+    if (!hasSession()) return;
 
     let stopped = false;
     let primed = false;
@@ -111,7 +111,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
     const refreshJobList = () => void queryClient.invalidateQueries({ queryKey: queryKeys.allJobs });
 
-    const stopSocket = connectNotificationSocket(getAccessToken, (raw) => {
+    const stopSocket = connectNotificationSocket(hasSession, (raw) => {
       const toast = toastFromSocketMessage(raw);
       if (!toast) return;
       if (toast.kind === "job") refreshJobList();

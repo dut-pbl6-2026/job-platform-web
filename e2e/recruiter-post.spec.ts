@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
+import { seedSession } from "./support/session";
 
 type Role = "User" | "Recruiter";
 
@@ -8,7 +9,7 @@ async function offlineBackend(page: Page) {
 
 /** Signed in, with an optional company (auth-svc UserDto.CompanyId, returned by /api/auth/me). */
 async function signIn(page: Page, role: Role, companyId: string | null = "33333333-3333-3333-3333-333333333333") {
-  await page.addInitScript(() => localStorage.setItem("accessToken", "e2e-token"));
+  await seedSession(page);
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({
       json: {
