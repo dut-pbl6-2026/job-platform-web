@@ -578,6 +578,8 @@
     "loadWhat": "tin tuyển dụng",
     "loadFallback": "Không tải được tin tuyển dụng.",
     "duplicate": "Bạn đã nộp hồ sơ cho tin này rồi.",
+    "jobClosed": "Tin này đã ngừng nhận hồ sơ.",
+    "conflict": "Chưa gửi được hồ sơ cho tin này. Hãy mở lại tin để xem tin còn nhận hồ sơ không, hoặc kiểm tra mục Đơn của tôi.",
     "viewSubmitted": "Xem đơn đã nộp",
     "submitFailed": "Gửi hồ sơ thất bại. Vui lòng thử lại.",
     "doneTitle": "Đã gửi hồ sơ",
