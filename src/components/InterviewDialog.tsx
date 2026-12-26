@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation } from "@tanstack/react-query";
 import { Alert, Button, Field, Input, Modal, Textarea } from "../components/ui";
-import { apiErrorMessage, httpStatus } from "../lib/http";
+import { apiErrorCode, apiErrorMessage, httpStatus } from "../lib/http";
 import { localDateTimeToUtcIso } from "../lib/dates";
 import { newIdempotencyKey } from "../lib/idempotency";
 import { createInterview, type InterviewMutation, type InterviewMode } from "../lib/engagementApi";
@@ -89,10 +89,14 @@ export function InterviewDialog({
       onCreated(result);
       onClose();
     },
-    onError: (ex: unknown) =>
-      setError(
-        httpStatus(ex) === 502 ? t("recruiter.email.mailDown") : apiErrorMessage(ex, t("recruiter.interview.failed")),
-      ),
+    onError: (ex: unknown) => {
+      // app-svc's 409 codes: the English message is not shown.
+      const code = apiErrorCode(ex);
+      if (code === "INTERVIEW_ALREADY_SCHEDULED") setError(t("recruiter.interview.alreadyScheduled"));
+      else if (code === "APPLICATION_NOT_INTERVIEWABLE") setError(t("recruiter.interview.notInterviewable"));
+      else if (httpStatus(ex) === 502) setError(t("recruiter.email.mailDown"));
+      else setError(apiErrorMessage(ex, t("recruiter.interview.failed")));
+    },
   });
 
   function onSubmit(event: FormEvent) {

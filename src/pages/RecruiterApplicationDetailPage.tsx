@@ -17,7 +17,7 @@ import { fetchApplicationById, fetchStatusFlow, updateApplicationStatus } from "
 import { fetchJobById } from "../lib/jobsApi";
 import { formatDate } from "../lib/dates";
 import { apiErrorMessage, httpStatus, loadErrorMessage } from "../lib/http";
-import { STATUS_LABEL, type Application, type ApplicationStatus } from "../types/application";
+import { canScheduleInterview, STATUS_LABEL, type Application, type ApplicationStatus } from "../types/application";
 import { showToast } from "../lib/toastBus";
 
 /**
@@ -62,11 +62,15 @@ export default function RecruiterApplicationDetailPage() {
 
   const update = useMutation({
     mutationFn: ({ next }: { next: ApplicationStatus }) => updateApplicationStatus(id, next),
-    onSuccess: (_data, vars) => {
+    onSuccess: (data, vars) => {
       showToast({
         title: t("recruiter.applications.statusToast", { status: STATUS_LABEL[vars.next] }),
+        body: data.cancelledInterviews
+          ? t("recruiter.interview.cancelledOnReject", { count: data.cancelledInterviews })
+          : undefined,
         kind: "success",
       });
+      if (data.cancelledInterviews) void queryClient.invalidateQueries({ queryKey: ["recruiter", "interviews"] });
       void queryClient.invalidateQueries({ queryKey: ["recruiter", "application", id] });
       void queryClient.invalidateQueries({ queryKey: ["recruiter", "applications"] });
     },
@@ -97,9 +101,11 @@ export default function RecruiterApplicationDetailPage() {
             <Button variant="secondary" icon="mail" onClick={() => setEmailOpen(true)}>
               {t("recruiter.applications.email")}
             </Button>
-            <Button variant="secondary" icon="calendar" onClick={() => setInterviewOpen(true)}>
-              {t("recruiter.applications.schedule")}
-            </Button>
+            {canScheduleInterview(app.status) && (
+              <Button variant="secondary" icon="calendar" onClick={() => setInterviewOpen(true)}>
+                {t("recruiter.applications.schedule")}
+              </Button>
+            )}
           </>
         ) : undefined
       }

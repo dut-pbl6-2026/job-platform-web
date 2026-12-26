@@ -26,7 +26,13 @@ import { formatDate } from "../lib/dates";
 import { apiErrorMessage, httpStatus, loadErrorMessage } from "../lib/http";
 import { fetchRecruiterJobs } from "../lib/jobsApi";
 import { showToast } from "../lib/toastBus";
-import { APPLICATION_STATUSES, STATUS_LABEL, type Application, type ApplicationStatus } from "../types/application";
+import {
+  APPLICATION_STATUSES,
+  canScheduleInterview,
+  STATUS_LABEL,
+  type Application,
+  type ApplicationStatus,
+} from "../types/application";
 
 const COLUMN_COLORS: Record<ApplicationStatus, string> = {
   pending: "var(--c-amber)",
@@ -131,11 +137,15 @@ export default function RecruiterCandidatesPage() {
 
   const move = useMutation({
     mutationFn: ({ id, next }: { id: string; next: ApplicationStatus }) => updateApplicationStatus(id, next),
-    onSuccess: (_data, vars) => {
+    onSuccess: (data, vars) => {
       showToast({
         title: t("recruiter.candidates.moved", { status: STATUS_LABEL[vars.next] }),
+        body: data.cancelledInterviews
+          ? t("recruiter.interview.cancelledOnReject", { count: data.cancelledInterviews })
+          : undefined,
         kind: "success",
       });
+      if (data.cancelledInterviews) void queryClient.invalidateQueries({ queryKey: ["recruiter", "interviews"] });
       void queryClient.invalidateQueries({ queryKey: ["recruiter", "pipeline", selectedJob?.id] });
       void queryClient.invalidateQueries({ queryKey: ["recruiter", "applications"] });
     },
@@ -421,15 +431,17 @@ export default function RecruiterCandidatesPage() {
                             >
                               <Icon name="mail" size={16} />
                             </button>
-                            <button
-                              type="button"
-                              className="jp-icon-btn"
-                              title={t("recruiter.interview.title")}
-                              aria-label={t("recruiter.candidates.scheduleAria", { name: name || "" })}
-                              onClick={() => setInterviewFor(application)}
-                            >
-                              <Icon name="calendar" size={16} />
-                            </button>
+                            {canScheduleInterview(application.status) && (
+                              <button
+                                type="button"
+                                className="jp-icon-btn"
+                                title={t("recruiter.interview.title")}
+                                aria-label={t("recruiter.candidates.scheduleAria", { name: name || "" })}
+                                onClick={() => setInterviewFor(application)}
+                              >
+                                <Icon name="calendar" size={16} />
+                              </button>
+                            )}
                             <Link
                               className="jp-icon-btn"
                               title={t("recruiter.candidates.openApplication")}

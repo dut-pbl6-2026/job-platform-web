@@ -97,6 +97,8 @@ export type Interview = {
   inviteSentAt: string | null;
   /** The latest invite or update could not be sent. False for interviews from before app-svc recorded it. */
   inviteFailed: boolean;
+  /** Moves on every change, a cancellation included. Falls back to createdAt for older app-svc builds. */
+  updatedAt: string;
 };
 
 function asMode(raw: unknown): InterviewMode {
@@ -127,6 +129,8 @@ function normalizeInterview(raw: unknown): Interview {
     status: String(o.status ?? "scheduled").toLowerCase() === "cancelled" ? "cancelled" : "scheduled",
     calendarUid: pickStr(o, "calendarUid", "calendar_uid") ?? "",
     createdAt: pickStr(o, "createdAt", "created_at") ?? new Date().toISOString(),
+    updatedAt:
+      pickStr(o, "updatedAt", "updated_at") ?? pickStr(o, "createdAt", "created_at") ?? new Date().toISOString(),
     inviteSentAt: pickStr(o, "inviteSentAt", "invite_sent_at") ?? null,
     inviteFailed: Boolean(o.inviteFailed ?? o.invite_failed),
   };
