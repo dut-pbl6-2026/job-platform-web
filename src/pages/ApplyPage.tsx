@@ -580,7 +580,7 @@ export default function ApplyPage() {
               type="button"
               onClick={goNext}
               disabled={step === 0 && !profileReviewed}
-              icon="arrowRight"
+              iconEnd="arrowRight"
             >
               {t("apply.next")}
             </Button>
