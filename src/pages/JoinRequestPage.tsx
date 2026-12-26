@@ -87,72 +87,68 @@ export default function JoinRequestPage() {
     : null;
 
   return (
-    <>
-      <main className="jp-page">
-        <PageHead title={t("joinRequest.mine.title")} lead={t("joinRequest.mine.lead")} />
+    <main className="jp-page">
+      <PageHead title={t("joinRequest.mine.title")} lead={t("joinRequest.mine.lead")} />
 
-        {query.isPending && <SkeletonBlock height={200} label={t("joinRequest.mine.loading")} />}
+      {query.isPending && <SkeletonBlock height={200} label={t("joinRequest.mine.loading")} />}
 
-        {query.isError && !notFound && (
-          <Alert
-            tone="error"
-            action={
-              <Button variant="secondary" loading={query.isFetching} onClick={() => void query.refetch()}>
-                {query.isFetching ? t("jobs.retrying") : t("jobs.retry")}
+      {query.isError && !notFound && (
+        <Alert
+          tone="error"
+          action={
+            <Button variant="secondary" loading={query.isFetching} onClick={() => void query.refetch()}>
+              {query.isFetching ? t("jobs.retrying") : t("jobs.retry")}
+            </Button>
+          }
+        >
+          {loadErrorMessage(query.error, t("joinRequest.mine.loadWhat"))}
+        </Alert>
+      )}
+
+      {notFound && (
+        <EmptyState
+          title={t("joinRequest.mine.emptyTitle")}
+          action={<ButtonLink to="/jobs">{t("jobs.detail.viewBoard")}</ButtonLink>}
+        >
+          {t("joinRequest.mine.emptyText")}
+        </EmptyState>
+      )}
+
+      {request && (
+        <Panel title={t("joinRequest.mine.panelTitle")}>
+          <dl className="jp-kv">
+            <div>
+              <dt>{t("joinRequest.mine.statusLabel")}</dt>
+              <dd>
+                <StatusMark tone={STATUS_TONE[request.status]}>{t(STATUS_KEY[request.status])}</StatusMark>
+              </dd>
+            </div>
+            <div>
+              <dt>{t("joinRequest.mine.sentLabel")}</dt>
+              <dd>{formatDateTime(request.createdAt)}</dd>
+            </div>
+            <div>
+              <dt>{t("joinRequest.mine.expiresLabel")}</dt>
+              <dd>{formatDate(request.expiresAt)}</dd>
+            </div>
+          </dl>
+
+          <p className="jp-join-request-note">{t(NOTE_KEY[request.status], { date: formatDate(request.expiresAt) })}</p>
+
+          {escalateError && <Alert tone="error">{escalateError}</Alert>}
+
+          {request.canEscalate && (
+            <div className="jp-join-request-escalate">
+              <p className="jp-hint">{t("joinRequest.mine.escalateHint")}</p>
+              <Button loading={escalate.isPending} onClick={() => escalate.mutate()}>
+                {escalate.isPending ? t("joinRequest.mine.escalating") : t("joinRequest.mine.escalate")}
               </Button>
-            }
-          >
-            {loadErrorMessage(query.error, t("joinRequest.mine.loadWhat"))}
-          </Alert>
-        )}
+            </div>
+          )}
 
-        {notFound && (
-          <EmptyState
-            title={t("joinRequest.mine.emptyTitle")}
-            action={<ButtonLink to="/jobs">{t("jobs.detail.viewBoard")}</ButtonLink>}
-          >
-            {t("joinRequest.mine.emptyText")}
-          </EmptyState>
-        )}
-
-        {request && (
-          <Panel title={t("joinRequest.mine.panelTitle")}>
-            <dl className="jp-kv">
-              <div>
-                <dt>{t("joinRequest.mine.statusLabel")}</dt>
-                <dd>
-                  <StatusMark tone={STATUS_TONE[request.status]}>{t(STATUS_KEY[request.status])}</StatusMark>
-                </dd>
-              </div>
-              <div>
-                <dt>{t("joinRequest.mine.sentLabel")}</dt>
-                <dd>{formatDateTime(request.createdAt)}</dd>
-              </div>
-              <div>
-                <dt>{t("joinRequest.mine.expiresLabel")}</dt>
-                <dd>{formatDate(request.expiresAt)}</dd>
-              </div>
-            </dl>
-
-            <p className="jp-join-request-note">
-              {t(NOTE_KEY[request.status], { date: formatDate(request.expiresAt) })}
-            </p>
-
-            {escalateError && <Alert tone="error">{escalateError}</Alert>}
-
-            {request.canEscalate && (
-              <div className="jp-join-request-escalate">
-                <p className="jp-hint">{t("joinRequest.mine.escalateHint")}</p>
-                <Button loading={escalate.isPending} onClick={() => escalate.mutate()}>
-                  {escalate.isPending ? t("joinRequest.mine.escalating") : t("joinRequest.mine.escalate")}
-                </Button>
-              </div>
-            )}
-
-            {request.status === "Escalated" && <p className="jp-hint">{t("joinRequest.mine.supportNote")}</p>}
-          </Panel>
-        )}
-      </main>
-    </>
+          {request.status === "Escalated" && <p className="jp-hint">{t("joinRequest.mine.supportNote")}</p>}
+        </Panel>
+      )}
+    </main>
   );
 }

@@ -25,7 +25,7 @@ async function seedTokens(page: Page) {
 async function mockMe(page: Page) {
   const authHeaders: string[] = [];
   await page.route("**/api/auth/me", (route) => {
-    const auth = route.request().headers()["authorization"] ?? "";
+    const auth = route.request().headers().authorization ?? "";
     authHeaders.push(auth);
     if (auth === "Bearer new-access") route.fulfill({ json: ME });
     else route.fulfill({ status: 401, json: { message: "expired" } });
@@ -94,5 +94,46 @@ test.describe("refresh failures", () => {
     await expect
       .poll(() => page.evaluate(() => [localStorage.getItem("accessToken"), localStorage.getItem("refreshToken")]))
       .toEqual([null, null]);
+  });
+});
+
+test.describe("session ended while signed in", () => {
+  test("a rejected refresh shows the login form and signing in returns to the page", async ({ page }) => {
+    await page.route("**/api/**", (route) => route.abort("connectionrefused"));
+    await seedTokens(page);
+    // /auth/me accepts the old token once (the session looks fine on load); the interview list then
+    // gets 401 and the refresh is rejected, as when the refresh token was revoked elsewhere.
+    await page.route("**/api/auth/me", (route) => {
+      const auth = route.request().headers().authorization ?? "";
+      if (auth === "Bearer old-access" || auth === "Bearer new-access") route.fulfill({ json: ME });
+      else route.fulfill({ status: 401, json: {} });
+    });
+    await page.route(
+      (url) => url.pathname === "/api/interviews",
+      (route) => {
+        const auth = route.request().headers().authorization ?? "";
+        if (auth === "Bearer new-access") route.fulfill({ json: [] });
+        else route.fulfill({ status: 401, json: {} });
+      },
+    );
+    let refreshCalls = 0;
+    await page.route("**/api/auth/refresh", (route) => {
+      refreshCalls += 1;
+      route.fulfill({ status: 401, json: { message: "invalid refresh token" } });
+    });
+    await page.route("**/api/auth/login", (route) =>
+      route.fulfill({ json: { accessToken: "new-access", refreshToken: "new-refresh", user: ME } }),
+    );
+
+    await page.goto("/interviews");
+
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByText("Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.")).toHaveCount(1);
+    expect(refreshCalls).toBe(1);
+
+    await page.getByLabel("Email").fill(ME.email);
+    await page.locator("#login-pwd").fill("SecureP@ss123");
+    await page.getByRole("button", { name: "Đăng nhập" }).click();
+    await expect(page).toHaveURL(/\/interviews$/);
   });
 });

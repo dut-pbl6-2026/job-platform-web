@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useToasts } from "../contexts/ToastContext";
 import { Icon, type IconName } from "./ui/Icon";
+import { BrandMark } from "./ui/Brand";
 
 const TOAST_ICON: Record<string, IconName> = {
   success: "check",
@@ -30,7 +31,11 @@ export function ToastViewport() {
           onBlur={() => resume(toast.id)}
         >
           <span className="toast-mark" aria-hidden="true">
-            {toast.kind === "job" ? "JP" : <Icon name={TOAST_ICON[toast.kind ?? "info"]} size={16} />}
+            {toast.kind === "job" ? (
+              <BrandMark size={20} />
+            ) : (
+              <Icon name={TOAST_ICON[toast.kind ?? "info"]} size={16} />
+            )}
           </span>
           <div className="toast-copy">
             <p className="toast-title">{toast.title}</p>

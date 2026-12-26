@@ -80,7 +80,7 @@
 .jp-detail-note { margin: 0; font-size: 14px; }
 .jp-detail-actions .jp-detail-note { margin-top: calc(var(--sp-1) * -1); }
 .jp-detail-note--reason { display: flex; gap: var(--sp-2); align-items: flex-start; color: var(--c-ink); }
-.jp-detail-note--reason .jp-icon { margin-top: 3px; color: var(--c-navy); }
+.jp-detail-note--reason .jp-icon { margin-top: 3px; color: var(--c-link); }
 
 .jp-detail-kv { margin: 0; display: grid; gap: var(--sp-3); }
 .jp-detail-kv dt { font-size: var(--fs-caption); color: var(--c-muted); }

@@ -48,7 +48,7 @@
 .jp-wizard-step.is-current .jp-wizard-no {
   background: var(--c-amber);
   border-color: var(--c-amber);
-  color: var(--c-navy);
+  color: var(--c-link);
 }
 .jp-wizard-step.is-done .jp-wizard-no {
   background: var(--c-success);
@@ -82,7 +82,6 @@
   letter-spacing: -0.015em;
   outline: none;
 }
-.jp-wizard-title:focus-visible { outline: 2px solid var(--c-navy); outline-offset: 4px; }
 .jp-wizard-lead { margin: calc(-1 * var(--sp-2)) 0 0; color: var(--c-muted); }
 .jp-wizard-actions {
   display: flex;
@@ -226,7 +225,7 @@
   border-radius: 8px;
   font-size: 13px;
 }
-.jp-review-note .jp-icon { flex: none; color: var(--c-navy); margin-top: 2px; }
+.jp-review-note .jp-icon { flex: none; color: var(--c-link); margin-top: 2px; }
 
 /* Post-job preview ----------------------------------------------------------------------------- */
 
@@ -310,7 +309,7 @@
 .jp-icon-btn:hover {
   background: var(--c-ground);
   border-color: var(--c-rule);
-  color: var(--c-navy);
+  color: var(--c-link);
 }
 .jp-icon-btn:focus-visible { outline: 2px solid var(--c-navy); outline-offset: 1px; }
 
@@ -320,7 +319,7 @@
   border: 1px solid var(--c-rule);
   border-radius: 4px;
   background: var(--c-ground);
-  color: var(--c-navy);
+  color: var(--c-link);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
 }
@@ -350,6 +349,20 @@
 }
 .jp-pipeline-stats strong { color: var(--c-ink); font-size: 20px; font-variant-numeric: tabular-nums; }
 
+/* Under the board while older applications are not loaded yet. */
+.jp-pipeline-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+  color: var(--c-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.jp-pipeline-more p { margin: 0; }
+
 .jp-pipe {
   display: flex;
   gap: 2px;
@@ -376,7 +389,8 @@
 
 .jp-kanban {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(208px, 1fr));
+  overflow-x: auto;
   gap: var(--sp-3);
   align-items: start;
   margin-top: var(--sp-4);
@@ -453,7 +467,7 @@
   height: 30px;
   border-radius: 50%;
   background: var(--c-info-soft);
-  color: var(--c-navy);
+  color: var(--c-link);
   font-size: 12px;
   font-weight: 800;
 }
@@ -507,7 +521,7 @@
   font-size: 13px;
 }
 .jp-template-note p { margin: 0; }
-.jp-template-note .jp-icon { flex: none; color: var(--c-navy); margin-top: 2px; }
+.jp-template-note .jp-icon { flex: none; color: var(--c-link); margin-top: 2px; }
 
 .jp-template-grid {
   display: grid;
@@ -535,7 +549,7 @@
   height: 34px;
   border-radius: 8px;
   background: var(--c-ground);
-  color: var(--c-navy);
+  color: var(--c-link);
 }
 .jp-template-head > div { min-width: 0; display: grid; gap: 1px; }
 .jp-template-head strong {
@@ -738,7 +752,7 @@
   padding: 0 4px;
   border-radius: 999px;
   background: var(--c-amber);
-  color: var(--c-navy);
+  color: var(--c-link);
   font-size: 10px;
   font-weight: 800;
   line-height: 17px;
@@ -751,6 +765,7 @@
   right: 0;
   z-index: 60;
   width: min(380px, calc(100vw - 24px));
+  color: var(--c-ink);
   background: var(--c-surface);
   border: 1px solid var(--c-rule);
   border-radius: 12px;
@@ -788,7 +803,7 @@
   height: 28px;
   border-radius: 7px;
   background: var(--c-info-soft);
-  color: var(--c-navy);
+  color: var(--c-link);
 }
 .jp-bell-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .jp-bell-text strong { font-size: 13px; line-height: 1.35; }
@@ -830,7 +845,7 @@
   border-radius: 9px;
   background: var(--c-surface);
   border: 1px solid var(--c-rule);
-  color: var(--c-navy);
+  color: var(--c-link);
 }
 .jp-role-card.is-on .jp-role-card-icon { background: var(--c-amber); border-color: var(--c-amber); }
 .jp-role-card-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
@@ -909,6 +924,7 @@ html.jp-modal-open .jp-workspace-main {
 .jp-apply .jp-apply-form,
 .jp-apply .jp-wizard-steps {
   max-width: 980px;
+  margin-inline: auto;
 }
 .jp-recruiter-form.jp-wizard-card {
   max-width: 920px;
@@ -922,12 +938,25 @@ html.jp-modal-open .jp-workspace-main {
 /* Public candidate profile, reached from a board card or a table row. */
 .jp-cand-profile {
   display: grid;
+  align-content: start;
   gap: var(--sp-5);
   max-width: 920px;
   padding: var(--sp-6);
   background: var(--c-surface);
   border: 1px solid var(--c-rule);
   border-radius: var(--radius-panel);
+}
+/* With skills, languages or links they sit in a rail beside the experience. */
+.jp-cand-profile.has-side {
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--sp-5) var(--sp-8);
+  max-width: 1280px;
+}
+.jp-cand-profile.has-side > .jp-cand-profile-head { grid-column: 1 / -1; }
+.jp-cand-profile-main,
+.jp-cand-profile-side { display: grid; align-content: start; gap: var(--sp-5); min-width: 0; }
+@media (max-width: 1099px) {
+  .jp-cand-profile.has-side { grid-template-columns: minmax(0, 1fr); }
 }
 .jp-cand-profile-head { display: flex; align-items: center; gap: var(--sp-4); }
 .jp-cand-profile-avatar {
@@ -938,7 +967,7 @@ html.jp-modal-open .jp-workspace-main {
   height: 76px;
   border-radius: 50%;
   background: var(--c-amber);
-  color: var(--c-navy);
+  color: var(--c-on-amber);
   font-size: 26px;
   font-weight: 800;
   overflow: hidden;
@@ -948,7 +977,7 @@ html.jp-modal-open .jp-workspace-main {
 .jp-cand-profile-headline { margin: 4px 0 0; color: var(--c-muted); }
 .jp-cand-profile-section { display: grid; gap: var(--sp-3); padding-top: var(--sp-4); border-top: 1px solid var(--c-row-rule); }
 .jp-cand-profile-section h3 { margin: 0; font-size: var(--fs-title); }
-.jp-cand-profile-section p { margin: 0; white-space: pre-line; }
+.jp-cand-profile-section > p { margin: 0; max-width: 72ch; white-space: pre-line; }
 .jp-cand-skills { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
 .jp-cand-skills li {
   display: grid;
@@ -961,7 +990,7 @@ html.jp-modal-open .jp-workspace-main {
 .jp-cand-skills li span { color: var(--c-muted); font-size: 12px; }
 .jp-cand-timeline { display: grid; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
 .jp-cand-timeline li { display: grid; gap: 2px; padding-left: var(--sp-3); border-left: 3px solid var(--c-rule); }
-.jp-cand-timeline li p { margin: 4px 0 0; white-space: pre-line; }
+.jp-cand-timeline .jp-rich { margin-top: var(--sp-1); }
 
 /* Table identity + application page. */
 .jp-apps-table { min-width: 1080px; table-layout: fixed; }
@@ -974,7 +1003,7 @@ html.jp-modal-open .jp-workspace-main {
 .jp-apps-date { white-space: nowrap; }
 .jp-apps-candidate { display: grid; gap: 1px; overflow: hidden; }
 .jp-apps-name { font-weight: 700; color: var(--c-ink); }
-.jp-apps-name:hover { color: var(--c-navy); }
+.jp-apps-name:hover { color: var(--c-link); }
 .jp-apps-email {
   overflow: hidden;
   color: var(--c-muted);
@@ -1027,7 +1056,7 @@ html.jp-modal-open .jp-workspace-main {
 }
 .jp-match-score:hover { text-decoration: none; border-color: var(--c-navy); }
 .jp-match-score-label { color: var(--c-muted); font-size: 12px; }
-.jp-match-score-value { color: var(--c-navy); font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.jp-match-score-value { color: var(--c-link); font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .jp-match-score-value.is-muted, .jp-match-score.is-muted .jp-match-score-value { color: var(--c-muted); font-size: 13px; font-weight: 600; }
 
 .jp-apps-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -1039,7 +1068,7 @@ html.jp-modal-open .jp-workspace-main {
   height: 34px;
   border-radius: 50%;
   background: var(--c-info-soft);
-  color: var(--c-navy);
+  color: var(--c-link);
   font-size: 13px;
   font-weight: 800;
   text-decoration: none;
@@ -1048,5 +1077,17 @@ html.jp-modal-open .jp-workspace-main {
 .jp-apps-id-text { display: grid; gap: 1px; min-width: 0; overflow: hidden; }
 
 .jp-cand-name { overflow: hidden; color: var(--c-ink); font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.jp-cand-name:hover { color: var(--c-navy); }
+.jp-cand-name:hover { color: var(--c-link); }
 a.jp-cand-avatar:hover { text-decoration: none; box-shadow: 0 0 0 2px var(--c-navy); }
+
+.jp-cand-name { overflow-wrap: anywhere; white-space: normal; }
+
+/* The apply step keeps its Continue / Send button on screen however long the step is. */
+.jp-apply .jp-wizard-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-bottom: calc(-1 * var(--sp-3));
+  padding-bottom: var(--sp-3);
+  background: var(--c-surface);
+}

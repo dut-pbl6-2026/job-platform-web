@@ -101,6 +101,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     let stopped = false;
     let primed = false;
     const knownJobs = new Set<string>();
+    // Newest createdAt seen so far. A job deleted from the window lets an older one slide in: its id is
+    // unseen, but it is not new, so only jobs posted after this mark are announced.
+    let newestSeen = 0;
+    const postedAt = (job: { createdAt?: string }) => {
+      const time = Date.parse(job.createdAt ?? "");
+      return Number.isNaN(time) ? 0 : time;
+    };
 
     const refreshJobList = () => void queryClient.invalidateQueries({ queryKey: queryKeys.allJobs });
 
@@ -114,21 +121,24 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     const poll = async () => {
       if (stopped || document.hidden) return;
       try {
-        const page = await fetchJobs({ page: 0, size: 20 });
-        const items = page.items ?? [];
+        const page = await fetchJobs({ page: 0, size: 20, sortBy: "created_at_desc" });
+        const items = (page.items ?? []).filter((job) => job?.id);
         if (!primed) {
           for (const job of items) {
-            if (!job?.id) continue;
             knownJobs.add(job.id);
             remember(`job:${job.id}`);
+            newestSeen = Math.max(newestSeen, postedAt(job));
           }
           primed = true;
           return;
         }
-        const fresh = items.filter((job) => job?.id && !knownJobs.has(job.id));
-        if (!fresh.length) return;
-        for (const job of fresh) knownJobs.add(job.id);
+        const unseen = items.filter((job) => !knownJobs.has(job.id));
+        if (!unseen.length) return;
+        for (const job of unseen) knownJobs.add(job.id);
         refreshJobList();
+        const fresh = unseen.filter((job) => postedAt(job) > newestSeen);
+        for (const job of fresh) newestSeen = Math.max(newestSeen, postedAt(job));
+        if (!fresh.length) return;
         for (const job of fresh.slice(0, 3)) showToast(toastFromJob(job));
         if (fresh.length > 3) {
           showToast({

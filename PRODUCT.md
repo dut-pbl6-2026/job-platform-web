@@ -8,7 +8,7 @@ web
 
 ## Users
 
-The web app is the React client of **Vietnam Job Platform**, the PBL6 2026 course project (`dut-pbl6-2026`). It has three roles: **User** (candidate), **Recruiter**, and **Admin**. `Employer` is a deprecated alias for Recruiter (`src/lib/roles.ts`).
+The web app is the React client of **Vialo** (the product name of the Vietnam Job Platform), the PBL6 2026 course project (`dut-pbl6-2026`). It has three roles: **User** (candidate), **Recruiter**, and **Admin**. `Employer` is a deprecated alias for Recruiter (`src/lib/roles.ts`).
 
 The audience that decides success comes first: **course graders and demo-day viewers**. They judge whether the system works end to end. The in-product users the demo walks through are:
 
@@ -26,7 +26,7 @@ Undecided, and deliberately so. The user said the "WOW" features (AI Job Copilot
 
 ## Operating Context
 
-- **Demo scene:** the whole stack runs locally through Docker Compose and the gateway on `:5000`, with the web dev server on `:5173` proxying `/api` and `/ws`. `run-backend.bat`/`.sh` seed a demo Admin account (`admin@jobplatform.local`). Production is the Vercel deployment `jp-web`.
+- **Demo scene:** the whole stack runs locally through Docker Compose and the gateway on `:5000`, with the web dev server on `:5173` proxying `/api` and `/ws`. `run-backend.bat`/`.sh` seed a demo Admin account (`admin@jobplatform.local`). Production is the Azure VM stack at `https://jobs.ioaspire.com` (see `job-platform-infra`).
 - **Data:** job listings come from the crawler (public sources such as vieclam.gov.vn), are indexed by search-svc, and are mapped to the 9 predefined backend categories.
 - **Failure honesty:** mock data only runs when `VITE_ENABLE_MOCKS=true`, and only on network errors or 5xx responses, never on 4xx. Staging and prod must show real errors, not hide broken contracts.
 - **Sibling client:** a separate Flutter mobile app (`job-platform-mobile`) covers the same core screens. This repo is web only.
@@ -40,7 +40,7 @@ Undecided, and deliberately so. The user said the "WOW" features (AI Job Copilot
 
 ## Brand Commitments
 
-- **Name:** Vietnam Job Platform. The header wordmark is `jobplatform`.
+- **Name:** Vialo (the product of the Vietnam Job Platform project; repositories and technical identifiers keep `job-platform`). The lockup is drawn by `components/ui/Brand.tsx` from `job-platform-docs/brand`.
 - **Language:** Vietnamese only. All user-facing copy lives in `src/i18n/locales/vi.json` (English keys) and renders as Vietnamese (`<html lang="vi">`); no English UI is planned. Developer docs and code comments stay in English.
 
 ## Evidence on Hand

@@ -37,5 +37,11 @@ export function jobToastPollMs(): number {
 }
 
 export const TOAST_DISMISS_MS = 8000;
+
+/** How long a request may wait for an answer before it fails, so a hung server never spins forever. */
+export const API_TIMEOUT_MS = 30_000;
+
+/** Uploading a CV (up to 5 MB) on a slow connection needs longer than an ordinary request. */
+export const UPLOAD_TIMEOUT_MS = 120_000;
 export const WS_PING_MS = 25_000;
 export const TOAST_STACK_LIMIT = 4;

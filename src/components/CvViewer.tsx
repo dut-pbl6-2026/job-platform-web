@@ -60,11 +60,7 @@ export function CvViewer({ cvUrl, fileName }: { cvUrl: string; fileName?: string
   return (
     <div className="jp-cv-view">
       {browserViewer ? (
-        <iframe
-          className="jp-cv-frame"
-          src={url}
-          title={t("recruiter.applicationDetail.cvFrameTitle")}
-        />
+        <iframe className="jp-cv-frame" src={url} title={t("recruiter.applicationDetail.cvFrameTitle")} />
       ) : (
         <PdfViewer data={data} />
       )}

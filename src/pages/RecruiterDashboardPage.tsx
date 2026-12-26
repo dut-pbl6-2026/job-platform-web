@@ -78,8 +78,7 @@ export default function RecruiterDashboardPage() {
   });
 
   const countError = counts.find((q) => q.isError);
-  const totalJobs =
-    counts[0].data && counts[1].data ? counts[0].data.total + counts[1].data.total : null;
+  const totalJobs = counts[0].data && counts[1].data ? counts[0].data.total + counts[1].data.total : null;
   const applicantTotals = applicants.map((a) => a.data?.total ?? 0);
   const maxApplicants = Math.max(1, ...applicantTotals);
   // The chart shows the five jobs with the most applications; the full list stays below it.
@@ -92,7 +91,10 @@ export default function RecruiterDashboardPage() {
 
   const applications = applicants.flatMap((a) => a.data?.items ?? []);
   const statusCounts = APPLICATION_STATUSES.reduce<Record<ApplicationStatus, number>>(
-    (acc, status) => ({ ...acc, [status]: applications.filter((a) => a.status === status).length }),
+    (acc, status) => {
+      acc[status] = applications.filter((a) => a.status === status).length;
+      return acc;
+    },
     { pending: 0, reviewed: 0, shortlisted: 0, accepted: 0, rejected: 0 },
   );
   const statusTotal = applications.length;
@@ -108,6 +110,10 @@ export default function RecruiterDashboardPage() {
       value: applications.filter((a) => new Date(a.createdAt).toDateString() === key).length,
     };
   });
+
+  // One placeholder convention for every metric tile: "—" when the count failed, "…" while loading.
+  const metricText = (value: number | null | undefined, failed: boolean) =>
+    failed ? "—" : value == null ? "…" : value.toLocaleString("vi-VN");
 
   return (
     <RecruiterShell
@@ -138,9 +144,7 @@ export default function RecruiterDashboardPage() {
               </span>
               <span className="jp-dash-tile-body">
                 <span className="jp-dash-tile-label">{t(tile.labelKey)}</span>
-                <strong className="jp-dash-tile-value">
-                  {q.isError ? "—" : q.data ? q.data.total.toLocaleString("vi-VN") : "…"}
-                </strong>
+                <strong className="jp-dash-tile-value">{metricText(q.data?.total, q.isError)}</strong>
               </span>
               <Icon name="arrowRight" size={16} className="jp-dash-tile-go" />
             </Link>
@@ -152,9 +156,7 @@ export default function RecruiterDashboardPage() {
           </span>
           <span className="jp-dash-tile-body">
             <span className="jp-dash-tile-label">{t("recruiter.dashboard.tiles.total")}</span>
-            <strong className="jp-dash-tile-value">
-              {totalJobs == null ? "…" : totalJobs.toLocaleString("vi-VN")}
-            </strong>
+            <strong className="jp-dash-tile-value">{metricText(totalJobs, Boolean(countError))}</strong>
           </span>
         </div>
       </div>
@@ -204,10 +206,7 @@ export default function RecruiterDashboardPage() {
                     </Link>
                     <div className="jp-bar-track">
                       {count > 0 && (
-                        <span
-                          className="jp-bar-fill"
-                          style={{ width: `${Math.round((count / maxChart) * 100)}%` }}
-                        />
+                        <span className="jp-bar-fill" style={{ width: `${Math.round((count / maxChart) * 100)}%` }} />
                       )}
                     </div>
                   </div>
@@ -260,10 +259,12 @@ export default function RecruiterDashboardPage() {
                       )}
                     </div>
                     <div className="jp-meter-track">
-                      <span
-                        className="jp-meter-fill is-navy"
-                        style={{ width: `${Math.round((count / maxApplicants) * 100)}%` }}
-                      />
+                      {count > 0 && (
+                        <span
+                          className="jp-meter-fill is-navy"
+                          style={{ width: `${Math.round((count / maxApplicants) * 100)}%` }}
+                        />
+                      )}
                     </div>
                   </li>
                 );

@@ -101,6 +101,7 @@ vite.config.ts        -> proxy /api + /ws -> VITE_GATEWAY_URL (default http://lo
 - Email 256, FullName 128, Password `^(?=.*[A-Z])(?=.*\d).{8,}$` — UI shows inline errors + strength meter
 - Anti-enumeration on forgot-password, server always `200`
 
-## Deploy (Vercel jp-web — TM3 Bao)
-- Service: `jp-web` `https://jp-web.vercel.app` `Vercel` `VITE_API_BASE_URL=https://<gateway-host>/api`
-- Hook: Vercel Git auto `push main`
+## Deploy (Azure VM stack)
+- The whole platform, web included, runs on the Azure VM as `docker-compose.prod.yml` from GHCR images via `job-platform-infra` (`scripts/stack.sh up|down|status`).
+- Public URL: `https://jobs.ioaspire.com` (Caddy terminates TLS; the web image serves the SPA through nginx).
+- `VITE_API_BASE_URL` is fixed at image build time (`Dockerfile` ARG); the production value is `/api` behind the same origin.
