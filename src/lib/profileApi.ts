@@ -59,7 +59,8 @@ function loadMock(userId: string, fullName: string): Profile {
 
 function saveMock(p: Profile) {
   p.updatedAt = new Date().toISOString();
-  localStorage.setItem(STORE_PREFIX + p.userId, JSON.stringify(p));
+  // Demo data only; the date of birth is personal data and is not kept in browser storage.
+  localStorage.setItem(STORE_PREFIX + p.userId, JSON.stringify({ ...p, dateOfBirth: null }));
 }
 
 function asSkill(raw: unknown): Skill | null {
