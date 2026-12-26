@@ -6,6 +6,7 @@ import { Alert, Button, EmptyState, Field, Input, Panel, SkeletonBlock, Textarea
 import { useAuth } from "../contexts/AuthContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { fetchMyCompany, updateCompany } from "../lib/companyApi";
+import { refreshJobListsLater } from "../lib/forgetJob";
 import { companyInitials } from "../lib/jobsApi";
 import { apiErrorMessage, loadErrorMessage } from "../lib/http";
 import { safeHttpUrl } from "../lib/safeUrl";
@@ -62,6 +63,10 @@ export default function RecruiterCompanyPage() {
   const [saved, setSaved] = useState(false);
 
   async function refresh() {
+    // The public company page reads job-svc and reloads now; job lists show the name search-svc
+    // stores, which job-svc re-publishes on a rename, so they reload once it has caught up.
+    void queryClient.invalidateQueries({ queryKey: ["company"] });
+    refreshJobListsLater(queryClient);
     await queryClient.invalidateQueries({ queryKey: ["company", "mine"] });
     setSaved(true);
   }

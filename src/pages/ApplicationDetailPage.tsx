@@ -115,7 +115,11 @@ export default function ApplicationDetailPage() {
       <PageHead
         back={<BackLink to="/applications">{t("nav.myApplications")}</BackLink>}
         title={app.jobTitle || t("applications.detail.fallbackTitle")}
-        lead={[company, app.location ? locationLabel(app.location) : null].filter(Boolean).join(" · ") || undefined}
+        lead={
+          app.jobTitle
+            ? [company, app.location ? locationLabel(app.location) : null].filter(Boolean).join(" · ") || undefined
+            : t("applications.jobGone")
+        }
         actions={
           // A cancelled application's job was deleted: its page is a 404.
           app.jobId && app.status !== "cancelled" ? (

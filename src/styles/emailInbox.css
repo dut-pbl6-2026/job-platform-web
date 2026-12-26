@@ -1,0 +1,110 @@
+/* Mail client: conversations on the left, the open one on the right, both filling the viewport so the
+   latest message and the reply box are always in view. */
+.jp-page.jp-inboxpage { padding-top: var(--sp-6); padding-bottom: var(--sp-6); }
+
+.jp-inbox,
+.jp-inbox-none {
+  background: var(--c-surface);
+  border: 1px solid var(--c-rule);
+  border-radius: var(--radius-panel);
+}
+.jp-inbox {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: max(460px, calc(100dvh - 64px - 140px));
+  overflow: hidden;
+}
+.jp-inbox-list { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--c-rule); }
+.jp-inbox-list .jp-pager { padding: var(--sp-2); border-top: 1px solid var(--c-rule); }
+.jp-inbox-items { flex: 1; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.jp-inbox-items li { border-bottom: 1px solid var(--c-row-rule); }
+.jp-inbox-item {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: var(--sp-3) var(--sp-4);
+  border: 0;
+  background: transparent;
+  color: var(--c-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.jp-inbox-item:hover { background: var(--c-hover); }
+.jp-inbox-item.is-active { background: var(--c-amber-soft); box-shadow: inset 3px 0 0 var(--c-amber); }
+.jp-inbox-item:focus-visible { outline-offset: -2px; }
+.jp-inbox-item-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); min-width: 0; }
+.jp-inbox-item strong,
+.jp-inbox-who,
+.jp-inbox-snippet { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jp-inbox-who { font-size: 14px; font-weight: 600; }
+.jp-inbox-item time,
+.jp-inbox-snippet { color: var(--c-muted); font-size: var(--fs-caption); }
+.jp-inbox-item time { flex: none; }
+
+.jp-inbox-detail { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.jp-inbox-detail > .jp-alert,
+.jp-inbox-detail > .jp-skeleton { margin: var(--sp-4); }
+.jp-inbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-5);
+  border-bottom: 1px solid var(--c-rule);
+}
+.jp-inbox-head h2 { min-width: 0; overflow-wrap: anywhere; }
+.jp-inbox-head .jp-btn { flex: none; }
+.jp-inbox-back { display: none; }
+
+.jp-inbox-scroll { flex: 1; min-height: 0; padding: var(--sp-4) var(--sp-5); overflow-y: auto; background: var(--c-ground); }
+.jp-inbox-scroll:focus-visible { outline-offset: -2px; }
+.jp-inbox-messages { display: grid; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.jp-inbox-message {
+  max-width: 760px;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-rule);
+  border-radius: var(--radius-panel);
+}
+.jp-inbox-message.is-mine { justify-self: end; width: min(100%, 760px); background: var(--c-info-soft); }
+.jp-inbox-message-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  color: var(--c-muted);
+  font-size: var(--fs-caption);
+  overflow-wrap: anywhere;
+}
+.jp-inbox-message-head strong { color: var(--c-ink); font-size: 14px; }
+.jp-inbox-message-body { margin: var(--sp-2) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.jp-inbox-message-body.is-redacted { color: var(--c-muted); font-style: italic; }
+.jp-inbox-attachments { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-3) 0 0; padding: 0; list-style: none; }
+
+.jp-inbox-reply { display: grid; gap: var(--sp-2); padding: var(--sp-3) var(--sp-5); border-top: 1px solid var(--c-rule); }
+.jp-inbox-reply textarea { resize: vertical; max-height: 40vh; }
+.jp-inbox-reply-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.jp-inbox-reply-foot span { font-size: var(--fs-caption); }
+
+@media (max-width: 900px) {
+  .jp-inbox { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .jp-inbox-list { border-right: 0; }
+  .jp-inbox:not(.is-detail) .jp-inbox-detail,
+  .jp-inbox.is-detail .jp-inbox-list { display: none; }
+  .jp-inbox-head { flex-wrap: wrap; }
+  .jp-inbox-back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-1);
+    flex-basis: 100%;
+    min-height: var(--tap);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--c-link);
+    font: inherit;
+    cursor: pointer;
+  }
+}

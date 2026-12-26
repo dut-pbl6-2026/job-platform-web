@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { seedSession } from "./support/session";
 
 /**
  * When a recruiter deletes a job, app-svc cancels the applications still waiting on it. The candidate
@@ -27,7 +28,7 @@ const CANCELLED = {
 
 async function candidate(page: Page) {
   await page.route("**/api/**", (route) => route.abort("connectionrefused"));
-  await page.addInitScript(() => localStorage.setItem("accessToken", "e2e-token"));
+  await seedSession(page);
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({
       json: { id: "e2e-User", email: "u@e2e.local", fullName: "Ứng viên", role: "User", isActive: true },
