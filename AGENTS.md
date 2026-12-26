@@ -10,7 +10,7 @@ React 19 · Vite 8 · TypeScript 7 (strict) · React Router 7 · TanStack Query 
 - Dev without backend: `VITE_ENABLE_MOCKS=true npm run dev` (mock fallback on network errors and 5xx only)
 - Build and type check: `npm run build` (runs `tsc -b`, then `vite build`; must pass before every commit)
 - Lint: `npm run lint` (Biome `check`, the CI gate; exit code fails the job). `npm run lint:fix` applies safe fixes.
-- Local backend: `run-backend.bat` / `run-backend.sh` (Postgres + auth, seeds Admin `admin@jobplatform.local`)
+- Local backend: run the stack and seed demo accounts from `job-platform-infra` (see its README)
 
 ## Layout
 - `src/pages/*Page.tsx`: route screens, **default export**. Routes are in `src/App.tsx`.
@@ -29,13 +29,8 @@ React 19 · Vite 8 · TypeScript 7 (strict) · React Router 7 · TanStack Query 
 - **Never show internal IDs** (company ID, UUIDs) or raw enums (`Full-time`, `active`) to users. Map them to Vietnamese labels.
 - Don't add dependencies without asking. Don't commit `.env`.
 
-## Current work: UI redesign (branch `refactor/ui-redesign`)
-- **Plan, the source of truth for scope, slices and status:** `../md/implementation_plan_web_ui_refactor.md` (§4 UI slices S0–S10, §5 bug commits F1–F6, §9 status).
-- **Direction:** "Bảng giờ tàu" (Railway Timetable). Jobs are timetable rows with fixed columns, the job list is a sortable board, and on phones each row folds into 2 lines. Tokens are in plan §2.2: navy `#133a6b` shell, amber selection, red "Mới". The font is Be Vietnam Pro.
-- **Chosen first-viewport sketch:** `.impeccable/mocks/decision/assigned.html`.
-- **Baseline critique (16/40):** `.impeccable/critique/2026-11-05T15-34-04Z__src.md`.
-- **Design workflow:** the `impeccable` skill. Read its `craft-floor.md` before UI edits; run `impeccable detect --json src` after UI changes; write `DESIGN.md` only after the build is finished.
+## Design and owner decisions
+- **Direction:** "Bảng giờ tàu" (Railway Timetable). Jobs are timetable rows with fixed columns, the job list is a sortable board, and on phones each row folds into 2 lines. Navy `#133a6b` shell, amber selection, red "Mới", font Be Vietnam Pro (tokens in `src/styles/tokens.css`).
 - **Routes and shells:** public `/`, `/jobs`, `/jobs/:id`, `/companies/:id`, plus a public 404; auth pages keep `AuthLayout`/`GuestOnly`; all signed-in routes live in `AuthedLayout` (User header or recruiter/admin workspace). Recruiter and admin route groups use `RequireRole` (`src/components/ProtectedRoute.tsx`). Profile is reached from the avatar menu, not the nav/footer.
-- **Owner decisions:** jobs publish instantly (no approve/reject anywhere; admins use takedown-with-reason + restore); the company creator is Company Admin (Members read company info with a visible reason); the AI match score is recruiter-only and the candidate `/resume-score` page is gone.
-- **Screenshots:** headless Chrome on this machine lays out at ≥504px even with `--window-size=390`, so 390px mobile captures need real viewport emulation.
-- **Commits:** one commit per slice. Logic fixes go in their own `fix(web): …` commits. Commit only when the user asks.
+- **Product decisions:** jobs publish instantly (no approve/reject anywhere; admins use takedown-with-reason + restore); the company creator is Company Admin (Members read company info with a visible reason); the AI match score is recruiter-only and there is no candidate CV scoring page.
+- **Screenshots:** headless Chrome may lay out wider than `--window-size=390`, so 390px mobile captures need real viewport emulation (`npm run shots`).

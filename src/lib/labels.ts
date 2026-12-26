@@ -2,7 +2,7 @@ import i18n from "../i18n";
 
 /**
  * Display labels for backend enums. The only place that maps a backend value to user-facing copy:
- * never print a raw enum, an ID or a status code (CLAUDE.md hard rules). Each table maps a normalised
+ * never print a raw enum, an ID or a status code (AGENTS.md hard rules). Each table maps a normalised
  * value to a translation key in locales/vi.json, and the text is resolved at call time.
  *
  * Lookups ignore case, spaces, "-" and "_" because the same value arrives in several spellings

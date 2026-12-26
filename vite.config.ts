@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react";
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, ".", "VITE_");
   // Every service is reached through job-platform-gateway (YARP): run it on :5000
-  // (scripts/run-gateway.ps1) or point VITE_GATEWAY_URL at another gateway.
+  // (see the job-platform-infra README) or point VITE_GATEWAY_URL at another gateway.
   const gateway = env.VITE_GATEWAY_URL || "http://localhost:5000";
   return {
     plugins: [react()],
