@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { seedSession } from "./support/session";
 
 /** Backend unreachable for every call that is not mocked below. */
 async function offlineBackend(page: Page) {
@@ -6,7 +7,7 @@ async function offlineBackend(page: Page) {
 }
 
 async function signInAsCandidate(page: Page) {
-  await page.addInitScript(() => localStorage.setItem("accessToken", "e2e-token"));
+  await seedSession(page);
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({
       json: { id: "e2e-User", email: "user@e2e.local", fullName: "Ứng viên thử", role: "User", isActive: true },
