@@ -16,7 +16,8 @@ import { safeHttpUrl } from "../lib/safeUrl";
 import type { CustomSection } from "../types/profile";
 import { RichText } from "./RichText";
 import { SectionForm } from "./SectionForm";
-import { Alert, Button, Panel } from "./ui";
+import { Alert, Button, Panel, ConfirmDialog } from "./ui";
+import { useConfirmState } from "../hooks/useConfirmState";
 
 export type SectionOps = {
   create: (body: Record<string, unknown>) => Promise<unknown>;
@@ -68,20 +69,7 @@ export function ItemActions({
   onDelete: () => void;
 }) {
   const { t } = useTranslation();
-  const [confirming, setConfirming] = useState(false);
-  if (confirming) {
-    return (
-      <div className="jp-item-confirm">
-        <span>{t("sections.confirmDelete", { name })}</span>
-        <Button variant="secondary" onClick={() => setConfirming(false)} disabled={busy}>
-          {t("common.cancel")}
-        </Button>
-        <Button variant="danger" loading={busy} onClick={onDelete}>
-          {t("sections.confirm")}
-        </Button>
-      </div>
-    );
-  }
+  const [confirming, setConfirming] = useConfirmState(busy);
   return (
     <div className="jp-item-actions">
       {onUp !== undefined && (
@@ -121,6 +109,14 @@ export function ItemActions({
         aria-label={deleteLabel ?? t("sections.delete", { name })}
         title={deleteLabel ?? t("sections.delete", { name })}
         onClick={() => setConfirming(true)}
+      />
+      <ConfirmDialog
+        open={confirming}
+        title={t("sections.confirmDelete", { name })}
+        confirmLabel={t("sections.confirm")}
+        busy={busy}
+        onConfirm={onDelete}
+        onClose={() => setConfirming(false)}
       />
     </div>
   );

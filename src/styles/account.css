@@ -228,15 +228,7 @@
 .jp-item-actions .jp-btn--ghost { color: var(--c-muted); }
 .jp-item-actions .jp-btn--ghost:hover:not(:disabled) { color: var(--c-link); }
 .jp-item-actions .jp-btn--ghost:disabled { opacity: 0.3; }
-.jp-item-confirm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--sp-2);
-  font-size: 14px;
-}
-.jp-item-confirm > span { flex: 1 1 100%; text-align: right; overflow-wrap: anywhere; }
+
 .jp-item.is-editing { display: block; }
 .jp-item.is-editing .jp-addform { margin: 0; padding: 0; border: 0; }
 .jp-item-link { overflow-wrap: anywhere; font-size: 14px; }
@@ -323,7 +315,7 @@
 }
 .jp-app-card-head > div:first-child { min-width: 0; overflow-wrap: anywhere; }
 .jp-app-card-head p { margin: 2px 0 0; font-size: 14px; }
-.jp-app-card-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); font-size: 14px; }
+
 .jp-app-card-scopes {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));

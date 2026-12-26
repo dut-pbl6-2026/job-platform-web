@@ -515,14 +515,6 @@
   padding-top: 8px;
   border-top: 1px solid var(--c-row-rule);
 }
-.jp-template-confirm {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--c-danger);
-}
 
 /* Interview calendar -------------------------------------------------------------------------- */
 
@@ -747,8 +739,6 @@
 .jp-bell-list time { flex: none; color: var(--c-muted); font-size: 10px; white-space: nowrap; }
 
 /* Auth: role cards + wizard ------------------------------------------------------------------- */
-
-
 
 /* Responsive ---------------------------------------------------------------------------------- */
 

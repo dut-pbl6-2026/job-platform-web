@@ -152,12 +152,12 @@ test("post job: Esc with typed content asks before throwing it away", async ({ p
 
   await page.keyboard.press("Escape");
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText("Bỏ nội dung đang nhập?")).toBeVisible();
-  await dialog.getByRole("button", { name: "Tiếp tục soạn" }).click();
+  const confirm = page.getByRole("alertdialog", { name: "Bỏ nội dung đang nhập?" });
+  await confirm.getByRole("button", { name: "Tiếp tục soạn" }).click();
   await expect(page.getByLabel("Tiêu đề vị trí")).toHaveValue("Lập trình viên React");
 
   await page.keyboard.press("Escape");
-  await dialog.getByRole("button", { name: "Bỏ nội dung" }).click();
+  await confirm.getByRole("button", { name: "Bỏ nội dung" }).click();
   await expect(dialog).toHaveCount(0);
 });
 

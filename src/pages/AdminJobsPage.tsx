@@ -215,7 +215,7 @@ export default function AdminJobsPage() {
   const kind = open?.kind;
 
   return (
-    <AdminShell title={t("admin.jobs.title")} lead={t("admin.jobs.lead")}>
+    <AdminShell title={t("admin.jobs.title")}>
       <form
         className="jp-user-filters jp-job-filters"
         onSubmit={search}

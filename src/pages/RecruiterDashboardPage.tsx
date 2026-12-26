@@ -119,7 +119,6 @@ export default function RecruiterDashboardPage() {
   return (
     <RecruiterShell
       title={t("recruiter.dashboard.title")}
-      lead={t("recruiter.dashboard.lead")}
       actions={
         <ButtonLink to="/recruiter/jobs?new=1" icon="plus">
           {t("recruiter.jobs.newJob")}

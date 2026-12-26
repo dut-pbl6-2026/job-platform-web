@@ -86,7 +86,6 @@
     "mine": {
       "documentTitle": "Yêu cầu tham gia công ty",
       "title": "Yêu cầu tham gia công ty",
-      "lead": "Theo dõi yêu cầu tham gia công ty đã gửi khi bạn đăng ký bằng email công ty.",
       "panelTitle": "Yêu cầu của bạn",
       "loading": "Đang tải yêu cầu tham gia",
       "loadWhat": "yêu cầu tham gia của bạn",
@@ -631,7 +630,6 @@
   "applications": {
     "title": "Đơn ứng tuyển của tôi",
     "heading": "Đơn của tôi",
-    "lead": "Theo dõi trạng thái từng lần ứng tuyển.",
     "candidateOnly": "Trang này dành cho người tìm việc.",
     "filterGroup": "Lọc theo trạng thái",
     "all": "Tất cả",
@@ -688,7 +686,6 @@
   },
   "profile": {
     "title": "Hồ sơ của tôi",
-    "lead": "Hồ sơ là nguồn dữ liệu cho CV và đơn ứng tuyển của bạn.",
     "loadWhat": "hồ sơ",
     "loading": "Đang tải hồ sơ",
     "add": "Thêm",
@@ -770,7 +767,6 @@
       "deleteFailed": "Chưa xóa được học vấn. Vui lòng thử lại.",
       "deleteLabel": "Xóa học vấn {{school}}"
     },
-    "leadAdmin": "Thông tin cá nhân và tài khoản quản trị của bạn.",
     "cvOptional": "Kỹ năng, kinh nghiệm và học vấn không bắt buộc với nhà tuyển dụng; chỉ điền nếu bạn muốn.",
     "account": {
       "title": "Tài khoản",
@@ -874,7 +870,6 @@
     },
     "dashboard": {
       "title": "Tổng quan tuyển dụng",
-      "lead": "Tin đang đăng, hồ sơ nhận được và việc cần xử lý.",
       "countWhat": "số liệu tin tuyển dụng",
       "tiles": {
         "active": "Tin đang mở",
@@ -911,7 +906,6 @@
     },
     "jobs": {
       "title": "Quản lý tin tuyển dụng",
-      "lead": "Tin của công ty bạn, theo trạng thái.",
       "newJob": "Đăng tin mới",
       "filterGroup": "Lọc theo trạng thái",
       "all": "Tất cả",
@@ -1023,7 +1017,6 @@
       "titleWithJob": "Hồ sơ ứng viên: {{title}}",
       "jobRemoved": "Tin này đã gỡ khỏi bảng việc làm. Bạn vẫn xem được các hồ sơ đã nhận.",
       "jobClosed": "Tin này đã đóng và không nhận hồ sơ mới. Bạn vẫn xử lý được các hồ sơ đã nhận.",
-      "lead": "Xem hồ sơ, tải CV và cập nhật trạng thái theo quy trình.",
       "back": "Tin tuyển dụng",
       "filterGroup": "Lọc theo trạng thái hồ sơ",
       "statusChanged": "Trạng thái hồ sơ đã thay đổi. Danh sách vừa được làm mới, hãy thử lại.",
@@ -1060,7 +1053,6 @@
     },
     "candidates": {
       "title": "Quản lý ứng viên",
-      "lead": "Kéo thả thẻ giữa các cột để chuyển trạng thái. Mỗi cột là một bước trong quy trình.",
       "loadingJobs": "Đang tải tin tuyển dụng",
       "loadWhat": "danh sách ứng viên",
       "noJobs": "Chưa có tin nào để quản lý ứng viên",
@@ -1141,12 +1133,10 @@
       "resendFailed": "Vẫn chưa gửi được thư mời. Thử lại sau ít phút."
     },
     "interviews": {
-      "title": "Lịch phỏng vấn",
-      "lead": "Tất cả buổi phỏng vấn bạn đã đặt cho ứng viên."
+      "title": "Lịch phỏng vấn"
     },
     "templates": {
       "title": "Mẫu email",
-      "lead": "Lưu sẵn những email bạn gửi nhiều lần, rồi chọn mẫu khi soạn thư cho ứng viên.",
       "new": "Mẫu mới",
       "placeholderNote": "Khi gửi, hệ thống thay các biến bằng thông tin thật của hồ sơ:",
       "loading": "Đang tải mẫu email",
@@ -1217,7 +1207,6 @@
     },
     "dashboard": {
       "title": "Bảng quản trị",
-      "lead": "Số liệu nền tảng và tình trạng các dịch vụ.",
       "approveCount": "Duyệt {{total}} tin chờ duyệt",
       "loading": "Đang tải số liệu",
       "statsWhat": "số liệu thống kê",
@@ -1270,7 +1259,6 @@
     },
     "users": {
       "title": "Người dùng",
-      "lead": "Tìm, lọc, kích hoạt hoặc vô hiệu hóa tài khoản.",
       "searchLabel": "Tìm người dùng",
       "nameOrEmail": "Tên hoặc email",
       "role": "Vai trò",
@@ -1297,19 +1285,15 @@
       "adminNoAction": "Không áp dụng cho quản trị viên",
       "verbDeactivate": "Vô hiệu hóa",
       "verbActivate": "Kích hoạt",
-      "confirmGroup": "Xác nhận {{verb}} {{email}}",
       "confirmQuestion": "{{verb}} tài khoản này?",
       "actionLabel": "{{verb}} {{email}}",
       "saving": "Đang lưu…",
-      "confirm": "Xác nhận",
-      "cancel": "Hủy",
       "doneActivated": "Đã kích hoạt tài khoản {{email}}.",
       "doneDeactivated": "Đã vô hiệu hóa tài khoản {{email}}.",
       "updateFailed": "Chưa cập nhật được tài khoản. Vui lòng thử lại."
     },
     "jobs": {
       "title": "Quản lý tin",
-      "lead": "Tìm, đọc và sửa tin tuyển dụng; gỡ tin vi phạm kèm lý do và khôi phục khi cần.",
       "create": "Tạo tin",
       "createTitle": "Tạo tin mới",
       "createNote": "Tin do quản trị viên tạo được đăng ngay, không qua bước duyệt.",
@@ -1602,7 +1586,6 @@
     "findOnBoard": "Tìm trên bảng việc làm",
     "recruiterDocumentTitle": "Nhà tuyển dụng: Công ty",
     "recruiterTitle": "Công ty của bạn",
-    "recruiterLead": "Thông tin công ty hiển thị công khai cùng các tin tuyển dụng.",
     "mineWhat": "thông tin công ty của bạn",
     "noCompanyTitle": "Chưa có thông tin công ty",
     "noCompanyText": "Tài khoản của bạn chưa gắn với công ty nào, nên chưa xem được hồ sơ công ty.",
@@ -1630,7 +1613,6 @@
   "interviews": {
     "documentTitle": "Lịch phỏng vấn",
     "title": "Lịch phỏng vấn của bạn",
-    "lead": "Những buổi phỏng vấn nhà tuyển dụng đã mời. Thư mời cũng được gửi tới email của bạn.",
     "loading": "Đang tải lịch phỏng vấn",
     "loadWhat": "lịch phỏng vấn",
     "previousMonth": "Tháng trước",
@@ -1683,7 +1665,6 @@
   },
   "candidateProfile": {
     "title": "Hồ sơ ứng viên",
-    "lead": "Thông tin công khai ứng viên chia sẻ với nhà tuyển dụng.",
     "loading": "Đang tải hồ sơ",
     "loadWhat": "hồ sơ ứng viên",
     "empty": "Chưa có hồ sơ công khai",
@@ -1787,7 +1768,6 @@
   "emailInbox": {
     "documentTitle": "Hộp thư",
     "title": "Hộp thư",
-    "lead": "Trao đổi email theo từng đơn ứng tuyển.",
     "loading": "Đang tải hộp thư",
     "loadWhat": "hộp thư",
     "retry": "Thử lại",
@@ -1848,7 +1828,8 @@
       "edit": "Sửa",
       "editLabel": "Sửa ghi chú",
       "hint": "Gõ @ để nhắc đồng nghiệp",
-      "mentionList": "Gợi ý đồng nghiệp"
+      "mentionList": "Gợi ý đồng nghiệp",
+      "deleteTitle": "Xóa ghi chú này?"
     },
     "assignments": {
       "title": "Phân công",
@@ -1863,7 +1844,6 @@
     },
     "tasks": {
       "pageTitle": "Công việc của tôi",
-      "pageLead": "Các đầu việc được giao cho bạn trên mọi đơn ứng tuyển.",
       "applicationTitle": "Công việc của đơn này",
       "title": "Công việc",
       "filterStatus": "Trạng thái",
@@ -1909,7 +1889,9 @@
         "complete": "Hoàn thành",
         "cancel": "Hủy việc",
         "reopen": "Mở lại"
-      }
+      },
+      "cancelTitle": "Hủy việc “{{name}}”?",
+      "keep": "Giữ việc"
     },
     "teams": {
       "title": "Nhóm tuyển dụng",
@@ -1978,7 +1960,6 @@
     },
     "job": {
       "title": "Nhóm và quy trình",
-      "lead": "Người phụ trách, các giai đoạn, mẫu checklist và lịch sử của tin này.",
       "back": "Tin tuyển dụng",
       "tabs": {
         "teams": "Nhóm tuyển dụng",
@@ -2154,15 +2135,15 @@
     "empty": "Chưa có ứng dụng nào được kết nối",
     "emptyText": "Khi bạn cho phép một trợ lý AI truy cập tài khoản, ứng dụng đó sẽ xuất hiện ở đây.",
     "grantedOn": "Cho phép ngày {{date}}",
-    "revoke": "Thu hồi quyền",
+    "revoke": "Ngắt kết nối",
     "confirm": "Ngắt kết nối {{name}}?",
     "confirmAction": "Ngắt kết nối",
     "revoked": "Đã ngắt kết nối {{name}}.",
-    "revokeFailed": "Chưa thu hồi được quyền. Vui lòng thử lại.",
+    "revokeFailed": "Chưa ngắt được kết nối. Vui lòng thử lại.",
     "aboutTitle": "Về quyền truy cập",
     "about1": "Ứng dụng chỉ làm được những việc đã được bạn cho phép, trong đúng quyền của tài khoản.",
-    "about2": "Thu hồi quyền có hiệu lực với các lần truy cập sau đó; ứng dụng phải xin phép lại nếu muốn kết nối.",
-    "about3": "Tên ứng dụng do ứng dụng tự khai báo. Hãy thu hồi quyền của ứng dụng bạn không nhận ra.",
+    "about2": "Sau khi ngắt, ứng dụng phải xin phép lại nếu muốn kết nối.",
+    "about3": "Tên ứng dụng do ứng dụng tự khai báo. Hãy ngắt kết nối ứng dụng bạn không nhận ra.",
     "groups": {
       "profile": "Hồ sơ và CV",
       "jobs": "Việc làm và ứng tuyển",
@@ -2199,7 +2180,6 @@
   },
   "savedJobs": {
     "title": "Việc đã lưu",
-    "lead": "Những tin bạn đánh dấu để xem lại hoặc ứng tuyển sau.",
     "loading": "Đang tải việc đã lưu",
     "loadWhat": "việc đã lưu",
     "empty": "Chưa lưu việc nào",

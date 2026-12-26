@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { QueryState, useCollabAction } from "./CollaborationPanels";
-import { Alert, Button, Checkbox, EmptyState, Field, Input, Panel, Select } from "./ui";
+import { Alert, Button, Checkbox, EmptyState, Field, Input, Panel, Select, ConfirmDialog } from "./ui";
 import {
   addHiringTeamMember,
   createChecklistTemplate,
@@ -23,6 +23,7 @@ import {
 } from "../lib/collaborationApi";
 import { usePeople } from "../lib/people";
 import type { ChecklistTemplate, HiringTeam, PipelineStage } from "../types/collaboration";
+import { useConfirmState } from "../hooks/useConfirmState";
 
 const ROLES = ["Owner", "Reviewer", "Observer"] as const;
 const KINDS = ["Active", "Hired", "Rejected"] as const;
@@ -72,19 +73,25 @@ function NameForm({
 
 function ConfirmDelete({ name, busy, onDelete }: { name: string; busy: boolean; onDelete: () => void }) {
   const { t } = useTranslation();
-  const [confirming, setConfirming] = useState(false);
-  return confirming ? (
-    <Button variant="danger" loading={busy} onClick={onDelete} onBlur={() => setConfirming(false)}>
-      {t("sections.confirm")}
-    </Button>
-  ) : (
-    <Button
-      variant="ghost"
-      className="jp-iconly"
-      icon="trash"
-      aria-label={t("sections.delete", { name })}
-      onClick={() => setConfirming(true)}
-    />
+  const [confirming, setConfirming] = useConfirmState(busy);
+  return (
+    <>
+      <Button
+        variant="ghost"
+        className="jp-iconly"
+        icon="trash"
+        aria-label={t("sections.delete", { name })}
+        onClick={() => setConfirming(true)}
+      />
+      <ConfirmDialog
+        open={confirming}
+        title={t("sections.confirmDelete", { name })}
+        confirmLabel={t("sections.confirm")}
+        busy={busy}
+        onConfirm={onDelete}
+        onClose={() => setConfirming(false)}
+      />
+    </>
   );
 }
 

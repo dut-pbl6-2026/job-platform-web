@@ -75,7 +75,7 @@ export default function AdminDashboardPage() {
         );
 
   return (
-    <AdminShell title={t("admin.dashboard.title")} lead={t("admin.dashboard.lead")}>
+    <AdminShell title={t("admin.dashboard.title")}>
       {stats.isPending && <SkeletonBlock height={240} label={t("admin.dashboard.loading")} />}
 
       {stats.isError && (

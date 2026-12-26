@@ -2,7 +2,18 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecruiterShell } from "../components/RecruiterShell";
-import { Alert, Button, EmptyState, Field, Icon, Input, Modal, SkeletonRows, Textarea } from "../components/ui";
+import {
+  Alert,
+  Button,
+  EmptyState,
+  Field,
+  Icon,
+  Input,
+  Modal,
+  SkeletonRows,
+  Textarea,
+  ConfirmDialog,
+} from "../components/ui";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import {
   createEmailTemplate,
@@ -84,7 +95,6 @@ export default function RecruiterEmailTemplatesPage() {
   return (
     <RecruiterShell
       title={t("recruiter.templates.title")}
-      lead={t("recruiter.templates.lead")}
       actions={
         <Button icon="plus" onClick={() => setCreating(true)}>
           {t("recruiter.templates.new")}
@@ -145,31 +155,25 @@ export default function RecruiterEmailTemplatesPage() {
                 <Button variant="secondary" size="sm" icon="pencil" onClick={() => setEditing(template)}>
                   {t("recruiter.templates.edit")}
                 </Button>
-                {deleteId === template.id ? (
-                  <span className="jp-template-confirm">
-                    <span>{t("recruiter.templates.confirmDelete")}</span>
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      loading={remove.isPending}
-                      onClick={() => remove.mutate(template.id)}
-                    >
-                      {t("recruiter.templates.delete")}
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => setDeleteId(null)}>
-                      {t("common.cancel")}
-                    </Button>
-                  </span>
-                ) : (
-                  <Button variant="ghost" size="sm" icon="trash" onClick={() => setDeleteId(template.id)}>
-                    {t("recruiter.templates.delete")}
-                  </Button>
-                )}
+                <Button variant="ghost" size="sm" icon="trash" onClick={() => setDeleteId(template.id)}>
+                  {t("recruiter.templates.delete")}
+                </Button>
               </div>
             </li>
           ))}
         </ul>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteId)}
+        title={t("recruiter.templates.confirmDelete")}
+        confirmLabel={t("recruiter.templates.delete")}
+        busy={remove.isPending}
+        onConfirm={() => deleteId && remove.mutate(deleteId)}
+        onClose={() => setDeleteId(null)}
+      >
+        <p>{templates.data?.find((item) => item.id === deleteId)?.name}</p>
+      </ConfirmDialog>
 
       <Modal
         open={open}

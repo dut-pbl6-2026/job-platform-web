@@ -66,19 +66,26 @@ export function Modal({
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         onClose();
       }}
-      onClose={onClose}
+      onClose={(event) => {
+        event.stopPropagation();
+        onClose();
+      }}
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;
         // Handled here, so the browser does not also fire `cancel`: one Esc is one close request. A
         // dialog that asks before closing (unsaved form) would otherwise get two and undo its own question.
         event.preventDefault();
+        event.stopPropagation();
         onClose();
       }}
       onClick={(event) => {
         // A click on the backdrop targets the dialog element itself, never the card.
-        if (event.target === ref.current) onClose();
+        if (event.target !== ref.current) return;
+        event.stopPropagation();
+        onClose();
       }}
     >
       <div className="jp-modal-card">

@@ -45,7 +45,7 @@ export default function RecruiterTasksPage() {
   }
 
   return (
-    <RecruiterShell title={t("collab.tasks.pageTitle")} lead={t("collab.tasks.pageLead")}>
+    <RecruiterShell title={t("collab.tasks.pageTitle")}>
       <div className="jp-taskfilters">
         <div className="jp-recruiter-filters" role="group" aria-label={t("collab.tasks.filterStatus")}>
           {["", ...TASK_STATUSES].map((value) => (

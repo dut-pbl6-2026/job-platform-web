@@ -143,11 +143,7 @@ export default function RecruiterApplicationsPage() {
         : null;
 
   return (
-    <RecruiterShell
-      title={title}
-      lead={t("recruiter.applications.lead")}
-      back={<BackLink to="/recruiter/jobs">{t("recruiter.applications.back")}</BackLink>}
-    >
+    <RecruiterShell title={title} back={<BackLink to="/recruiter/jobs">{t("recruiter.applications.back")}</BackLink>}>
       <div className="jp-recruiter-filters" role="group" aria-label={t("recruiter.applications.filterGroup")}>
         <FilterChip pressed={status === ""} onClick={() => patch({ status: "" })}>
           {t("applications.all")}

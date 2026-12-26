@@ -73,7 +73,7 @@ export default function CandidateProfilePage() {
 
   return (
     <main className="jp-page">
-      <PageHead title={t("candidateProfile.title")} lead={t("candidateProfile.lead")} />
+      <PageHead title={t("candidateProfile.title")} />
 
       {profile.isPending && <SkeletonBlock height={320} label={t("candidateProfile.loading")} />}
       {profile.isError && (

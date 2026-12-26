@@ -981,16 +981,18 @@ test("admin users: Vietnamese roles, filters, confirm before deactivating, admin
   const lan = rows.filter({ hasText: "lan@example.com" });
   await expect(lan).toContainText("Đang hoạt động");
   await lan.getByRole("button", { name: "Vô hiệu hóa lan@example.com" }).click();
-  await expect(lan.getByText("Vô hiệu hóa tài khoản này?")).toBeVisible();
+  const confirm = page.getByRole("alertdialog");
+  await expect(confirm).toContainText("Vô hiệu hóa tài khoản này?");
+  await expect(confirm).toContainText("lan@example.com");
   await shoot(page, testInfo, "admin-users-confirm");
-  await lan.getByRole("button", { name: "Hủy" }).click();
+  await confirm.getByRole("button", { name: "Huỷ" }).click();
   await expect(lan).toContainText("Đang hoạt động");
   await lan.getByRole("button", { name: "Vô hiệu hóa lan@example.com" }).click();
-  await lan.getByRole("button", { name: "Xác nhận" }).click();
+  await confirm.getByRole("button", { name: "Vô hiệu hóa" }).click();
   await expect(lan).toContainText("Đã vô hiệu hóa");
   await expect(page.getByRole("status").filter({ hasText: "Đã vô hiệu hóa tài khoản lan@example.com." })).toBeVisible();
   await lan.getByRole("button", { name: "Kích hoạt lan@example.com" }).click();
-  await lan.getByRole("button", { name: "Xác nhận" }).click();
+  await confirm.getByRole("button", { name: "Kích hoạt" }).click();
   await expect(lan).toContainText("Đang hoạt động");
 
   // Filters live in the URL.
@@ -1023,7 +1025,7 @@ test("admin users: a failed change keeps the old state and says why", async ({ p
     route.fulfill({ status: 409, json: { message: "Cannot deactivate this account." } }),
   );
   await lan.getByRole("button", { name: "Vô hiệu hóa lan@example.com" }).click();
-  await lan.getByRole("button", { name: "Xác nhận" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Vô hiệu hóa" }).click();
   // The backend text is English and is not shown: the page names the action instead.
   await expect(
     page.getByRole("alert").filter({ hasText: "Chưa cập nhật được tài khoản. Vui lòng thử lại." }),

@@ -25,11 +25,7 @@ export default function RecruiterJobTeamPage() {
   useDocumentTitle(`${t("collab.job.title")} — ${title}`);
 
   return (
-    <RecruiterShell
-      title={title}
-      lead={t("collab.job.lead")}
-      back={<BackLink to="/recruiter/jobs">{t("collab.job.back")}</BackLink>}
-    >
+    <RecruiterShell title={title} back={<BackLink to="/recruiter/jobs">{t("collab.job.back")}</BackLink>}>
       {readOnly && <Alert tone="info">{t("collab.readOnly")}</Alert>}
       <Tabs
         label={t("collab.job.title")}

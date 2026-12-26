@@ -124,7 +124,6 @@ export default function RecruiterJobsPage() {
   return (
     <RecruiterShell
       title={t("recruiter.jobs.title")}
-      lead={t("recruiter.jobs.lead")}
       actions={
         <Button icon="plus" onClick={() => openDialog(null)}>
           {t("recruiter.jobs.newJob")}

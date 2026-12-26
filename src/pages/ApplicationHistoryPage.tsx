@@ -78,7 +78,7 @@ export default function ApplicationHistoryPage() {
 
   return (
     <main className="jp-page">
-      <PageHead title={t("applications.heading")} lead={t("applications.lead")} />
+      <PageHead title={t("applications.heading")} />
 
       <div className="jp-filter-row" role="group" aria-label={t("applications.filterGroup")}>
         <FilterChip pressed={!status} onClick={() => setFilter("")}>

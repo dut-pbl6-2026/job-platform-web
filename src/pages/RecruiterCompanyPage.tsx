@@ -72,7 +72,7 @@ export default function RecruiterCompanyPage() {
   }
 
   return (
-    <RecruiterShell title={t("company.recruiterTitle")} lead={t("company.recruiterLead")}>
+    <RecruiterShell title={t("company.recruiterTitle")}>
       {query.isPending && <SkeletonBlock height={360} label={t("company.loading")} />}
 
       {query.isError && (

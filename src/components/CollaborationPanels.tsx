@@ -2,7 +2,7 @@ import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Alert, Button, Checkbox, Field, Icon, Input, Select, SkeletonBlock, Textarea, cx } from "./ui";
+import { Alert, Button, Checkbox, Field, Icon, Input, Select, SkeletonBlock, Textarea, cx, ConfirmDialog } from "./ui";
 import {
   applyChecklistTemplate,
   assignRecruiter,
@@ -30,6 +30,7 @@ import {
 } from "../lib/tasksApi";
 import { showToast } from "../lib/toastBus";
 import type { Note, RecruiterTask } from "../types/collaboration";
+import { useConfirmState } from "../hooks/useConfirmState";
 
 /** Loading and failure of a panel's query, with a retry. */
 export function QueryState({
@@ -312,21 +313,21 @@ export function NotesPanel({ applicationId, readOnly }: { applicationId: string;
                 {t("collab.notes.edit")}
               </button>
             )}
-            {mine &&
-              (deleting === note.id ? (
-                <button
-                  type="button"
-                  className="jp-textbtn is-danger"
-                  onClick={() => void run(() => deleteApplicationNote(applicationId, note.id))}
-                  onBlur={() => setDeleting(null)}
-                >
-                  {t("sections.confirm")}
-                </button>
-              ) : (
-                <button type="button" className="jp-textbtn" onClick={() => setDeleting(note.id)}>
-                  {t("collab.delete")}
-                </button>
-              ))}
+            {mine && (
+              <button type="button" className="jp-textbtn" onClick={() => setDeleting(note.id)}>
+                {t("collab.delete")}
+              </button>
+            )}
+            <ConfirmDialog
+              open={deleting === note.id}
+              title={t("collab.notes.deleteTitle")}
+              confirmLabel={t("collab.delete")}
+              busy={busy}
+              onConfirm={() =>
+                void run(() => deleteApplicationNote(applicationId, note.id)).then(() => setDeleting(null))
+              }
+              onClose={() => setDeleting(null)}
+            />
           </div>
         )}
         {replies.length > 0 && <ul className="jp-note-replies">{replies.map(render)}</ul>}
@@ -572,7 +573,8 @@ export function TaskCard({
   const labels = useTaskLabels();
   const { busy, run } = useCollabAction();
   const [editing, setEditing] = useState(false);
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useConfirmState(busy);
+  const [cancelling, setCancelling] = useConfirmState(busy);
   const [label, setLabel] = useState("");
   const closed = task.status === "Done" || task.status === "Cancelled";
   const locked = readOnly || closed;
@@ -694,11 +696,7 @@ export function TaskCard({
           <span className="jp-task-actions-end">
             {!closed && (
               <>
-                <Button
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={() => void run(() => changeTaskStatus(task.id, "cancel"))}
-                >
+                <Button variant="ghost" disabled={busy} onClick={() => setCancelling(true)}>
                   {t("collab.tasks.actions.cancel")}
                 </Button>
                 <Button
@@ -710,19 +708,30 @@ export function TaskCard({
                 />
               </>
             )}
-            {confirming ? (
-              <Button variant="danger" loading={busy} onClick={() => void run(() => deleteTask(task.id))}>
-                {t("sections.confirm")}
-              </Button>
-            ) : (
-              <Button
-                variant="ghost"
-                className="jp-iconly"
-                icon="trash"
-                aria-label={t("sections.delete", { name: task.title })}
-                onClick={() => setConfirming(true)}
-              />
-            )}
+            <Button
+              variant="ghost"
+              className="jp-iconly"
+              icon="trash"
+              aria-label={t("sections.delete", { name: task.title })}
+              onClick={() => setConfirming(true)}
+            />
+            <ConfirmDialog
+              open={confirming}
+              title={t("sections.confirmDelete", { name: task.title })}
+              confirmLabel={t("sections.confirm")}
+              busy={busy}
+              onConfirm={() => void run(() => deleteTask(task.id))}
+              onClose={() => setConfirming(false)}
+            />
+            <ConfirmDialog
+              open={cancelling}
+              title={t("collab.tasks.cancelTitle", { name: task.title })}
+              cancelLabel={t("collab.tasks.keep")}
+              confirmLabel={t("collab.tasks.actions.cancel")}
+              busy={busy}
+              onConfirm={() => void run(() => changeTaskStatus(task.id, "cancel"))}
+              onClose={() => setCancelling(false)}
+            />
           </span>
         </div>
       )}

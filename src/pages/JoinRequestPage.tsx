@@ -88,7 +88,7 @@ export default function JoinRequestPage() {
 
   return (
     <main className="jp-page">
-      <PageHead title={t("joinRequest.mine.title")} lead={t("joinRequest.mine.lead")} />
+      <PageHead title={t("joinRequest.mine.title")} />
 
       {query.isPending && <SkeletonBlock height={200} label={t("joinRequest.mine.loading")} />}
 

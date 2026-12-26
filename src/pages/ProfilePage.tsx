@@ -72,7 +72,7 @@ export default function ProfilePage() {
   return (
     <main className="jp-page">
       <ApplyReturnBar />
-      <PageHead title={t("profile.title")} lead={admin ? t("profile.leadAdmin") : t("profile.lead")} />
+      <PageHead title={t("profile.title")} />
 
       {query.isPending && <SkeletonBlock height={360} label={t("profile.loading")} />}
 

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal } from "./Modal";
 import { Button } from "./controls";
@@ -35,6 +35,11 @@ export function ConfirmDialog({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  // Nothing is rendered until first asked for, so a long list carries no hidden dialogs. It then stays
+  // mounted, which lets the browser return focus when it closes.
+  const [asked, setAsked] = useState(open);
+  if (open && !asked) setAsked(true);
+  if (!asked) return null;
   const close = () => {
     if (!busy) onClose();
   };
