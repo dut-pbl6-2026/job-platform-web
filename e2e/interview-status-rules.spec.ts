@@ -85,7 +85,7 @@ test("only an open application offers to schedule an interview", async ({ page }
 });
 
 for (const [code, copy] of [
-  ["INTERVIEW_ALREADY_SCHEDULED", "Ứng viên này đã có lịch phỏng vấn sắp tới. Hãy đổi lịch hoặc huỷ lịch đó trước."],
+  ["INTERVIEW_ALREADY_SCHEDULED", "Ứng viên đã có lịch phỏng vấn vào giờ này. Hãy chọn giờ khác."],
   ["APPLICATION_NOT_INTERVIEWABLE", "Hồ sơ này đã có kết quả nên không thể mời phỏng vấn."],
 ] as const) {
   test(`a refused schedule (${code}) reads in Vietnamese`, async ({ page }) => {
