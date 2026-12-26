@@ -1,0 +1,3 @@
+# Keep in step with Dockerfile and .github/workflows/ci.yml.
+[tools]
+node = "26.15.1"
