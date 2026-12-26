@@ -243,10 +243,10 @@ test("recruiter moves a pending application to reviewed, and only legal next ste
   await page.goto(`/recruiter/jobs/${JOB_ID}/applications`);
 
   const pendingRow = ROWS(page).filter({ hasText: "candidate.binh@e2e.local" });
-  const select = pendingRow.locator("select");
-  await expect(select.locator("option")).toHaveText(["Chọn trạng thái mới", "Đã xem", "Không đậu"]);
-  await select.selectOption("reviewed");
-  await pendingRow.getByRole("button", { name: "Cập nhật" }).click();
+  // At most two controls per row: the status menu and the actions menu.
+  await pendingRow.getByRole("button", { name: /đổi trạng thái/ }).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Chuyển sang Đã xem", "Chuyển sang Không đậu"]);
+  await page.getByRole("menuitem", { name: "Chuyển sang Đã xem" }).click();
 
   await expect(page.getByText("Đã cập nhật trạng thái ứng viên thành: Đã xem")).toBeVisible();
   expect(mocks.puts).toHaveLength(1);
@@ -261,7 +261,7 @@ test("accepted application is terminal: no status control", async ({ page }) => 
   await page.goto(`/recruiter/jobs/${JOB_ID}/applications`);
 
   const accepted = ROWS(page).filter({ hasText: "Lê Minh Cường" });
-  await expect(accepted.locator("select")).toHaveCount(0);
+  await expect(accepted.getByRole("button", { name: /đổi trạng thái/ })).toHaveCount(0);
   await expect(accepted).toContainText("Nhận việc");
 });
 
@@ -272,8 +272,8 @@ test("a 409 from the server is shown in Vietnamese, not the English backend mess
   await page.goto(`/recruiter/jobs/${JOB_ID}/applications`);
 
   const pendingRow = ROWS(page).filter({ hasText: "candidate.binh@e2e.local" });
-  await pendingRow.locator("select").selectOption("reviewed");
-  await pendingRow.getByRole("button", { name: "Cập nhật" }).click();
+  await pendingRow.getByRole("button", { name: /đổi trạng thái/ }).click();
+  await page.getByRole("menuitem", { name: "Chuyển sang Đã xem" }).click();
 
   await expect(page.getByText("Trạng thái hồ sơ đã thay đổi")).toBeVisible();
   await expect(page.getByText("Invalid status transition")).toHaveCount(0);
@@ -326,7 +326,7 @@ test("the application page shows the cover letter, the CV in the page and the sc
   await expect(page.getByRole("heading", { level: 1, name: "Trần Thị Bình" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Thư ứng tuyển" })).toBeVisible();
   await expect(page.getByText("Tôi có 3 năm làm React.")).toBeVisible();
-  await page.getByRole("tab", { name: "Điểm phù hợp AI" }).click();
+  await page.getByRole("tab", { name: "Điểm AI" }).click();
   await expect(page.getByRole("heading", { name: "Điểm phù hợp AI" })).toBeVisible();
   await expect(page.getByText("Rất phù hợp")).toBeVisible();
   // The report is the candidate-facing one minus the improvement advice.
@@ -336,6 +336,14 @@ test("the application page shows the cover letter, the CV in the page and the sc
   await page.getByRole("tab", { name: "Hồ sơ" }).click();
   // The CV is rendered by the app itself, so it shows even where the browser has no PDF viewer.
   await expect(page.locator("canvas.jp-cv-page").first()).toBeVisible({ timeout: 15_000 });
+
+  // One screen: the CV is in view without scrolling, with one status path, one tab bar and one primary button.
+  await expect(page.locator("canvas.jp-cv-page").first()).toBeInViewport();
+  await expect(page.getByRole("tablist")).toHaveCount(1);
+  await expect(page.locator(".jp-pipeline [aria-current=step]")).toHaveText("Chờ xem");
+  await expect(page.locator(".jp-pagehead-actions .jp-btn--primary")).toHaveText("Chuyển sang Đã xem");
+  const scrolls = await page.locator(".jp-workspace-main").evaluate((el) => el.scrollHeight - el.clientHeight);
+  if ((page.viewportSize()?.width ?? 0) >= 1100) expect(scrolls).toBeLessThanOrEqual(0);
 });
 
 test("the CV keeps the browser viewer's frame when the browser has one", async ({ page }) => {

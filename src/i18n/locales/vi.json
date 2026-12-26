@@ -946,7 +946,11 @@
       "removed": "Đã gỡ tin khỏi bảng việc làm.",
       "removeFailed": "Không gỡ được tin. Vui lòng thử lại.",
       "byColleague": "Đồng nghiệp đăng",
-      "cannotManage": "Chỉ người đăng được sửa"
+      "cannotManage": "Chỉ người đăng được sửa",
+      "more": "Thao tác với {{title}}",
+      "closeTitle": "Đóng tin “{{title}}”?",
+      "closeText": "Tin ngừng nhận hồ sơ mới. Hồ sơ đã nộp vẫn được giữ và bạn có thể mở lại.",
+      "closeCancel": "Giữ mở"
     },
     "post": {
       "title": "Đăng tin tuyển dụng",
@@ -1033,9 +1037,6 @@
       "letter": "Thư ứng tuyển",
       "viewCv": "Xem CV",
       "cvFailed": "Không tải được CV. Vui lòng thử lại.",
-      "updateStatusLabel": "Cập nhật trạng thái",
-      "chooseNext": "Chọn trạng thái mới",
-      "update": "Cập nhật",
       "ended": "Đã kết thúc quy trình",
       "statusToast": "Đã cập nhật trạng thái ứng viên thành: {{status}}",
       "scoreLabel": "Điểm phù hợp AI",
@@ -1053,8 +1054,9 @@
       "colActions": "Thao tác",
       "open": "Xem hồ sơ",
       "scoreShort": "AI",
-      "scoreLink": "Xem chi tiết điểm AI của {{name}}",
-      "profileLink": "Xem hồ sơ công khai của {{name}}"
+      "profileLink": "Xem hồ sơ công khai của {{name}}",
+      "statusOf": "{{status}} — đổi trạng thái của {{name}}",
+      "actionsOf": "Thao tác với {{name}}"
     },
     "candidates": {
       "title": "Quản lý ứng viên",
@@ -1071,7 +1073,6 @@
       "loadMore": "Tải thêm hồ sơ",
       "statInterview": "đang ở vòng phỏng vấn",
       "pipelineTitle": "Dòng ứng viên",
-      "pipelineLead": "Tỉ lệ hồ sơ ở mỗi bước của tin đang chọn.",
       "pipelineAria": "Phân bố {{total}} hồ sơ theo trạng thái",
       "loading": "Đang tải hồ sơ",
       "empty": "Chưa có hồ sơ cho tin này",
@@ -1080,11 +1081,7 @@
       "columnLabel": "{{status}}, {{count}} hồ sơ",
       "anonymous": "Ứng viên",
       "scoreTitle": "Điểm phù hợp tự động",
-      "hasLetter": "Có thư giới thiệu",
-      "emailAria": "Gửi email cho {{name}}",
-      "scheduleAria": "Đặt lịch phỏng vấn với {{name}}",
       "openJob": "Mở danh sách hồ sơ của tin",
-      "closed": "Đã kết thúc",
       "columnEmpty": "Chưa có hồ sơ",
       "moved": "Đã chuyển sang {{status}}",
       "stale": "Trạng thái vừa thay đổi ở nơi khác. Danh sách đã được tải lại.",
@@ -1180,7 +1177,6 @@
     },
     "applicationDetail": {
       "documentTitle": "Hồ sơ ứng viên",
-      "lead": "Ứng tuyển {{job}} · {{date}}",
       "jobFallback": "tin tuyển dụng",
       "back": "Danh sách hồ sơ",
       "loading": "Đang tải hồ sơ",
@@ -1199,7 +1195,10 @@
       "cvFrameTitle": "CV của ứng viên",
       "cvNoPreview": "Chỉ xem trước được tệp PDF. Hồ sơ này dùng định dạng khác.",
       "cvDownload": "Tải CV",
-      "cvReady": "CV đã hiển thị"
+      "cvReady": "CV đã hiển thị",
+      "more": "Thao tác khác",
+      "pipeline": "Trạng thái hồ sơ",
+      "scoreTab": "Điểm AI"
     }
   },
   "admin": {
@@ -1338,7 +1337,6 @@
       "srCategory": "Danh mục: ",
       "srPosted": "Đăng: ",
       "showContent": "Xem nội dung",
-      "hideContent": "Ẩn nội dung",
       "approve": "Duyệt",
       "approveLabel": "Duyệt tin {{title}}",
       "reject": "Từ chối",
@@ -1348,7 +1346,6 @@
       "delete": "Xóa",
       "deleteLabel": "Xóa tin {{title}}",
       "purge": "Xóa vĩnh viễn",
-      "purgeLabel": "Xóa vĩnh viễn tin {{title}}",
       "editJob": "Sửa tin",
       "deleteJob": "Xóa tin",
       "rejectReason": "Lý do từ chối",
@@ -1364,7 +1361,6 @@
       "deleteConfirm": "Xác nhận xóa",
       "purgeTitle": "Xóa vĩnh viễn tin này?",
       "purgeText": "Tin sẽ bị xóa hẳn khỏi cơ sở dữ liệu. Thao tác này không thể hoàn tác.",
-      "purgeConfirmLabel": "Xác nhận xóa vĩnh viễn tin {{title}}",
       "purgeConfirm": "Xóa vĩnh viễn",
       "deleted": "Đã xóa tin “{{title}}”.",
       "purged": "Đã xóa vĩnh viễn tin “{{title}}”.",
@@ -1384,8 +1380,6 @@
       "saveChanges": "Lưu thay đổi",
       "savingChanges": "Đang lưu…",
       "takedown": "Gỡ tin",
-      "takedownLabel": "Gỡ tin {{title}}",
-      "takedownGroup": "Gỡ tin {{title}}",
       "takedownTitle": "Gỡ tin này khỏi bảng công khai?",
       "takedownText": "Tin sẽ biến mất khỏi tìm kiếm và bảng việc làm công khai. Công ty vẫn thấy tin trong khu vực quản lý, và bạn có thể khôi phục sau.",
       "takedownReason": "Lý do gỡ tin",
@@ -1401,13 +1395,13 @@
       "moderationDetail": "Đã gỡ lúc {{date}} với lý do: {{reason}}",
       "restore": "Khôi phục",
       "restoreLabel": "Khôi phục tin {{title}}",
-      "restoreConfirmLabel": "Xác nhận khôi phục tin {{title}}",
       "restoreTitle": "Khôi phục tin này?",
       "restoreText": "Tin sẽ trở lại bảng việc làm công khai nếu chưa bị xóa vĩnh viễn. Lý do gỡ trước đó vẫn được giữ trong lịch sử.",
       "restoring": "Đang khôi phục…",
       "restoreConfirm": "Xác nhận khôi phục",
       "restored": "Đã khôi phục tin “{{title}}”.",
-      "restoreFailed": "Chưa khôi phục được tin. Vui lòng thử lại."
+      "restoreFailed": "Chưa khôi phục được tin. Vui lòng thử lại.",
+      "more": "Thao tác với tin {{title}}"
     },
     "form": {
       "titleLabel": "Tiêu đề tin",
@@ -1965,7 +1959,8 @@
       "stale": "Ứng viên vừa được người khác chuyển giai đoạn. Đã tải lại.",
       "setup": "Thiết lập giai đoạn",
       "moveTo": "Chuyển đến…",
-      "moveOf": "Chuyển giai đoạn của {{name}}"
+      "moveOf": "Chuyển giai đoạn của {{name}}",
+      "moveToStage": "Chuyển sang {{stage}}"
     },
     "nobody": "Chưa giao",
     "formerMember": "Thành viên khác",

@@ -8,12 +8,13 @@ import { EmailComposerDialog } from "../components/EmailComposerDialog";
 import { InterviewDialog } from "../components/InterviewDialog";
 import { DecisionDialog, isDecision, type Decision } from "../components/DecisionDialog";
 import {
+  ActionMenu,
   Alert,
   BackLink,
   Button,
-  ButtonLink,
   EmptyState,
   FilterChip,
+  Icon,
   Pagination,
   SkeletonRows,
   StatusMark,
@@ -236,52 +237,34 @@ export default function RecruiterApplicationsPage() {
                       </td>
                       <td className="jp-apps-date">{formatDate(app.createdAt)}</td>
                       <td>
-                        <Link
-                          className={score.muted ? "jp-match-score is-muted" : "jp-match-score"}
-                          to={`/recruiter/applications/${app.id}`}
-                          aria-label={t("recruiter.applications.scoreLink", { name: name || "" })}
-                        >
+                        <span className={score.muted ? "jp-match-score is-muted" : "jp-match-score"}>
                           <span className="jp-match-score-label">{t("recruiter.applications.scoreShort")}</span>
                           <span className={score.muted ? "jp-match-score-value is-muted" : "jp-match-score-value"}>
                             {score.value}
                           </span>
-                        </Link>
+                        </span>
                       </td>
                       <td>
                         {next.length > 0 ? (
-                          <form
-                            className="jp-apps-status"
-                            onSubmit={(e) => {
-                              e.preventDefault();
-                              const form = new FormData(e.currentTarget);
-                              const value = String(form.get("next") ?? "") as ApplicationStatus;
-                              if (!value) return;
-                              const who = name || t("recruiter.candidates.anonymous");
-                              if (isDecision(value)) setDecision({ id: app.id, name: who, next: value });
-                              else update.mutate({ id: app.id, next: value });
-                            }}
+                          <ActionMenu
+                            label={t("recruiter.applications.statusOf", {
+                              name: name || t("recruiter.candidates.anonymous"),
+                              status: STATUS_LABEL[app.status],
+                            })}
+                            disabled={update.isPending && update.variables?.id === app.id}
+                            items={next.map((status) => ({
+                              label: t("decision.confirm", { status: STATUS_LABEL[status] }),
+                              tone: status === "rejected" ? ("danger" as const) : undefined,
+                              onSelect: () => {
+                                const who = name || t("recruiter.candidates.anonymous");
+                                if (isDecision(status)) setDecision({ id: app.id, name: who, next: status });
+                                else update.mutate({ id: app.id, next: status });
+                              },
+                            }))}
                           >
-                            <label className="jp-sr-only" htmlFor={`next-${app.id}`}>
-                              {t("recruiter.applications.updateStatusLabel")}
-                            </label>
-                            <select id={`next-${app.id}`} name="next" className="jp-input" defaultValue="" required>
-                              <option value="" disabled>
-                                {t("recruiter.applications.chooseNext")}
-                              </option>
-                              {next.map((s) => (
-                                <option key={s} value={s}>
-                                  {STATUS_LABEL[s]}
-                                </option>
-                              ))}
-                            </select>
-                            <Button
-                              type="submit"
-                              size="sm"
-                              loading={update.isPending && update.variables?.id === app.id}
-                            >
-                              {t("recruiter.applications.update")}
-                            </Button>
-                          </form>
+                            {STATUS_LABEL[app.status]}
+                            <Icon name="chevronDown" size={16} />
+                          </ActionMenu>
                         ) : (
                           <StatusMark
                             tone={
@@ -293,27 +276,32 @@ export default function RecruiterApplicationsPage() {
                         )}
                       </td>
                       <td className="jp-apps-actions">
-                        <ButtonLink to={`/recruiter/applications/${app.id}`} variant="secondary" size="sm" icon="file">
-                          {t("recruiter.applications.open")}
-                        </ButtonLink>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          icon="mail"
-                          title={t("recruiter.applications.email")}
-                          aria-label={t("recruiter.email.title")}
-                          onClick={() => setEmailFor(app)}
+                        <ActionMenu
+                          label={t("recruiter.applications.actionsOf", {
+                            name: name || t("recruiter.candidates.anonymous"),
+                          })}
+                          items={[
+                            {
+                              label: t("recruiter.applications.open"),
+                              icon: "file",
+                              to: `/recruiter/applications/${app.id}`,
+                            },
+                            {
+                              label: t("recruiter.applications.email"),
+                              icon: "mail",
+                              onSelect: () => setEmailFor(app),
+                            },
+                            ...(canScheduleInterview(app.status)
+                              ? [
+                                  {
+                                    label: t("recruiter.applications.schedule"),
+                                    icon: "calendar" as const,
+                                    onSelect: () => setInterviewFor(app),
+                                  },
+                                ]
+                              : []),
+                          ]}
                         />
-                        {canScheduleInterview(app.status) && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            icon="calendar"
-                            title={t("recruiter.applications.schedule")}
-                            aria-label={t("recruiter.interview.title")}
-                            onClick={() => setInterviewFor(app)}
-                          />
-                        )}
                       </td>
                     </tr>
                   );

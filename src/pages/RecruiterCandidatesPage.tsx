@@ -17,7 +17,7 @@ import {
   Panel,
   SkeletonRows,
   SkeletonBlock,
-  StatusMark,
+  ActionMenu,
   cx,
 } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
@@ -284,7 +284,6 @@ export default function RecruiterCandidatesPage() {
           {view === "stage" && selectedJob && <StageBoard jobId={selectedJob.id} applications={applications} />}
 
           <Panel className={view === "stage" ? "jp-hidden" : undefined} title={t("recruiter.candidates.pipelineTitle")}>
-            <p className="jp-dash-note">{t("recruiter.candidates.pipelineLead")}</p>
             <div className="jp-pipe" role="img" aria-label={t("recruiter.candidates.pipelineAria", { total })}>
               {APPLICATION_STATUSES.map((status) => {
                 const count = columnCount(status);
@@ -391,6 +390,8 @@ export default function RecruiterCandidatesPage() {
                           onClick={(event) => activateCard(event.target)}
                           onKeyDown={(event) => {
                             if (event.key !== "Enter" && event.key !== " ") return;
+                            // Controls inside the card (and their menu, which bubbles here) keep their keys.
+                            if ((event.target as HTMLElement).closest("a,button")) return;
                             event.preventDefault();
                             activateCard(event.target);
                           }}
@@ -411,11 +412,44 @@ export default function RecruiterCandidatesPage() {
                                 <span>{application.applicantEmail}</span>
                               )}
                             </div>
-                            {typeof application.score === "number" && (
-                              <span className="jp-cand-score" title={t("recruiter.candidates.scoreTitle")}>
-                                {Math.round(application.score)}
-                              </span>
-                            )}
+                            <ActionMenu
+                              label={t("recruiter.applications.actionsOf", {
+                                name: name || t("recruiter.candidates.anonymous"),
+                              })}
+                              items={[
+                                {
+                                  label: t("recruiter.candidates.openApplication"),
+                                  icon: "file",
+                                  to: `/recruiter/applications/${application.id}`,
+                                },
+                                // Moving without a mouse: the same steps a drag can reach.
+                                ...next.map((target) => ({
+                                  label: t("decision.confirm", { status: STATUS_LABEL[target] }),
+                                  icon: "arrowRight" as const,
+                                  tone: target === "rejected" ? ("danger" as const) : undefined,
+                                  onSelect: () => moveTo(application, target),
+                                })),
+                                {
+                                  label: t("recruiter.applications.email"),
+                                  icon: "mail",
+                                  onSelect: () => setEmailFor(application),
+                                },
+                                ...(canScheduleInterview(application.status)
+                                  ? [
+                                      {
+                                        label: t("recruiter.applications.schedule"),
+                                        icon: "calendar" as const,
+                                        onSelect: () => setInterviewFor(application),
+                                      },
+                                    ]
+                                  : []),
+                                {
+                                  label: t("recruiter.candidates.openJob"),
+                                  icon: "external",
+                                  to: `/recruiter/jobs/${application.jobId}/applications`,
+                                },
+                              ]}
+                            />
                           </div>
 
                           <p className="jp-cand-meta">
@@ -423,66 +457,12 @@ export default function RecruiterCandidatesPage() {
                               <Icon name="clock" size={13} />
                               {formatDate(application.createdAt)}
                             </span>
-                            {application.coverLetter && (
-                              <span title={application.coverLetter}>
-                                <Icon name="file" size={13} />
-                                {t("recruiter.candidates.hasLetter")}
+                            {typeof application.score === "number" && (
+                              <span className="jp-cand-score" title={t("recruiter.candidates.scoreTitle")}>
+                                {Math.round(application.score)}
                               </span>
                             )}
                           </p>
-
-                          <div className="jp-cand-actions">
-                            <button
-                              type="button"
-                              className="jp-icon-btn"
-                              title={t("recruiter.email.title")}
-                              aria-label={t("recruiter.candidates.emailAria", { name: name || "" })}
-                              onClick={() => setEmailFor(application)}
-                            >
-                              <Icon name="mail" size={16} />
-                            </button>
-                            {canScheduleInterview(application.status) && (
-                              <button
-                                type="button"
-                                className="jp-icon-btn"
-                                title={t("recruiter.interview.title")}
-                                aria-label={t("recruiter.candidates.scheduleAria", { name: name || "" })}
-                                onClick={() => setInterviewFor(application)}
-                              >
-                                <Icon name="calendar" size={16} />
-                              </button>
-                            )}
-                            <Link
-                              className="jp-icon-btn"
-                              title={t("recruiter.candidates.openApplication")}
-                              aria-label={t("recruiter.candidates.openApplication")}
-                              to={`/recruiter/applications/${application.id}`}
-                            >
-                              <Icon name="file" size={16} />
-                            </Link>
-                            <Link
-                              className="jp-icon-btn"
-                              title={t("recruiter.candidates.openJob")}
-                              aria-label={t("recruiter.candidates.openJob")}
-                              to={`/recruiter/jobs/${application.jobId}/applications`}
-                            >
-                              <Icon name="external" size={16} />
-                            </Link>
-                          </div>
-
-                          {next.length === 0 && (
-                            <StatusMark
-                              tone={
-                                application.status === "rejected"
-                                  ? "danger"
-                                  : application.status === "cancelled"
-                                    ? "neutral"
-                                    : "success"
-                              }
-                            >
-                              {t("recruiter.candidates.closed")}
-                            </StatusMark>
-                          )}
                         </article>
                       );
                     })}

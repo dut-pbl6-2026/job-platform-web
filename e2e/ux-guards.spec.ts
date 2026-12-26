@@ -196,3 +196,40 @@ for (const [width, height] of [
     });
   }
 }
+
+test("a kanban card moves from the keyboard, without dragging", async ({ page }) => {
+  await signIn(page, "Recruiter");
+  const moves: unknown[] = [];
+  const application = {
+    id: APPLICATION_ID,
+    jobId: JOB_ID,
+    applicantId: "a1",
+    applicantName: "Trần Thị Bình",
+    status: "pending",
+    createdAt: JOB.createdAt,
+  };
+  await page.route("**/api/jobs/recruiter**", (route) =>
+    route.fulfill({ json: { items: [JOB], total: 1, page: 1, size: 100 } }),
+  );
+  await page.route("**/api/applications/status-flow", (route) =>
+    route.fulfill({ json: { transitions: { pending: ["reviewed", "rejected"] } } }),
+  );
+  await page.route(
+    (url) => url.pathname === `/api/applications/job/${JOB_ID}`,
+    (route) => route.fulfill({ json: { items: [application], total: 1, page: 1, size: 50 } }),
+  );
+  await page.route(`**/api/applications/${APPLICATION_ID}/status`, (route) => {
+    moves.push(route.request().postDataJSON());
+    return route.fulfill({ json: {} });
+  });
+  await page.goto("/recruiter/candidates");
+
+  await page.getByRole("button", { name: "Thao tác với Trần Thị Bình" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menuitem", { name: "Mở hồ sơ ứng tuyển" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+
+  await expect.poll(() => moves).toEqual([{ status: "reviewed" }]);
+  await expect(page).toHaveURL(/\/recruiter\/candidates/);
+});

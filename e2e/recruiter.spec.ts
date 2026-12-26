@@ -201,13 +201,13 @@ test("recruiter job list filters by status and passes it to the API", async ({ p
   const calls = await mockRecruiterApi(page);
   await page.goto("/recruiter/jobs");
 
-  await expect(page.getByRole("cell", { name: "Lập trình viên React" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Kỹ sư dữ liệu" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Lập trình viên React", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Kỹ sư dữ liệu", exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Đã đóng" }).click();
   await expect(page).toHaveURL(/status=Closed/);
-  await expect(page.getByRole("cell", { name: "Chuyên viên tuyển dụng" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "Lập trình viên React" })).toHaveCount(0);
+  await expect(page.getByRole("cell", { name: "Chuyên viên tuyển dụng", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Lập trình viên React", exact: true })).toHaveCount(0);
   expect(recruiterCalls(calls).some((r) => new URL(r.url()).searchParams.get("status") === "Closed")).toBe(true);
 });
 

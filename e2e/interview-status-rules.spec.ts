@@ -73,15 +73,22 @@ async function recruiter(page: Page, opts: { scheduleError?: string; cancelledIn
 }
 
 const row = (page: Page, name: string) => page.locator(".jp-apps-table tbody tr").filter({ hasText: name });
-const scheduleButton = (page: Page, name: string) =>
-  row(page, name).getByRole("button", { name: "Đặt lịch phỏng vấn" });
+const openActions = (page: Page, name: string) =>
+  row(page, name)
+    .getByRole("button", { name: `Thao tác với ${name}` })
+    .click();
+const scheduleItem = (page: Page) => page.getByRole("menuitem", { name: "Đặt lịch", exact: true });
 
 test("only an open application offers to schedule an interview", async ({ page }) => {
   await recruiter(page);
   await page.goto(`/recruiter/jobs/${JOB_ID}/applications`);
 
-  await expect(scheduleButton(page, "Trần Thị Bình")).toBeVisible();
-  await expect(scheduleButton(page, "Lê Minh Cường")).toHaveCount(0);
+  await openActions(page, "Trần Thị Bình");
+  await expect(scheduleItem(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await openActions(page, "Lê Minh Cường");
+  await expect(page.getByRole("menuitem", { name: "Gửi email" })).toBeVisible();
+  await expect(scheduleItem(page)).toHaveCount(0);
 });
 
 for (const [code, copy] of [
@@ -92,7 +99,8 @@ for (const [code, copy] of [
     await recruiter(page, { scheduleError: code });
     await page.goto(`/recruiter/jobs/${JOB_ID}/applications`);
 
-    await scheduleButton(page, "Trần Thị Bình").click();
+    await openActions(page, "Trần Thị Bình");
+    await scheduleItem(page).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Ngày").fill("2027-01-15");
     await dialog.getByLabel("Giờ").fill("09:00");
@@ -107,8 +115,8 @@ test("rejecting a candidate says their upcoming interview was cancelled", async 
   await page.goto(`/recruiter/jobs/${JOB_ID}/applications`);
 
   const open = row(page, "Trần Thị Bình");
-  await open.getByRole("combobox").selectOption("rejected");
-  await open.getByRole("button", { name: "Cập nhật" }).click();
+  await open.getByRole("button", { name: /đổi trạng thái/ }).click();
+  await page.getByRole("menuitem", { name: "Chuyển sang Không đậu" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Chuyển sang Không đậu" }).click();
 
   await expect(page.getByText("Đã huỷ 1 lịch phỏng vấn sắp tới và gửi thông báo cho ứng viên.")).toBeVisible();

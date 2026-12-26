@@ -265,11 +265,19 @@
 
 /* Job management: status column, edit form and delete confirmations under a row ----------------------- */
 
-.jp-queue--manage { --queue-cols: minmax(0, 1fr) 120px 156px 96px 360px; }
+.jp-queue--manage { --queue-cols: minmax(0, 1fr) 120px 156px 96px 180px; }
 .jp-job-filters { grid-template-columns: minmax(0, 1fr) 240px auto; }
 .jp-queue-more { padding-top: var(--sp-2); border-top: 1px solid var(--c-row-rule); }
-.jp-queue-edit { background: var(--c-surface); }
-.jp-queue-edit > .jp-h3 { margin: 0; font-size: var(--fs-body); }
+/* A long form in a dialog: save stays in reach at the bottom of the scrolling body. */
+.jp-queue-edit .jp-form-actions {
+  position: sticky;
+  bottom: calc(-1 * var(--sp-6));
+  margin: 0 calc(-1 * var(--sp-6)) calc(-1 * var(--sp-6));
+  padding: var(--sp-4) var(--sp-6);
+  background: var(--c-surface);
+  border-top: 1px solid var(--c-rule);
+}
+.jp-modal-body > .jp-queue-detail { padding: 0; border: 0; background: none; }
 
 .jp-jobform { display: grid; gap: var(--sp-4); }
 .jp-jobform-panel { margin-bottom: var(--sp-6); }

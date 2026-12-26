@@ -3,6 +3,9 @@ import { useTranslation } from "react-i18next";
 import { cx } from "./controls";
 import { Icon } from "./Icon";
 
+// A confirmation can open over another dialog: the page stays locked until the last one closes.
+let openModals = 0;
+
 /**
  * Native <dialog> in modal mode: focus is trapped, Esc closes, and the browser paints the backdrop.
  * The card stays mounted while closed so a form keeps its state between openings.
@@ -47,8 +50,12 @@ export function Modal({
   useEffect(() => {
     if (!open) return;
     const root = document.documentElement;
+    openModals += 1;
     root.classList.add("jp-modal-open");
-    return () => root.classList.remove("jp-modal-open");
+    return () => {
+      openModals -= 1;
+      if (openModals === 0) root.classList.remove("jp-modal-open");
+    };
   }, [open]);
 
   return (

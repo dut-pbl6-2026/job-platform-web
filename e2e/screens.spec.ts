@@ -860,21 +860,27 @@ test("admin jobs: takedown requires a reason, then restore or purge", async ({ p
   // Reading a job still works.
   const first = rows.first();
   const title = await first.locator(".jp-row-title").innerText();
-  await first.getByRole("button", { name: "Xem nội dung" }).click();
-  await expect(first.locator(".jp-facts")).toBeVisible();
-  await expect(first.getByRole("heading", { name: "Mô tả công việc" })).toBeVisible();
-  await expect(first).not.toContainText(/FullTime|Full-time|Mid\b|Senior\b/);
-  await first.getByRole("button", { name: "Ẩn nội dung" }).click();
+  const menuOf = (name: string) => page.getByRole("button", { name: `Thao tác với tin ${name}` }).click();
+  const item = (name: string) => page.getByRole("menuitem", { name, exact: true });
+  await menuOf(title);
+  await item("Xem nội dung").click();
+  const reader = page.getByRole("dialog", { name: title });
+  await expect(reader.locator(".jp-facts")).toBeVisible();
+  await expect(reader.getByRole("heading", { name: "Mô tả công việc" })).toBeVisible();
+  await expect(reader).not.toContainText(/FullTime|Full-time|Mid\b|Senior\b/);
+  await reader.getByRole("button", { name: "Đóng" }).click();
 
   // Takedown: an empty reason is refused next to the field; the request is not sent.
-  await first.getByRole("button", { name: /^Gỡ tin / }).click();
+  await menuOf(title);
+  await item("Gỡ tin").click();
+  const dialog = page.getByRole("alertdialog");
   await expectSoundLayout(page);
-  await first.getByRole("button", { name: "Xác nhận gỡ tin" }).click();
-  await expect(first.getByText("Nhập lý do gỡ tin để lưu vào lịch sử kiểm duyệt.")).toBeVisible();
-  await expect(first.getByLabel(/^Lý do gỡ tin/)).toHaveAttribute("aria-invalid", "true");
+  await dialog.getByRole("button", { name: "Xác nhận gỡ tin" }).click();
+  await expect(dialog.getByText("Nhập lý do gỡ tin để lưu vào lịch sử kiểm duyệt.")).toBeVisible();
+  await expect(dialog.getByLabel(/^Lý do gỡ tin/)).toHaveAttribute("aria-invalid", "true");
   await shoot(page, testInfo, "admin-jobs-takedown");
-  await first.getByLabel(/^Lý do gỡ tin/).fill("Nội dung vi phạm quy định đăng tin");
-  await first.getByRole("button", { name: "Xác nhận gỡ tin" }).click();
+  await dialog.getByLabel(/^Lý do gỡ tin/).fill("Nội dung vi phạm quy định đăng tin");
+  await dialog.getByRole("button", { name: "Xác nhận gỡ tin" }).click();
   await expect(page.getByRole("status").filter({ hasText: /Đã gỡ tin/ })).toBeVisible();
   await expect(page.locator(".jp-queue")).not.toContainText(title);
 
@@ -885,9 +891,9 @@ test("admin jobs: takedown requires a reason, then restore or purge", async ({ p
   await expect(gone.getByRole("button", { name: /^Khôi phục tin/ })).toBeVisible();
   await expect(gone.getByRole("button", { name: /^Sửa tin/ })).toHaveCount(0);
   await gone.getByRole("button", { name: /^Khôi phục tin/ }).click();
-  await expect(gone.getByText("Khôi phục tin này?")).toBeVisible();
+  await expect(dialog.getByText("Khôi phục tin này?")).toBeVisible();
   await shoot(page, testInfo, "admin-jobs-restore");
-  await gone.getByRole("button", { name: "Xác nhận khôi phục" }).click();
+  await dialog.getByRole("button", { name: "Xác nhận khôi phục" }).click();
   await expect(page.getByRole("status").filter({ hasText: /Đã khôi phục tin/ })).toBeVisible();
   await expect(rows.filter({ hasText: title })).toHaveCount(0);
 
@@ -895,16 +901,18 @@ test("admin jobs: takedown requires a reason, then restore or purge", async ({ p
   await page.getByLabel("Trạng thái").selectOption("");
   const restored = rows.filter({ hasText: title });
   await expect(restored).toBeVisible();
-  await restored.getByRole("button", { name: /^Gỡ tin / }).click();
-  await restored.getByLabel(/^Lý do gỡ tin/).fill("Tin trùng lặp");
-  await restored.getByRole("button", { name: "Xác nhận gỡ tin" }).click();
+  await menuOf(title);
+  await item("Gỡ tin").click();
+  await dialog.getByLabel(/^Lý do gỡ tin/).fill("Tin trùng lặp");
+  await dialog.getByRole("button", { name: "Xác nhận gỡ tin" }).click();
   await page.getByLabel("Trạng thái").selectOption("Deleted");
   const again = rows.filter({ hasText: title });
   await expect(again).toContainText("Tin trùng lặp");
-  await again.getByRole("button", { name: /^Xóa vĩnh viễn tin/ }).click();
-  await expect(again.getByText("Thao tác này không thể hoàn tác.")).toBeVisible();
+  await menuOf(title);
+  await item("Xóa vĩnh viễn").click();
+  await expect(dialog.getByText("Thao tác này không thể hoàn tác.")).toBeVisible();
   await shoot(page, testInfo, "admin-jobs-purge");
-  await again.getByRole("button", { name: "Xóa vĩnh viễn", exact: true }).click();
+  await dialog.getByRole("button", { name: "Xóa vĩnh viễn", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Đã xóa vĩnh viễn" })).toBeVisible();
 });
 
@@ -938,10 +946,14 @@ test("admin jobs: edit a job without leaving the moderation queue", async ({ pag
   const row = rows.first();
   const title = await row.locator(".jp-row-title").innerText();
   await row.getByRole("button", { name: `Sửa tin ${title}` }).click();
-  await expect(row.getByLabel(/^Tiêu đề tin/)).toHaveValue(title);
+  const editor = page.getByRole("dialog", { name: "Sửa tin" });
+  await expect(editor.getByLabel(/^Tiêu đề tin/)).toHaveValue(title);
   await shoot(page, testInfo, "admin-jobs-edit");
-  await row.getByLabel(/^Tiêu đề tin/).fill(`${title} (đã sửa)`);
-  await row.getByRole("button", { name: "Lưu thay đổi" }).click();
+  await editor.getByLabel(/^Tiêu đề tin/).fill(`${title} (đã sửa)`);
+  // Leaving with typed changes asks first.
+  await page.keyboard.press("Escape");
+  await page.getByRole("alertdialog").getByRole("button", { name: "Tiếp tục soạn" }).click();
+  await editor.getByRole("button", { name: "Lưu thay đổi" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Đã lưu thay đổi" })).toBeVisible();
   await expect(rows.filter({ hasText: `${title} (đã sửa)` })).toBeVisible();
 });
