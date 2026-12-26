@@ -89,15 +89,18 @@ export default function ResetPasswordPage() {
       {msg && <Alert tone="success">{msg}</Alert>}
 
       <form className="jp-form" onSubmit={onSubmit} noValidate>
-        <Field
-          id="reset-token"
-          label={t("auth.reset.tokenLabel")}
-          required
-          hint={prefilled ? t("auth.reset.tokenPrefilled") : t("auth.reset.tokenHint")}
-          error={fieldErr.token}
-        >
-          <Input autoComplete="off" spellCheck={false} value={token} onChange={(e) => setToken(e.target.value)} />
-        </Field>
+        {/* From the email link the code is already known: nothing to show or retype. */}
+        {!prefilled && (
+          <Field
+            id="reset-token"
+            label={t("auth.reset.tokenLabel")}
+            required
+            hint={t("auth.reset.tokenHint")}
+            error={fieldErr.token}
+          >
+            <Input autoComplete="off" spellCheck={false} value={token} onChange={(e) => setToken(e.target.value)} />
+          </Field>
+        )}
 
         <Field
           id="reset-pwd"

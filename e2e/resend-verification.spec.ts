@@ -9,18 +9,16 @@ async function offlineBackend(page: Page) {
   await page.route("**/api/**", (route) => route.abort("connectionrefused"));
 }
 
-/** Registers an account (202) and lands on the login page with the "check your email" notice. */
+/** Registers an account (202) and reaches the "check your inbox" state. */
 async function registerAndWaitForNotice(page: Page) {
   await page.route("**/api/auth/register", (route) =>
     route.fulfill({ status: 202, json: { message: "Verification email sent." } }),
   );
   await page.goto("/register");
-  await page.getByRole("button", { name: "Tiếp tục" }).click();
   await page.getByLabel("Họ và tên").fill("Nguyễn Văn An");
   await page.getByRole("textbox", { name: "Email" }).fill("an@e2e.local");
   await page.locator("#reg-pwd").fill("Passw0rd!e2e");
   await page.locator("#reg-confirm").fill("Passw0rd!e2e");
-  await page.getByRole("button", { name: "Tiếp tục" }).click();
   await page.getByRole("button", { name: "Đăng ký ứng viên" }).click();
   await expect(page.getByText("Kiểm tra email để xác minh tài khoản của bạn.")).toBeVisible();
 }

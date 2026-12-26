@@ -224,7 +224,6 @@ test("login: coming from a job says where you go back to", async ({ page }) => {
 test("register: password rules are visible up front and tick as met", async ({ page }, testInfo) => {
   await offlineBackend(page);
   await page.goto("/register");
-  await page.getByRole("button", { name: "Tiếp tục" }).click();
   const rules = page.locator(".jp-rules");
   await expect(rules).toBeVisible();
   await expect(rules.getByText("(chưa đạt)")).toHaveCount(3);
@@ -235,15 +234,12 @@ test("register: password rules are visible up front and tick as met", async ({ p
   await shoot(page, testInfo, "register-password-rules");
 });
 
-test("register: empty submit, role cards are radios", async ({ page }, testInfo) => {
+test("register: empty submit names the first problem, the role is a two-way switch", async ({ page }, testInfo) => {
   await offlineBackend(page);
   await page.goto("/register");
-  const candidate = page.getByRole("radio", { name: /Ứng viên/ });
-  const recruiter = page.getByRole("radio", { name: /Nhà tuyển dụng/ });
-  await expect(candidate).toHaveAttribute("aria-checked", "true");
-  await expect(recruiter).toHaveAttribute("aria-checked", "false");
-  await page.getByRole("button", { name: "Tiếp tục" }).click();
-  await page.getByRole("button", { name: "Tiếp tục" }).click();
+  await expect(page.getByRole("button", { name: "Ứng viên", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Nhà tuyển dụng" })).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: "Đăng ký ứng viên" }).click();
   await expect(page.getByText("Họ tên là bắt buộc")).toBeVisible();
   await expect(page.getByLabel("Họ và tên")).toBeFocused();
   await shoot(page, testInfo, "register-errors");

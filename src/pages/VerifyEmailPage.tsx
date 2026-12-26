@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
-import { Alert, AuthLayout } from "../components/ui";
+import { Alert, AuthLayout, ButtonLink } from "../components/ui";
 import { ResendVerification } from "../components/ResendVerification";
 import { verifyEmail } from "../lib/api";
 import { apiErrorMessage, httpStatus } from "../lib/http";
@@ -36,29 +36,24 @@ export default function VerifyEmailPage() {
     <AuthLayout
       title={t("auth.verifyEmail.title")}
       footer={
-        <Link className="jp-link" to="/login">
-          {t("auth.verifyEmail.backToLogin")}
-        </Link>
+        // After success the button below is the way on: one link to the same place is enough.
+        result.kind === "success" ? undefined : (
+          <Link className="jp-link" to="/login">
+            {t("auth.verifyEmail.backToLogin")}
+          </Link>
+        )
       }
     >
       {result.kind === "pending" && <Alert tone="info">{t("auth.verifyEmail.verifying")}</Alert>}
       {result.kind === "success" && (
-        <Alert tone="success">
-          {t("auth.verifyEmail.successBefore")}{" "}
-          <Link className="jp-link" to="/login">
+        <>
+          <Alert tone="success">{t("auth.verifyEmail.success")}</Alert>
+          <ButtonLink size="lg" block to="/login">
             {t("auth.verifyEmail.successLogin")}
-          </Link>
-          {t("auth.verifyEmail.successAfter")}
-        </Alert>
+          </ButtonLink>
+        </>
       )}
-      {result.kind === "invalid" && (
-        <Alert tone="error">
-          {t("auth.verifyEmail.invalid")}{" "}
-          <Link className="jp-link" to="/login">
-            {t("auth.verifyEmail.backToLogin")}
-          </Link>
-        </Alert>
-      )}
+      {result.kind === "invalid" && <Alert tone="error">{t("auth.verifyEmail.invalid")}</Alert>}
       {result.kind === "invalid" && <ResendVerification />}
       {result.kind === "error" && <Alert tone="error">{result.message}</Alert>}
     </AuthLayout>

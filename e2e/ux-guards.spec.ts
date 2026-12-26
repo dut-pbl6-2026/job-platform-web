@@ -162,3 +162,37 @@ test("the profile is completed beside the form without losing it", async ({ page
   await expect(page.getByText("0905123456")).toBeVisible();
   await expect(page.getByLabel(/Thư xin việc/)).toHaveValue("Chào anh chị.");
 });
+
+const AUTH_FLOWS: [name: string, path: string, act: (page: Page) => Promise<void>][] = [
+  ["sign in", "/login", (page) => page.getByRole("button", { name: "Đăng nhập", exact: true }).click()],
+  ["sign up", "/register", (page) => page.getByRole("button", { name: "Đăng ký ứng viên" }).click()],
+  [
+    "recruiter sign up",
+    "/register",
+    async (page) => {
+      await page.getByRole("button", { name: "Nhà tuyển dụng" }).click();
+      await page.getByRole("button", { name: "Đăng ký nhà tuyển dụng" }).click();
+    },
+  ],
+  ["company sign up", "/register-company", (page) => page.getByRole("button", { name: "Đăng ký công ty" }).click()],
+  ["forgot password", "/forgot-password", (page) => page.getByRole("button", { name: "Gửi liên kết đặt lại" }).click()],
+  ["reset password", "/reset-password", (page) => page.getByRole("button", { name: "Đặt lại mật khẩu" }).click()],
+];
+
+for (const [width, height] of [
+  [1366, 768],
+  [1440, 900],
+]) {
+  for (const [name, path, submitEmpty] of AUTH_FLOWS) {
+    test(`${name} fits ${width}x${height}, errors included`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.route("**/api/**", (route) => route.abort("connectionrefused"));
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await overflowY(page)).toBe(0);
+      await submitEmpty(page);
+      await expect(page.getByRole("alert").first()).toBeVisible();
+      expect(await overflowY(page)).toBe(0);
+    });
+  }
+}

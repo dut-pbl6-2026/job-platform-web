@@ -5,7 +5,7 @@ async function offlineBackend(page: Page) {
 }
 
 test.describe("registration and email verification", () => {
-  test("registration answers 202: no session is stored, the notice is shown on login", async ({ page }) => {
+  test("registration answers 202: no session is stored, the inbox state is shown", async ({ page }) => {
     await offlineBackend(page);
     const logins: string[] = [];
     await page.route("**/api/auth/login", (route) => {
@@ -19,15 +19,16 @@ test.describe("registration and email verification", () => {
     });
     await page.goto("/register");
 
-    await page.getByRole("button", { name: "Tiếp tục" }).click();
     await page.getByLabel("Họ và tên").fill("Nguyễn Văn An");
     await page.getByLabel("Email").fill("an@e2e.local");
     await page.locator("#reg-pwd").fill("Passw0rd!e2e");
     await page.locator("#reg-confirm").fill("Passw0rd!e2e");
-    await page.getByRole("button", { name: "Tiếp tục" }).click();
     await page.getByRole("button", { name: "Đăng ký ứng viên" }).click();
 
-    await expect(page).toHaveURL(/\/login$/);
+    // The form gives way to the inbox state: the address, one way on, and a resend.
+    await expect(page.getByRole("heading", { name: "Kiểm tra email" })).toBeVisible();
+    await expect(page.getByText("an@e2e.local")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Đăng nhập" })).toHaveAttribute("href", "/login");
     await expect(page.getByText("Kiểm tra email để xác minh tài khoản của bạn.")).toBeVisible();
     expect(registerBody).toMatchObject({ email: "an@e2e.local", role: "User" });
     // No tokens and no user id from the 202 response: nothing is stored and nothing is logged in.
@@ -49,7 +50,7 @@ test.describe("registration and email verification", () => {
     await page.goto("/verify-email?token=valid-token-e2e");
 
     await expect(page.getByText("Email của bạn đã được xác minh.")).toBeVisible();
-    await expect(page.getByRole("link", { name: "đăng nhập", exact: true })).toHaveAttribute("href", "/login");
+    await expect(page.getByRole("link", { name: "Đăng nhập", exact: true })).toHaveAttribute("href", "/login");
     expect(bodies).toEqual([{ token: "valid-token-e2e" }]);
   });
 

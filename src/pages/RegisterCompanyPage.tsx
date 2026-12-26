@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { Alert, AuthLayout, Button, Field, Input, PasswordInput, PasswordRules } from "../components/ui";
+import { CheckInbox } from "../components/CheckInbox";
+import { Alert, AuthLayout, Button, ButtonLink, Field, Input, PasswordInput, PasswordRules } from "../components/ui";
 import { registerCompany } from "../lib/api";
 import { apiErrorCode, apiErrorMessage, httpStatus } from "../lib/http";
 import { validateEmail, validateFullName, validatePassword } from "../lib/validation";
@@ -93,16 +94,13 @@ export default function RegisterCompanyPage() {
 
   if (accepted) {
     return (
-      <AuthLayout
-        title={t("companySignup.title")}
-        footer={
-          <Link className="jp-link" to="/login">
+      <AuthLayout title={t("auth.inbox.title")}>
+        <CheckInbox message={t("companySignup.accepted")} email={email.trim()}>
+          <p className="jp-hint">{t("companySignup.acceptedHint")}</p>
+          <ButtonLink size="lg" block to="/login">
             {t("companySignup.loginLink")}
-          </Link>
-        }
-      >
-        <Alert tone="success">{t("companySignup.accepted")}</Alert>
-        <p className="jp-hint">{t("companySignup.acceptedHint")}</p>
+          </ButtonLink>
+        </CheckInbox>
       </AuthLayout>
     );
   }
@@ -110,14 +108,13 @@ export default function RegisterCompanyPage() {
   return (
     <AuthLayout
       title={t("companySignup.title")}
-      lead={t("companySignup.lead")}
       footer={
-        <>
+        <span>
           {t("companySignup.notCompany")}{" "}
           <Link className="jp-link" to="/register">
             {t("companySignup.backToRegister")}
           </Link>
-        </>
+        </span>
       }
     >
       {err && (
@@ -136,53 +133,54 @@ export default function RegisterCompanyPage() {
       )}
 
       <form className="jp-form" onSubmit={onSubmit} noValidate>
-        <Field id="company-name" label={t("companySignup.fullName")} required error={fieldErr.fullName}>
-          <Input autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
-        </Field>
+        <div className="jp-auth-pair">
+          <Field id="company-name" label={t("companySignup.fullName")} required error={fieldErr.fullName}>
+            <Input autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+          </Field>
 
-        <Field id="company-company" label={t("companySignup.companyName")} required error={fieldErr.companyName}>
-          <Input autoComplete="organization" value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
-        </Field>
+          <Field id="company-company" label={t("companySignup.companyName")} required error={fieldErr.companyName}>
+            <Input autoComplete="organization" value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+          </Field>
+        </div>
 
-        <Field
-          id="company-tax"
-          label={t("companySignup.taxCode")}
-          optional
-          hint={t("companySignup.taxCodeHint")}
-          error={fieldErr.taxCode}
-        >
-          <Input value={taxCode} onChange={(e) => setTaxCode(e.target.value)} />
-        </Field>
+        <div className="jp-auth-pair">
+          <Field id="company-tax" label={t("companySignup.taxCode")} optional error={fieldErr.taxCode}>
+            <Input value={taxCode} onChange={(e) => setTaxCode(e.target.value)} />
+          </Field>
 
-        <Field
-          id="company-email"
-          label={t("companySignup.emailLabel")}
-          required
-          hint={t("companySignup.emailHint")}
-          error={fieldErr.email}
-        >
-          <Input
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </Field>
+          <Field
+            id="company-email"
+            label={t("companySignup.emailLabel")}
+            required
+            hint={t("companySignup.emailHint")}
+            error={fieldErr.email}
+          >
+            <Input
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </Field>
+        </div>
 
-        <Field
-          id="company-pwd"
-          label={t("companySignup.passwordLabel")}
-          required
-          hint={<PasswordRules value={pwd} />}
-          error={fieldErr.pwd}
-        >
-          <PasswordInput autoComplete="new-password" value={pwd} onChange={(e) => setPwd(e.target.value)} />
-        </Field>
+        <div className="jp-auth-pair">
+          <Field
+            id="company-pwd"
+            label={t("companySignup.passwordLabel")}
+            required
+            error={fieldErr.pwd}
+            describedBy="company-rules"
+          >
+            <PasswordInput autoComplete="new-password" value={pwd} onChange={(e) => setPwd(e.target.value)} />
+          </Field>
 
-        <Field id="company-confirm" label={t("companySignup.confirmPasswordLabel")} required error={fieldErr.confirm}>
-          <PasswordInput autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-        </Field>
+          <Field id="company-confirm" label={t("companySignup.confirmPasswordLabel")} required error={fieldErr.confirm}>
+            <PasswordInput autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+          </Field>
+        </div>
+        <PasswordRules id="company-rules" value={pwd} />
 
         <Button type="submit" size="lg" block loading={loading}>
           {loading ? t("companySignup.submitting") : t("companySignup.submit")}

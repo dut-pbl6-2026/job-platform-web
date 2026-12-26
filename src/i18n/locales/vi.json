@@ -21,13 +21,11 @@
   "companySignup": {
     "documentTitle": "Đăng ký công ty",
     "title": "Đăng ký công ty",
-    "lead": "Tạo tài khoản quản trị công ty bằng email công ty. Chúng tôi sẽ gửi liên kết xác minh tới email này.",
     "fullName": "Họ và tên người đại diện",
     "companyName": "Tên công ty",
     "taxCode": "Mã số thuế",
-    "taxCodeHint": "Không bắt buộc. Mã số thuế không được trùng với công ty đã đăng ký.",
     "emailLabel": "Email công ty",
-    "emailHint": "Dùng email tên miền của công ty, không dùng email cá nhân như Gmail, Yahoo, Outlook.",
+    "emailHint": "Không dùng Gmail, Yahoo, Outlook.",
     "passwordLabel": "Mật khẩu",
     "confirmPasswordLabel": "Nhập lại mật khẩu",
     "submit": "Đăng ký công ty",
@@ -335,7 +333,6 @@
     },
     "login": {
       "title": "Đăng nhập",
-      "lead": "Đăng nhập để ứng tuyển và theo dõi đơn của bạn.",
       "noAccount": "Chưa có tài khoản?",
       "createAccount": "Tạo tài khoản",
       "afterLoginNotice": "Đăng nhập xong, bạn quay lại trang đang xem.",
@@ -351,15 +348,12 @@
     },
     "register": {
       "title": "Tạo tài khoản",
-      "lead": "Chọn vai trò rồi điền thông tin của bạn.",
       "haveAccount": "Đã có tài khoản?",
       "loginLink": "Đăng nhập",
       "afterAuthNotice": "Tạo tài khoản xong, bạn quay lại trang đang xem.",
       "inviteCode": "Mã mời của công ty",
-      "inviteHint": "Nhập mã 12 ký tự do người tạo công ty cấp, dạng XXXX-XXXX-XXXX. Mã chỉ dùng được với địa chỉ email mà người tạo công ty đã nhập.",
+      "inviteHint": "12 ký tự, do công ty cấp riêng cho email của bạn.",
       "inviteEmailLabel": "Email nhận mã mời",
-      "inviteEmailHint": "Đây phải là địa chỉ mà người tạo công ty đã nhập khi cấp mã. Địa chỉ này cũng là email đăng nhập của bạn.",
-      "companyPrompt": "Bạn đại diện cho một công ty?",
       "companyLink": "Đăng ký công ty",
       "fullName": "Họ và tên",
       "emailLabel": "Email",
@@ -374,26 +368,7 @@
       "inviteInvalid": "Mã mời không hợp lệ, đã dùng hoặc đã hết hạn.",
       "inviteUnavailable": "Chưa kiểm tra được mã mời. Vui lòng thử lại sau.",
       "verifyNotice": "Kiểm tra email để xác minh tài khoản của bạn.",
-      "recruiterReadyNotice": "Tài khoản nhà tuyển dụng đã sẵn sàng. Hãy đăng nhập.",
-      "roleCandidateHint": "Tìm việc, nộp hồ sơ và theo dõi lịch phỏng vấn.",
-      "roleRecruiterHint": "Cần mã mời từ công ty để tạo tài khoản tuyển dụng.",
-      "back": "Quay lại",
-      "next": "Tiếp tục",
-      "stepOf": "Bước {{current}}/{{total}}",
-      "wizard": {
-        "label": "Các bước tạo tài khoản",
-        "roleTitle": "Bạn là ai?",
-        "roleHint": "Chọn vai trò",
-        "credentialsTitle": "Thông tin đăng nhập",
-        "credentialsHint": "Tên, email, mật khẩu",
-        "reviewTitle": "Xem lại",
-        "reviewHint": "Tạo tài khoản",
-        "roleQuestion": "Bạn tham gia với vai trò nào?",
-        "recruiterNote": "Dùng đúng email mà công ty đã gửi kèm mã mời.",
-        "candidateNote": "Email này dùng để đăng nhập và nhận thông báo về hồ sơ.",
-        "reviewQuestion": "Kiểm tra lần cuối",
-        "reviewLead": "Tài khoản sẽ được tạo với thông tin dưới đây."
-      }
+      "recruiterReadyNotice": "Tài khoản nhà tuyển dụng đã sẵn sàng. Hãy đăng nhập."
     },
     "forgot": {
       "title": "Quên mật khẩu",
@@ -412,7 +387,6 @@
       "getNewLink": "Nhận liên kết mới",
       "tokenRequired": "Hãy dán mã đặt lại từ email",
       "tokenLabel": "Mã đặt lại",
-      "tokenPrefilled": "Đã điền từ liên kết trong email.",
       "tokenHint": "Dán mã trong email đặt lại mật khẩu.",
       "newPasswordLabel": "Mật khẩu mới",
       "confirmNewPasswordLabel": "Nhập lại mật khẩu mới",
@@ -430,10 +404,9 @@
       "title": "Xác minh email của bạn",
       "backToLogin": "Quay lại đăng nhập",
       "verifying": "Đang xác minh email của bạn…",
-      "successBefore": "Email của bạn đã được xác minh. Bây giờ bạn có thể",
-      "successLogin": "đăng nhập",
-      "successAfter": ".",
-      "invalid": "Liên kết xác minh này không hợp lệ, đã hết hạn hoặc đã được sử dụng."
+      "successLogin": "Đăng nhập",
+      "invalid": "Liên kết xác minh này không hợp lệ, đã hết hạn hoặc đã được sử dụng.",
+      "success": "Email của bạn đã được xác minh."
     },
     "resend": {
       "sent": "Nếu email này đang chờ xác minh, một liên kết mới đã được gửi.",
@@ -443,17 +416,16 @@
       "send": "Gửi lại email xác minh"
     },
     "layout": {
-      "eyebrow": "VIỆC LÀM TRÊN TOÀN QUỐC",
       "sloganLead": "Tìm việc phù hợp,",
       "sloganAccent": "tuyển người đúng.",
-      "lead": "Một tài khoản cho cả hành trình: hồ sơ, đơn ứng tuyển, lịch phỏng vấn và trao đổi với nhà tuyển dụng.",
-      "point1": "Hồ sơ và CV trong một nơi",
-      "point2": "Theo dõi ứng viên theo từng bước",
-      "point3": "Lời mời phỏng vấn kèm tệp lịch",
       "boardTitle": "Bảng việc làm",
       "boardRow1": "Hồ sơ mới đang chờ xem",
       "boardRow2": "Lịch phỏng vấn sắp tới",
       "boardRow3": "Tin đang tuyển"
+    },
+    "inbox": {
+      "title": "Kiểm tra email",
+      "otherEmail": "Dùng email khác"
     }
   },
   "validation": {

@@ -1,11 +1,11 @@
 /*
  * Sign-in screens (login, register, forgot and reset password): a split card with the form on the
- * left and a decorative navy panel on the right. No site header or footer; the brand mark returns
+ * left and a decorative navy panel on the right. Each fits one laptop screen: no document scrollbar. No site header or footer; the brand mark returns
  * to the board. Below 900px the visual panel is dropped and the form fills the screen.
  */
 
 .jp-auth {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
   padding: var(--sp-6);
@@ -17,7 +17,7 @@
 .jp-auth-card {
   width: min(1120px, 100%);
   display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
   background: var(--c-surface);
   border: 1px solid var(--c-rule);
   border-radius: 20px;
@@ -27,7 +27,7 @@
 
 .jp-auth-form {
   min-width: 0;
-  padding: 44px 52px 40px;
+  padding: 36px 52px 32px;
   display: flex;
   flex-direction: column;
 }
@@ -65,7 +65,8 @@
 }
 
 /* The form column is the only interactive area; keep it a comfortable measure on wide screens. */
-.jp-auth-form .jp-form { max-width: 420px; }
+.jp-auth-body,
+.jp-auth-footer { width: 100%; max-width: 520px; }
 
 .jp-auth-visual {
   position: relative;
@@ -102,24 +103,8 @@
   flex-direction: column;
   height: 100%;
 }
-.jp-auth-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--c-on-navy-muted);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.jp-auth-eyebrow::before {
-  content: "";
-  width: 18px;
-  height: 4px;
-  background: var(--c-amber);
-}
 .jp-auth-slogan {
-  margin: var(--sp-6) 0 0;
+  margin: 0 0 var(--sp-6);
   max-width: 18ch;
   font-size: clamp(30px, 3.4vw, 44px);
   line-height: 1.08;
@@ -133,29 +118,6 @@
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
-.jp-auth-visual-lead {
-  margin: var(--sp-4) 0 0;
-  max-width: 42ch;
-  color: var(--c-on-navy-muted);
-  font-size: 14px;
-  line-height: 1.6;
-}
-.jp-auth-points {
-  margin: var(--sp-6) 0 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 10px;
-  font-size: 14px;
-  color: #fff;
-}
-.jp-auth-points li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.jp-auth-points .jp-icon { color: var(--c-amber); flex: none; }
-
 /* A small live-board echo from the home page, deliberately without invented numbers. */
 .jp-auth-board {
   margin-top: auto;
@@ -193,7 +155,6 @@
 }
 .jp-auth-board-row:first-of-type { border-top: 0; }
 .jp-auth-board-row > span:nth-child(2) { flex: 1; min-width: 0; }
-.jp-auth-board-row .jp-icon { color: var(--c-on-navy-muted); }
 .jp-auth-board-dot {
   flex: none;
   width: 8px;
@@ -205,6 +166,16 @@
 .jp-auth-board-dot.is-success { background: #7ddba8; }
 
 .jp-form { display: grid; gap: var(--sp-6); }
+.jp-auth-body .jp-form { gap: var(--sp-4); }
+.jp-auth-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); align-items: start; }
+
+/* "Check your inbox": what happened, where to look, one next step. */
+.jp-checkmail { display: grid; gap: var(--sp-4); justify-items: stretch; }
+.jp-checkmail-state { display: grid; gap: var(--sp-2); justify-items: start; }
+.jp-checkmail-state:focus { outline: none; }
+.jp-checkmail-state > .jp-icon { color: var(--c-success); }
+.jp-checkmail-state p { margin: 0; }
+.jp-checkmail-email { font-size: var(--fs-title); font-weight: 700; overflow-wrap: anywhere; }
 
 .jp-form-row {
   display: flex;
@@ -218,7 +189,11 @@
 .jp-form-row .jp-link { display: inline-flex; align-items: center; min-height: var(--tap); }
 
 .jp-auth-footer {
-  margin: var(--sp-6) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: var(--sp-6);
+  margin: var(--sp-5) 0 0;
   padding-top: var(--sp-4);
   border-top: 1px solid var(--c-row-rule);
 }
@@ -227,6 +202,10 @@
 /* Password rules: ticked as they are met; the shape changes, not just the colour. */
 .jp-rules-title { display: block; margin-bottom: var(--sp-1); }
 .jp-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+/* One line of rules under a pair of password fields. */
+.jp-rules-line { font-size: var(--fs-caption); color: var(--c-muted); }
+.jp-rules-line .jp-rules-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.jp-rules-line .jp-rules { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); }
 .jp-rule { display: flex; align-items: center; gap: var(--sp-2); }
 .jp-rule-box {
   flex: none;
@@ -322,6 +301,17 @@
 .jp-company-picked-text strong { overflow-wrap: anywhere; }
 .jp-company-picked-text span { font-size: var(--fs-caption); color: var(--c-muted); overflow-wrap: anywhere; }
 
+/* A 768px-high laptop: the same layout, tighter. */
+@media (max-height: 820px) and (min-width: 900px) {
+  .jp-auth { padding: var(--sp-3) var(--sp-6); }
+  .jp-auth-form { padding: 20px 44px 16px; }
+  .jp-auth-heading { margin-top: var(--sp-3); }
+  .jp-auth-title { font-size: 26px; }
+  .jp-auth-body { margin-top: var(--sp-3); gap: var(--sp-3); }
+  .jp-auth-body .jp-form { gap: var(--sp-3); }
+  .jp-auth-footer { margin-top: var(--sp-3); padding-top: var(--sp-1); }
+}
+
 @media (max-width: 899px) {
   .jp-auth-visual { display: none; }
   .jp-auth-card { grid-template-columns: minmax(0, 1fr); }
@@ -337,5 +327,6 @@
     box-shadow: none;
   }
   .jp-auth-form { padding: 24px 20px 28px; }
+  .jp-auth-pair { grid-template-columns: minmax(0, 1fr); }
   .jp-auth-heading { margin-top: var(--sp-6); }
 }
