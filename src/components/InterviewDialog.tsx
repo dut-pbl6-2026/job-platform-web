@@ -11,6 +11,9 @@ import type { Application } from "../types/application";
 import { showToast } from "../lib/toastBus";
 
 const DURATIONS = [30, 45, 60, 90, 120];
+// app-svc's limits.
+const LOCATION_MAX = 300;
+const NOTES_MAX = 2000;
 
 /** yyyy-mm-dd in the browser's own zone; toISOString would give the UTC date, a day behind after midnight in Vietnam. */
 function localDate(date: Date): string {
@@ -47,6 +50,7 @@ export function InterviewDialog({
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [timeProblem, setTimeProblem] = useState<InterviewTimeProblem | null>(null);
+  const [locationTooLong, setLocationTooLong] = useState(false);
 
   // A different applicant gets a clean form; the dialog stays mounted for the focus handling.
   // biome-ignore lint/correctness/useExhaustiveDependencies: open and the application are the reset triggers.
@@ -54,6 +58,7 @@ export function InterviewDialog({
     if (!open) return;
     setError(null);
     setTimeProblem(null);
+    setLocationTooLong(false);
     setDate(defaultDate());
     setTime("09:00");
     setDuration("45");
@@ -111,6 +116,12 @@ export function InterviewDialog({
     setTimeProblem(problem);
     if (problem) {
       document.getElementById(`interview-${problem.field}`)?.focus();
+      return;
+    }
+    // Reported, not cut by maxLength: a pasted link without its end does not open.
+    if (location.trim().length > LOCATION_MAX) {
+      setLocationTooLong(true);
+      document.getElementById("interview-location")?.focus();
       return;
     }
     create.mutate();
@@ -210,12 +221,16 @@ export function InterviewDialog({
           id="interview-location"
           label={mode === "online" ? t("recruiter.interview.link") : t("recruiter.interview.location")}
           hint={mode === "online" ? t("recruiter.interview.linkHint") : undefined}
+          error={locationTooLong ? t("recruiter.interview.locationTooLong", { max: LOCATION_MAX }) : undefined}
         >
           <Input
             id="interview-location"
             value={location}
             placeholder={mode === "online" ? "https://meet.google.com/…" : t("recruiter.interview.locationPlaceholder")}
-            onChange={(e) => setLocation(e.target.value)}
+            onChange={(e) => {
+              setLocation(e.target.value);
+              setLocationTooLong(false);
+            }}
           />
         </Field>
 
@@ -223,6 +238,7 @@ export function InterviewDialog({
           <Textarea
             id="interview-notes"
             rows={3}
+            maxLength={NOTES_MAX}
             value={notes}
             placeholder={t("recruiter.interview.notesPlaceholder")}
             onChange={(e) => setNotes(e.target.value)}
