@@ -64,6 +64,9 @@ const EMPTY: Form = {
 };
 
 const LAST_STEP = 2;
+// Column sizes in job-svc.
+const TITLE_MAX = 256;
+const LOCATION_MAX = 256;
 const EDIT_KEY = ["job", "edit"] as const;
 
 function formFromJob(job: Job): Form {
@@ -348,6 +351,7 @@ export function JobFormDialog({
                       <Input
                         id="post-title"
                         value={form.title}
+                        maxLength={TITLE_MAX}
                         placeholder={t("recruiter.post.titlePlaceholder")}
                         onChange={(e) => set("title", e.target.value)}
                       />
@@ -362,6 +366,7 @@ export function JobFormDialog({
                       <Input
                         id="post-location"
                         value={form.location}
+                        maxLength={LOCATION_MAX}
                         placeholder={t("recruiter.post.locationPlaceholder")}
                         onChange={(e) => set("location", e.target.value)}
                       />
