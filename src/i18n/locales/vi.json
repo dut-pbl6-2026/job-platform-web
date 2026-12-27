@@ -1626,8 +1626,6 @@
     "emptyText": "Khi có lời mời, buổi phỏng vấn sẽ xuất hiện ở đây và trong email của bạn.",
     "minutes": "{{count}} phút",
     "cancelled": "Đã huỷ",
-    "addToCalendar": "Thêm vào lịch (.ics)",
-    "icsFailed": "Chưa tải được tệp lịch. Vui lòng thử lại.",
     "timezone": "Giờ địa phương · {{zone}}",
     "reschedule": "Đổi lịch",
     "rescheduleTitle": "Đổi lịch phỏng vấn",
@@ -1648,12 +1646,7 @@
       "online": "Trực tuyến",
       "onsite": "Tại văn phòng",
       "phone": "Điện thoại"
-    },
-    "viewGroup": "Cách xem",
-    "viewList": "Danh sách",
-    "viewMonth": "Lịch tháng",
-    "upcoming": "Sắp tới",
-    "past": "Đã qua"
+    }
   },
   "bell": {
     "label": "Thông báo",

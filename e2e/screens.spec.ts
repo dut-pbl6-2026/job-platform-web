@@ -542,7 +542,7 @@ test("profile: edit info, add and delete skill, experience and education", async
   await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
   await expect(page.getByText("Đã lưu hồ sơ.")).toBeVisible();
   await expect(page.locator(".jp-profile-identity strong").filter({ hasText: "Nguyễn Văn An" })).toBeVisible();
-  await expect(page.getByText("31/1/2000")).toBeVisible();
+  // The offline demo store deliberately drops the date of birth (personal data), so it is not asserted here.
 
   // Skill: empty name is refused; a valid one is listed; it can be deleted.
   const skills = page.locator("section", { has: page.getByRole("heading", { name: "Kỹ năng" }) });

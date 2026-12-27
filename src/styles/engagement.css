@@ -270,7 +270,6 @@
 .jp-pipeline-bar {
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
   gap: var(--sp-4);
   flex-wrap: wrap;
   margin-bottom: var(--sp-4);
@@ -278,17 +277,20 @@
 .jp-pipeline-select {
   display: grid;
   gap: 4px;
-  min-width: min(420px, 100%);
+  width: min(280px, 100%);
 }
 .jp-pipeline-select > span { color: var(--c-muted); font-size: 12px; font-weight: 600; }
 .jp-pipeline-stats {
   display: flex;
+  margin-left: auto;
   gap: var(--sp-4);
   flex-wrap: wrap;
   color: var(--c-muted);
   font-size: 13px;
 }
 .jp-pipeline-stats strong { color: var(--c-ink); font-size: 20px; font-variant-numeric: tabular-nums; }
+/* Number over label: narrow enough to share the row with the picker and the switch on a laptop. */
+.jp-pipeline-stats > span { display: grid; justify-items: end; line-height: 1.2; white-space: nowrap; }
 
 /* Under the board while older applications are not loaded yet. */
 .jp-pipeline-more {
@@ -928,6 +930,4 @@ a.jp-cand-avatar:hover { text-decoration: none; box-shadow: 0 0 0 2px var(--c-na
 .jp-cand-name { overflow-wrap: anywhere; white-space: normal; }
 
 /* Interviews open as a list; the month grid is one click away. */
-.jp-cal-views { grid-column: 1 / -1; display: flex; gap: var(--sp-2); }
-.jp-cal-wrap.is-list { grid-template-columns: minmax(0, 860px); }
 .jp-cal-list-wrap > section + section { margin-top: var(--sp-6); }

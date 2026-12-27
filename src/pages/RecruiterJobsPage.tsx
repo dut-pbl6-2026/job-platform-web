@@ -217,10 +217,12 @@ export default function RecruiterJobsPage() {
                                       job.status === "closed"
                                         ? {
                                             label: t("recruiter.jobs.reopen"),
+                                            icon: "unlock" as const,
                                             onSelect: () => openState.mutate({ job, open: true }),
                                           }
                                         : {
                                             label: t("recruiter.jobs.close"),
+                                            icon: "lock" as const,
                                             disabled: job.status !== "active",
                                             onSelect: () => {
                                               openState.reset();

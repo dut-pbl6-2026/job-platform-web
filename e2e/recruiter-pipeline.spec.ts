@@ -160,3 +160,19 @@ test("without a job in the URL, the first of the newest jobs with applicants ope
   await expect(page.locator(".jp-pipeline-stats")).toContainText("240 hồ sơ");
   expect(calls.length).toBeGreaterThan(0);
 });
+
+test("the view switch sits on the same line and height as the job picker", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.startsWith("mobile"), "the bar wraps on a phone");
+  await offlineBackend(page);
+  await signInAsRecruiter(page);
+  await mockPipelineApi(page);
+  await page.goto(`/recruiter/candidates?job=${JOB_ID}`);
+
+  const picker = await page.locator("#pipeline-job").boundingBox();
+  const viewSwitch = await page.locator(".jp-board-switch").boundingBox();
+  expect(Math.abs(viewSwitch!.y - picker!.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(viewSwitch!.height - picker!.height)).toBeLessThanOrEqual(1);
+  // The counts share that row on a laptop screen instead of wrapping under it.
+  const stats = await page.locator(".jp-pipeline-stats").boundingBox();
+  expect(stats!.y).toBeLessThan(picker!.y + picker!.height);
+});
