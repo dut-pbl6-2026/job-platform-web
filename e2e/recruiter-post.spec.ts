@@ -172,3 +172,17 @@ test("post job: Esc on an untouched form closes it at once", async ({ page }) =>
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
 });
+
+test("post job: title and location stop at the 256 characters job-svc stores", async ({ page }) => {
+  await offlineBackend(page);
+  await signIn(page, "Recruiter");
+  await mockPost(page);
+  await page.goto("/recruiter/jobs/new");
+
+  for (const field of [page.getByLabel("Tiêu đề vị trí"), page.getByRole("textbox", { name: /^Địa điểm/ })]) {
+    await field.fill("x".repeat(255));
+    await field.press("End");
+    await field.pressSequentially("yz");
+    await expect(field).toHaveValue(`${"x".repeat(255)}y`);
+  }
+});

@@ -184,3 +184,21 @@ test("rejecting a candidate says their upcoming interview was cancelled", async 
 
   await expect(page.getByText("Đã huỷ 1 lịch phỏng vấn sắp tới và gửi thông báo cho ứng viên.")).toBeVisible();
 });
+
+test("a meeting link longer than app-svc keeps is reported, not cut", async ({ page }) => {
+  const { dialog, posts } = await openSchedule(page);
+  const link = dialog.locator("#interview-location");
+  const long = `https://meet.example.test/${"a".repeat(275)}`;
+  await link.fill(long);
+  await dialog.getByRole("button", { name: "Tạo lịch" }).click();
+
+  await expect(dialog.getByText("Chỉ nhập được tối đa 300 ký tự.", { exact: false })).toBeVisible();
+  await expect(link).toHaveValue(long);
+  await expect(link).toBeFocused();
+  expect(posts).toHaveLength(0);
+
+  await link.fill(long.slice(0, 300));
+  await expect(dialog.getByText("Chỉ nhập được tối đa 300 ký tự.", { exact: false })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Tạo lịch" }).click();
+  await expect.poll(() => posts.length).toBe(1);
+});

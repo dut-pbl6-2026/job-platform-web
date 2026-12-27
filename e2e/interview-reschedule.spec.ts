@@ -127,3 +127,22 @@ test("moving an interview to a time already gone is explained and sends nothing"
   await expect(dialog.getByText("Ngày này đã qua. Hãy chọn ngày khác.")).toBeVisible();
   expect(puts).toHaveLength(0);
 });
+
+test("moving an interview over another one says so and keeps the dialog open", async ({ page }) => {
+  await interviewsPage(page, interview());
+  await page.route(
+    (url) => url.pathname === `/api/interviews/${INTERVIEW_ID}`,
+    (route) =>
+      route.request().method() === "PUT"
+        ? route.fulfill({ status: 409, json: { errorCode: "INTERVIEW_ALREADY_SCHEDULED", message: "English text" } })
+        : route.fallback(),
+  );
+
+  await page.locator(".jp-interview").getByRole("button", { name: "Đổi lịch" }).click();
+  const dialog = page.getByRole("dialog", { name: "Đổi lịch phỏng vấn" });
+  await dialog.getByLabel("Giờ").fill("10:30");
+  await dialog.getByRole("button", { name: "Lưu lịch mới" }).click();
+
+  await expect(dialog.getByText("Ứng viên đã có lịch phỏng vấn vào giờ này. Hãy chọn giờ khác.")).toBeVisible();
+  await expect(dialog.getByLabel("Giờ")).toHaveValue("10:30");
+});
