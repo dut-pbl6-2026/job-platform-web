@@ -21,7 +21,13 @@ const CANCELLED = {
   createdAt: "2026-12-01T08:00:00Z",
   updatedAt: "2026-12-20T08:00:00Z",
   statusHistory: [
-    { id: "h1", applicationId: APP_ID, status: "pending", note: "Application submitted", changedAt: "2026-12-01T08:00:00Z" },
+    {
+      id: "h1",
+      applicationId: APP_ID,
+      status: "pending",
+      note: "Application submitted",
+      changedAt: "2026-12-01T08:00:00Z",
+    },
     { id: "h2", applicationId: APP_ID, status: "cancelled", note: "Job removed", changedAt: "2026-12-20T08:00:00Z" },
   ],
 };
