@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useMutation } from "@tanstack/react-query";
 import { Alert, Button, Checkbox, Field, Input, Modal } from "./ui";
 import { localDateTimeToUtcIso } from "../lib/dates";
-import { apiErrorMessage, hasFieldError } from "../lib/http";
+import { apiErrorCode, apiErrorMessage, hasFieldError } from "../lib/http";
 import { interviewTimeProblem, type InterviewTimeProblem } from "../lib/interviewTime";
 import { rescheduleInterview, type Interview } from "../lib/engagementApi";
 import { showToast } from "../lib/toastBus";
@@ -65,12 +65,11 @@ export function InterviewRescheduleDialog({
       onDone();
       onClose();
     },
-    onError: (e: unknown) =>
-      setError(
-        hasFieldError(e, "startsAtUtc")
-          ? t("interviews.timeRefused")
-          : apiErrorMessage(e, t("interviews.rescheduleFailed")),
-      ),
+    onError: (e: unknown) => {
+      if (apiErrorCode(e) === "INTERVIEW_ALREADY_SCHEDULED") setError(t("recruiter.interview.alreadyScheduled"));
+      else if (hasFieldError(e, "startsAtUtc")) setError(t("interviews.timeRefused"));
+      else setError(apiErrorMessage(e, t("interviews.rescheduleFailed")));
+    },
   });
 
   function submit(event: FormEvent) {
