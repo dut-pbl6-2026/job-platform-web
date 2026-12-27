@@ -1550,11 +1550,7 @@
     "myApplications": "Đơn gần đây"
   },
   "workspace": {
-    "home": "Về trang chủ",
-    "adminRole": "Quản trị",
-    "recruiterRole": "Nhà tuyển dụng",
     "navLabel": "Điều hướng khu vực làm việc",
-    "companyAdmin": "Quản trị công ty",
     "recruiting": "Tuyển dụng",
     "messages": "Liên lạc"
   },
@@ -1608,7 +1604,11 @@
     "teamLead": "Quản lý mã mời và yêu cầu tham gia công ty.",
     "logoHint": "Địa chỉ http(s), ví dụ https://congty.vn/logo.png.",
     "websiteHint": "Địa chỉ http(s), ví dụ https://congty.vn.",
-    "teamMembersLead": "Chỉ quản trị viên công ty quản lý mã mời và yêu cầu tham gia."
+    "teamMembersLead": "Chỉ quản trị viên công ty quản lý mã mời và yêu cầu tham gia.",
+    "tabs": {
+      "label": "Mục công ty",
+      "info": "Thông tin"
+    }
   },
   "interviews": {
     "documentTitle": "Lịch phỏng vấn",

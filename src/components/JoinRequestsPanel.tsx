@@ -2,19 +2,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { RecruiterShell } from "../components/RecruiterShell";
-import {
-  Alert,
-  Button,
-  ConfirmDialog,
-  EmptyState,
-  Pagination,
-  SkeletonRows,
-  StatusMark,
-  type StatusTone,
-} from "../components/ui";
+import { Alert, Button, ConfirmDialog, EmptyState, Pagination, SkeletonRows, StatusMark, type StatusTone } from "./ui";
 import { useAuth } from "../contexts/AuthContext";
-import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { formatDate, formatDateTime } from "../lib/dates";
 import { apiErrorMessage, httpStatus, loadErrorMessage } from "../lib/http";
 import {
@@ -54,9 +43,8 @@ const STATUS_KEY = {
  * the Company) or rejects. Each row names the requester (name and email captured at sign-up); older
  * requests without them say so. Ids are never displayed.
  */
-export default function RecruiterJoinRequestsPage() {
+export function JoinRequestsPanel() {
   const { t } = useTranslation();
-  useDocumentTitle(t("joinRequest.admin.documentTitle"));
   const { user } = useAuth();
   const companyId = user?.companyId ?? "";
   const [params, setParams] = useSearchParams();
@@ -108,7 +96,8 @@ export default function RecruiterJoinRequestsPage() {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.size)) : 1;
 
   return (
-    <RecruiterShell title={t("joinRequest.admin.title")} lead={t("joinRequest.admin.lead")}>
+    <div className="jp-company-tab">
+      <p className="jp-muted">{t("joinRequest.admin.lead")}</p>
       {!companyId && <Alert tone="warning">{t("joinRequest.admin.noCompany")}</Alert>}
 
       {decide.isError && <Alert tone="error">{decisionError()}</Alert>}
@@ -170,7 +159,7 @@ export default function RecruiterJoinRequestsPage() {
       >
         <p>{t("joinRequest.admin.rejectBody")}</p>
       </ConfirmDialog>
-    </RecruiterShell>
+    </div>
   );
 }
 

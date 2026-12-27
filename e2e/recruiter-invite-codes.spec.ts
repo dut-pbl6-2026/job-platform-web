@@ -21,6 +21,12 @@ async function signIn(page: Page, role: "User" | "Recruiter", companyId: string 
       },
     }),
   );
+  // The invite and join request tabs show only to the company admin.
+  await page.route("**/api/companies/mine", (route) =>
+    companyId
+      ? route.fulfill({ json: { company: { id: companyId, name: "Công ty thử" }, isCompanyAdmin: true } })
+      : route.fulfill({ status: 404, json: {} }),
+  );
 }
 
 test("recruiter registration asks for an invite code and sends it, not a companyId", async ({ page }) => {
@@ -86,7 +92,7 @@ test("company creator issues an email-bound invite code and sees it once", async
       },
     });
   });
-  await page.goto("/recruiter/invite-codes");
+  await page.goto("/recruiter/company?tab=invites");
 
   await page.getByLabel("Email nhận mã mời").fill("new.recruiter@e2e.local");
   await page.getByRole("button", { name: "Tạo mã mời" }).click();
@@ -105,7 +111,7 @@ test("an invalid invite email is stopped before the API call", async ({ page }) 
     posts += 1;
     route.fulfill({ status: 422, json: { errorCode: "INVITE_EMAIL_INVALID" } });
   });
-  await page.goto("/recruiter/invite-codes");
+  await page.goto("/recruiter/company?tab=invites");
 
   await page.getByLabel("Email nhận mã mời").fill("not-an-email");
   await page.getByRole("button", { name: "Tạo mã mời" }).click();
@@ -117,8 +123,10 @@ test("an invalid invite email is stopped before the API call", async ({ page }) 
 test("account without a company cannot issue invite codes", async ({ page }) => {
   await offlineBackend(page);
   await signIn(page, "Recruiter", null);
-  await page.goto("/recruiter/invite-codes");
+  await page.goto("/recruiter/company?tab=invites");
 
-  await expect(page.getByText("Tài khoản của bạn chưa gắn với công ty")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Tạo mã mời" })).toBeDisabled();
+  // The old address lands on the company page, which has nothing to invite into.
+  await expect(page).toHaveURL(/\/recruiter\/company\?tab=invites$/);
+  await expect(page.getByText("Tài khoản của bạn chưa gắn với công ty nào")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tạo mã mời" })).toHaveCount(0);
 });

@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../contexts/AuthContext";
 import { AccountMenu } from "../components/ui/AccountMenu";
 import { NotificationBell } from "../components/NotificationBell";
 import { Icon, type IconName } from "../components/ui/Icon";
 import { cx } from "../components/ui/controls";
-import { fetchMyCompany } from "../lib/companyApi";
-import { isAdmin, isRecruiter } from "../lib/roles";
+import { isAdmin } from "../lib/roles";
 import { BrandLogo } from "../components/ui/Brand";
 
 type NavLabelKey =
@@ -23,8 +21,6 @@ type NavLabelKey =
   | "admin.nav.overview"
   | "admin.nav.jobs"
   | "admin.nav.users"
-  | "invite.navLabel"
-  | "joinRequest.admin.navLabel"
   | "accountMenu.inbox";
 
 type NavItem = {
@@ -76,28 +72,13 @@ const RECRUITER_NAV: NavItem[] = [
 
 const MESSAGING = ["/inbox", "/recruiter/email-templates"];
 
-/** Company settings for every recruiter; the creator also gets invite codes and join requests. */
+/** Company settings for every recruiter; the creator's invite codes and join requests are tabs on that page. */
 const COMPANY_NAV: NavItem = {
   to: "/recruiter/company",
   labelKey: "recruiter.nav.company",
   icon: "building",
   match: (p) => p === "/recruiter/company",
 };
-
-const COMPANY_ADMIN_NAV: NavItem[] = [
-  {
-    to: "/recruiter/invite-codes",
-    labelKey: "invite.navLabel",
-    icon: "mail",
-    match: (p) => p === "/recruiter/invite-codes",
-  },
-  {
-    to: "/recruiter/join-requests",
-    labelKey: "joinRequest.admin.navLabel",
-    icon: "inbox",
-    match: (p) => p === "/recruiter/join-requests",
-  },
-];
 
 const ADMIN_NAV: NavItem[] = [
   { to: "/admin", labelKey: "admin.nav.overview", icon: "dashboard", match: (p) => p === "/admin" },
@@ -118,17 +99,7 @@ export function WorkspaceLayout() {
   const [menuPath, setMenuPath] = useState(pathname);
   const mainRef = useRef<HTMLDivElement>(null);
   const admin = isAdmin(user?.role);
-  const recruiter = isRecruiter(user?.role);
   const items = admin ? ADMIN_NAV : RECRUITER_NAV;
-
-  // Company-admin links are for the creator only; job-svc enforces the same rule.
-  const company = useQuery({
-    queryKey: ["company", "mine", user?.id],
-    queryFn: () => fetchMyCompany(user?.companyId),
-    enabled: recruiter,
-    staleTime: 5 * 60_000,
-  });
-  const companyNav = recruiter ? [COMPANY_NAV, ...(company.data?.isCompanyAdmin ? COMPANY_ADMIN_NAV : [])] : [];
 
   // Only the content pane scrolls, so the shell must reset it on navigation.
   // biome-ignore lint/correctness/useExhaustiveDependencies: pathname is the trigger; the effect only touches the pane.
@@ -179,7 +150,6 @@ export function WorkspaceLayout() {
       </header>
 
       <aside className="jp-workspace-side">
-        <p className="jp-workspace-role">{admin ? t("workspace.adminRole") : t("workspace.recruiterRole")}</p>
         <nav id="jp-workspace-nav" className="jp-workspace-nav" aria-label={t("workspace.navLabel")}>
           {admin ? (
             items.map(navLink)
@@ -190,19 +160,10 @@ export function WorkspaceLayout() {
               {items.filter((item) => item.to !== "/recruiter" && !MESSAGING.includes(item.to)).map(navLink)}
               <p className="jp-workspace-section">{t("workspace.messages")}</p>
               {items.filter((item) => MESSAGING.includes(item.to)).map(navLink)}
-            </>
-          )}
-          {companyNav.length > 0 && (
-            <>
-              <p className="jp-workspace-section">{t("workspace.companyAdmin")}</p>
-              {companyNav.map(navLink)}
+              <div className="jp-workspace-group">{navLink(COMPANY_NAV)}</div>
             </>
           )}
         </nav>
-        <Link to="/" className="jp-workspace-home">
-          <Icon name="arrowLeft" size={16} />
-          {t("workspace.home")}
-        </Link>
       </aside>
 
       <div className="jp-workspace-main" ref={mainRef}>

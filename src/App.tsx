@@ -42,8 +42,6 @@ import RecruiterInterviewsPage from "./pages/RecruiterInterviewsPage";
 import RecruiterTasksPage from "./pages/RecruiterTasksPage";
 import InterviewsPage from "./pages/InterviewsPage";
 import RecruiterCompanyPage from "./pages/RecruiterCompanyPage";
-import RecruiterInviteCodesPage from "./pages/RecruiterInviteCodesPage";
-import RecruiterJoinRequestsPage from "./pages/RecruiterJoinRequestsPage";
 import JoinRequestPage from "./pages/JoinRequestPage";
 
 /** Old deep link for editing: the form is a dialog on the jobs page now. */
@@ -254,21 +252,14 @@ export default function App() {
                       </RequireRole>
                     }
                   />
+                  {/* Old addresses: both are tabs of the company page now. */}
                   <Route
                     path="/recruiter/invite-codes"
-                    element={
-                      <RequireRole requiredRole="Recruiter">
-                        <RecruiterInviteCodesPage />
-                      </RequireRole>
-                    }
+                    element={<Navigate to="/recruiter/company?tab=invites" replace />}
                   />
                   <Route
                     path="/recruiter/join-requests"
-                    element={
-                      <RequireRole requiredRole="Recruiter">
-                        <RecruiterJoinRequestsPage />
-                      </RequireRole>
-                    }
+                    element={<Navigate to="/recruiter/company?tab=requests" replace />}
                   />
 
                   <Route
