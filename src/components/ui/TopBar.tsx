@@ -41,6 +41,7 @@ export function TopBar({ compact = false }: { compact?: boolean }) {
     items.push({ to: "/saved-jobs", label: t("nav.savedJobs"), match: (p) => p.startsWith("/saved-jobs") });
     items.push({ to: "/applications", label: t("nav.myApplications"), match: (p) => p.startsWith("/applications") });
     items.push({ to: "/interviews", label: t("nav.interviews"), match: (p) => p.startsWith("/interviews") });
+    items.push({ to: "/cv", label: t("nav.createCv"), match: (p) => p.startsWith("/cv") });
   }
   if (isAuthenticated && isAdmin(user?.role)) {
     items.push({ to: "/admin", label: t("nav.admin"), match: (p) => p.startsWith("/admin") });
@@ -86,6 +87,11 @@ export function TopBar({ compact = false }: { compact?: boolean }) {
             </>
           ) : (
             <>
+              {isUser(user?.role) && (
+                <Link className="jp-bell-btn on-navy" to="/inbox" aria-label={t("accountMenu.inbox")}>
+                  <Icon name="inbox" size={20} />
+                </Link>
+              )}
               <NotificationBell onNavy />
               <AccountMenu onNavy />
             </>

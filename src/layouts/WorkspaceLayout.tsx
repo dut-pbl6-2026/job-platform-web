@@ -74,6 +74,8 @@ const RECRUITER_NAV: NavItem[] = [
   },
 ];
 
+const MESSAGING = ["/inbox", "/recruiter/email-templates"];
+
 /** Company settings for every recruiter; the creator also gets invite codes and join requests. */
 const COMPANY_NAV: NavItem = {
   to: "/recruiter/company",
@@ -179,7 +181,17 @@ export function WorkspaceLayout() {
       <aside className="jp-workspace-side">
         <p className="jp-workspace-role">{admin ? t("workspace.adminRole") : t("workspace.recruiterRole")}</p>
         <nav id="jp-workspace-nav" className="jp-workspace-nav" aria-label={t("workspace.navLabel")}>
-          {items.map(navLink)}
+          {admin ? (
+            items.map(navLink)
+          ) : (
+            <>
+              {items.filter((item) => item.to === "/recruiter").map(navLink)}
+              <p className="jp-workspace-section">{t("workspace.recruiting")}</p>
+              {items.filter((item) => item.to !== "/recruiter" && !MESSAGING.includes(item.to)).map(navLink)}
+              <p className="jp-workspace-section">{t("workspace.messages")}</p>
+              {items.filter((item) => MESSAGING.includes(item.to)).map(navLink)}
+            </>
+          )}
           {companyNav.length > 0 && (
             <>
               <p className="jp-workspace-section">{t("workspace.companyAdmin")}</p>

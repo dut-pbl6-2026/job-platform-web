@@ -155,7 +155,7 @@ test("user does not see the recruiter nav and never calls the recruiter endpoint
 
   await openNavIfFolded(page);
   await expect(page.getByRole("link", { name: "Tuyển dụng" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Tạo CV" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Tạo CV" })).toHaveAttribute("href", "/cv");
   await expect(page.getByRole("navigation", { name: "Điều hướng khu vực làm việc" })).toHaveCount(0);
   expect(recruiterCalls(calls)).toHaveLength(0);
 });

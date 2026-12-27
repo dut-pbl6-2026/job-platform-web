@@ -323,7 +323,7 @@
   gap: var(--sp-4) var(--sp-8);
   padding: var(--sp-4) var(--sp-6) var(--sp-6);
 }
-.jp-app-card-scopes h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-body); }
+.jp-app-card-scopes h4 { margin: 0 0 var(--sp-2); font-size: var(--fs-body); }
 .jp-app-card-scopes ul { margin: 0; padding: 0; list-style: none; }
 .jp-app-card-scopes li {
   display: flex;
@@ -343,6 +343,16 @@
   font-size: var(--fs-caption);
   font-weight: 600;
 }
+
+/* Connecting an AI app: address, that app's steps, then example questions. */
+.jp-mcp { display: grid; gap: var(--sp-3); padding: var(--sp-4) var(--sp-6) var(--sp-6); background: var(--c-surface); border: 1px solid var(--c-rule); border-radius: var(--radius-panel); }
+.jp-mcp h2, .jp-mcp h3 { margin: 0; }
+.jp-mcp h3 { font-size: var(--fs-body); }
+.jp-mcp-copy { display: flex; align-items: center; gap: var(--sp-3); }
+.jp-mcp-copy code { flex: 1; min-width: 0; padding: var(--sp-2) var(--sp-3); overflow-wrap: anywhere; background: var(--c-hover); border-radius: var(--radius-control); font-size: 14px; }
+.jp-mcp-steps { display: grid; gap: var(--sp-2); margin: var(--sp-3) 0; padding-left: 20px; }
+.jp-mcp-examples { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.jp-mcp-examples li { padding: 6px var(--sp-3); border: 1px solid var(--c-rule); border-radius: 999px; font-size: 14px; }
 
 @media (max-width: 1099px) {
   .jp-apps-layout { grid-template-columns: minmax(0, 1fr); }
