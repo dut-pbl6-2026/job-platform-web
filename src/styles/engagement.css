@@ -231,7 +231,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1fr);
   gap: var(--sp-3);
-  align-items: end;
+  align-items: start;
   min-height: 0;
 }
 

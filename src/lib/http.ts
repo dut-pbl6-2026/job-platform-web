@@ -53,6 +53,12 @@ export function apiErrorCode(e: unknown): string | undefined {
   return typeof code === "string" ? code : undefined;
 }
 
+/** True when a validation problem body (`errors: { field: [...] }`) names this field. The texts are English: never shown. */
+export function hasFieldError(e: unknown, field: string): boolean {
+  const errors = (e as { response?: { data?: { errors?: unknown } } })?.response?.data?.errors;
+  return typeof errors === "object" && errors !== null && field in errors;
+}
+
 /** Unwrap common API envelopes used across services. */
 export function unwrap<T>(raw: unknown): T {
   if (raw && typeof raw === "object" && "data" in (raw as object) && (raw as { data: unknown }).data != null) {

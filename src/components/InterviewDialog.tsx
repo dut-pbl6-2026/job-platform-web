@@ -2,8 +2,9 @@ import { useEffect, useState, type FormEvent, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation } from "@tanstack/react-query";
 import { Alert, Button, Field, Input, Modal, Textarea } from "../components/ui";
-import { apiErrorCode, apiErrorMessage, httpStatus } from "../lib/http";
+import { apiErrorCode, apiErrorMessage, hasFieldError, httpStatus } from "../lib/http";
 import { localDateTimeToUtcIso } from "../lib/dates";
+import { interviewTimeProblem, type InterviewTimeProblem } from "../lib/interviewTime";
 import { newIdempotencyKey } from "../lib/idempotency";
 import { createInterview, type InterviewMutation, type InterviewMode } from "../lib/engagementApi";
 import type { Application } from "../types/application";
@@ -45,12 +46,14 @@ export function InterviewDialog({
   const [location, setLocation] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [timeProblem, setTimeProblem] = useState<InterviewTimeProblem | null>(null);
 
   // A different applicant gets a clean form; the dialog stays mounted for the focus handling.
   // biome-ignore lint/correctness/useExhaustiveDependencies: open and the application are the reset triggers.
   useEffect(() => {
     if (!open) return;
     setError(null);
+    setTimeProblem(null);
     setDate(defaultDate());
     setTime("09:00");
     setDuration("45");
@@ -94,6 +97,7 @@ export function InterviewDialog({
       const code = apiErrorCode(ex);
       if (code === "INTERVIEW_ALREADY_SCHEDULED") setError(t("recruiter.interview.alreadyScheduled"));
       else if (code === "APPLICATION_NOT_INTERVIEWABLE") setError(t("recruiter.interview.notInterviewable"));
+      else if (hasFieldError(ex, "startsAtUtc")) setError(t("interviews.timeRefused"));
       else if (httpStatus(ex) === 502) setError(t("recruiter.email.mailDown"));
       else setError(apiErrorMessage(ex, t("recruiter.interview.failed")));
     },
@@ -102,8 +106,11 @@ export function InterviewDialog({
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
-    if (!application || !localDateTimeToUtcIso(date, time)) {
-      setError(t("recruiter.interview.invalidTime"));
+    if (!application) return;
+    const problem = interviewTimeProblem(date, time);
+    setTimeProblem(problem);
+    if (problem) {
+      document.getElementById(`interview-${problem.field}`)?.focus();
       return;
     }
     create.mutate();
@@ -137,17 +144,38 @@ export function InterviewDialog({
         {application && !application.applicantEmail && <Alert tone="warning">{t("recruiter.interview.noEmail")}</Alert>}
 
         <div className="jp-form-row">
-          <Field id="interview-date" label={t("recruiter.interview.date")} required>
+          <Field
+            id="interview-date"
+            label={t("recruiter.interview.date")}
+            required
+            error={timeProblem?.field === "date" ? t(timeProblem.key) : undefined}
+          >
             <Input
               id="interview-date"
               type="date"
               value={date}
               min={localDate(new Date())}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={(e) => {
+                setDate(e.target.value);
+                setTimeProblem(null);
+              }}
             />
           </Field>
-          <Field id="interview-time" label={t("recruiter.interview.time")} required>
-            <Input id="interview-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+          <Field
+            id="interview-time"
+            label={t("recruiter.interview.time")}
+            required
+            error={timeProblem?.field === "time" ? t(timeProblem.key) : undefined}
+          >
+            <Input
+              id="interview-time"
+              type="time"
+              value={time}
+              onChange={(e) => {
+                setTime(e.target.value);
+                setTimeProblem(null);
+              }}
+            />
           </Field>
           <Field id="interview-duration" label={t("recruiter.interview.duration")} required>
             <select
