@@ -115,3 +115,15 @@ test("the recruiter moves an interview to a new time and the candidate is mailed
   await expect(page.getByText("Đã đổi lịch phỏng vấn.")).toBeVisible();
   await expect(dialog).toHaveCount(0);
 });
+
+test("moving an interview to a time already gone is explained and sends nothing", async ({ page }) => {
+  const puts = await interviewsPage(page, interview());
+
+  await page.locator(".jp-interview").getByRole("button", { name: "Đổi lịch" }).click();
+  const dialog = page.getByRole("dialog", { name: "Đổi lịch phỏng vấn" });
+  await dialog.getByLabel("Ngày").fill("2026-12-09");
+  await dialog.getByRole("button", { name: "Lưu lịch mới" }).click();
+
+  await expect(dialog.getByText("Ngày này đã qua. Hãy chọn ngày khác.")).toBeVisible();
+  expect(puts).toHaveLength(0);
+});
