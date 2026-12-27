@@ -242,14 +242,14 @@ export default function RecruiterDashboardPage() {
               {isCompanyAdmin && (
                 <>
                   <li>
-                    <Link to="/recruiter/invite-codes">
+                    <Link to="/recruiter/company?tab=invites">
                       <Icon name="mail" size={18} />
                       <span>{t("invite.navLabel")}</span>
                       <Icon name="chevronRight" size={16} />
                     </Link>
                   </li>
                   <li>
-                    <Link to="/recruiter/join-requests">
+                    <Link to="/recruiter/company?tab=requests">
                       <Icon name="inbox" size={18} />
                       <span>{t("joinRequest.admin.navLabel")}</span>
                       <Icon name="chevronRight" size={16} />

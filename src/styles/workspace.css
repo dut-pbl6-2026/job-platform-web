@@ -33,21 +33,6 @@
 }
 .jp-workspace-mark:hover { text-decoration: none; color: var(--c-brand); }
 
-.jp-workspace-home {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  min-height: var(--tap);
-  margin-top: auto;
-  padding: var(--sp-3) var(--sp-3) 0;
-  border-top: 1px solid var(--c-rule);
-  color: var(--c-muted);
-  font-weight: 600;
-  text-decoration: none;
-}
-.jp-workspace-home:hover { color: var(--c-link); text-decoration: none; }
-
 /* Bell and avatar sit on one line: the row centres them and keeps a gap, so the two controls are
    not flush against each other. */
 .jp-workspace-account {
@@ -79,19 +64,9 @@
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--sp-6) var(--sp-3);
+  padding: var(--sp-4) var(--sp-3);
   background: var(--c-surface);
   border-right: 1px solid var(--c-rule);
-}
-
-.jp-workspace-role {
-  margin: 0 0 var(--sp-3);
-  padding: 0 var(--sp-3);
-  color: var(--c-muted);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .jp-workspace-nav {
@@ -103,7 +78,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: var(--tap);
+  min-height: 36px;
   padding: 0 var(--sp-3);
   border-left: 3px solid transparent;
   border-radius: 0 var(--radius-control) var(--radius-control) 0;
@@ -124,7 +99,7 @@
 .jp-workspace-link.is-active .jp-workspace-icon { color: var(--c-link); }
 
 .jp-workspace-section {
-  margin: var(--sp-6) 0 var(--sp-1);
+  margin: var(--sp-3) 0 var(--sp-1);
   padding: 0 var(--sp-3);
   color: var(--c-muted);
   font-size: 12px;
@@ -132,6 +107,9 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+
+/* The company link stands apart from the daily work, without a heading of its own. */
+.jp-workspace-group { display: grid; margin-top: var(--sp-3); padding-top: var(--sp-2); border-top: 1px solid var(--c-rule); }
 
 .jp-workspace-main {
   grid-column: 2;
@@ -161,7 +139,6 @@
     padding: var(--sp-2) var(--sp-4);
     gap: var(--sp-2);
   }
-  .jp-workspace-home { display: none; }
   .jp-workspace-account { margin-left: auto; }
   .jp-workspace-menu { display: inline-flex; }
   .jp-workspace-side {
@@ -174,7 +151,6 @@
     border-bottom: 1px solid var(--c-rule);
   }
   .jp-workspace.is-open .jp-workspace-side { display: flex; }
-  .jp-workspace.is-open .jp-workspace-home { display: flex; margin-top: var(--sp-3); }
   .jp-workspace-link { min-height: 48px; }
   .jp-workspace-main { grid-column: 1; grid-row: 3; }
 }

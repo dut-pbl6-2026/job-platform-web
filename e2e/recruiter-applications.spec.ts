@@ -337,13 +337,19 @@ test("the application page shows the cover letter, the CV in the page and the sc
   // The CV is rendered by the app itself, so it shows even where the browser has no PDF viewer.
   await expect(page.locator("canvas.jp-cv-page").first()).toBeVisible({ timeout: 15_000 });
 
-  // One screen: the CV is in view without scrolling, with one status path, one tab bar and one primary button.
+  // One status path, one tab bar, one primary button. This is a reading screen: the CV gets nearly the
+  // whole window and the page scrolls to it, with the tabs staying beside it.
   await expect(page.locator("canvas.jp-cv-page").first()).toBeInViewport();
   await expect(page.getByRole("tablist")).toHaveCount(1);
   await expect(page.locator(".jp-pipeline [aria-current=step]")).toHaveText("Chờ xem");
   await expect(page.locator(".jp-pagehead-actions .jp-btn--primary")).toHaveText("Chuyển sang Đã xem");
-  const scrolls = await page.locator(".jp-workspace-main").evaluate((el) => el.scrollHeight - el.clientHeight);
-  if ((page.viewportSize()?.width ?? 0) >= 1100) expect(scrolls).toBeLessThanOrEqual(0);
+  if ((page.viewportSize()?.width ?? 0) >= 1100) {
+    const viewport = page.viewportSize()!.height;
+    const cv = await page.locator(".jp-appview-cv").boundingBox();
+    expect(cv!.height).toBeGreaterThanOrEqual(viewport - 100);
+    await page.locator(".jp-workspace-main").evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    await expect(page.getByRole("tablist")).toBeInViewport();
+  }
 });
 
 test("the CV keeps the browser viewer's frame when the browser has one", async ({ page }) => {

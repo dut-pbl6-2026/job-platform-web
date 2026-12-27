@@ -6,7 +6,7 @@ import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { listInterviews } from "../lib/engagementApi";
 import { loadErrorMessage } from "../lib/http";
 
-/** The candidate's interview calendar: invites the recruiter sent, with the .ics to add to their own. */
+/** The candidate's interview calendar: invites the recruiter sent. */
 export default function InterviewsPage() {
   const { t } = useTranslation();
   useDocumentTitle(t("interviews.documentTitle"));

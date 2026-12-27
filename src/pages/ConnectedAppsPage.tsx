@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { McpConnect } from "../components/McpConnect";
 import { Alert, Button, EmptyState, PageHead, SkeletonBlock, ConfirmDialog } from "../components/ui";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { fetchConnectedApps, revokeConnectedApp, type ConnectedApp } from "../lib/connectedAppsApi";
@@ -24,6 +25,8 @@ export default function ConnectedAppsPage() {
       <PageHead title={t("connectedApps.title")} lead={t("connectedApps.lead")} />
       <div className="jp-apps-layout">
         <div className="jp-apps-list">
+          <McpConnect />
+          <h2 className="jp-h3">{t("connectedApps.connected")}</h2>
           {apps.isPending && <SkeletonBlock height={240} label={t("connectedApps.loading")} />}
           {apps.isError && (
             <Alert
@@ -95,7 +98,7 @@ function AppCard({ app, onRevoked }: { app: ConnectedApp; onRevoked: () => Promi
     <article className="jp-app-card">
       <header className="jp-app-card-head">
         <div>
-          <h2 className="jp-h3">{app.clientName}</h2>
+          <h3 className="jp-h3">{app.clientName}</h3>
           <p className="jp-muted">{t("connectedApps.grantedOn", { date: formatDate(app.grantedAt) })}</p>
         </div>
         <Button variant="secondary" onClick={() => setConfirming(true)}>
@@ -113,7 +116,7 @@ function AppCard({ app, onRevoked }: { app: ConnectedApp; onRevoked: () => Promi
       <div className="jp-app-card-scopes">
         {groups.map((group) => (
           <section key={group.title}>
-            <h3>{t(group.title) as string}</h3>
+            <h4>{t(group.title) as string}</h4>
             <ul>
               {group.permissions.map((permission) => (
                 <li key={permission.scope}>

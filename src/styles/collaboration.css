@@ -177,7 +177,8 @@
 .jp-recruiter-poster { display: block; color: var(--c-muted); font-size: var(--fs-caption); }
 
 .jp-hidden { display: none; }
-.jp-board-switch { margin: 0; }
+/* The view switch sits against the job picker, on the same baseline and height. */
+.jp-board-switch .jp-seg-btn { padding: 0 var(--sp-3); white-space: nowrap; }
 .jp-stageboard-note { margin: 0 0 var(--sp-2); text-align: right; }
 .jp-stageboard {
   display: grid;
@@ -192,9 +193,10 @@
 
 /* One application on one screen: header, status path, then CV and panel filling what is left; each of
    the two scrolls on its own. */
-.jp-appview { display: flex; flex-direction: column; height: 100%; padding-block: var(--sp-4); }
+/* A reading screen: the page scrolls, so the CV gets a full window of height instead of what is left. */
+.jp-appview { padding-block: var(--sp-4); }
 .jp-appview > .jp-pagehead { margin-bottom: var(--sp-3); }
-.jp-appview .jp-pagehead-actions { align-items: center; }
+.jp-appview .jp-pagehead-actions { align-items: center; }
 .jp-appview > .jp-alert { flex: none; margin-bottom: var(--sp-3); }
 
 .jp-app-status {
@@ -229,10 +231,9 @@
 .jp-pipeline li.is-current { background: var(--c-amber); color: #101a2b; }
 
 .jp-appview-grid {
-  flex: 1;
-  min-height: 420px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(400px, 480px);
+  grid-template-columns: minmax(0, 1fr) 400px;
+  align-items: start;
   gap: var(--sp-4);
 }
 .jp-appview-cv,
@@ -243,10 +244,11 @@
   border: 1px solid var(--c-rule);
   border-radius: var(--radius-panel);
 }
-.jp-appview-cv { position: relative; overflow: auto; padding: var(--sp-3); }
+.jp-appview-cv { position: relative; overflow: auto; padding: var(--sp-3); height: calc(100dvh - 96px); min-height: 560px; }
 .jp-appview-cv .jp-cv-view { height: 100%; }
 .jp-appview-cv .jp-cv-frame { height: 100%; }
-.jp-appview-panel { display: flex; flex-direction: column; overflow: hidden; }
+/* The tabs and their actions stay beside the CV while it is read. */
+.jp-appview-panel { display: flex; flex-direction: column; overflow: hidden; position: sticky; top: var(--sp-4); max-height: calc(100dvh - 96px); }
 .jp-appview-panel > .jp-tabbox { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .jp-appview-panel .jp-tabbox > .jp-tabs { flex: none; }
 .jp-appview-panel .jp-tabbox > .jp-tabs > .jp-tab { flex: 1 0 auto; justify-content: center; padding: 0 var(--sp-2); font-size: 13px; }

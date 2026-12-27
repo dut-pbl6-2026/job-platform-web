@@ -12,7 +12,6 @@ import {
   Button,
   ButtonLink,
   EmptyState,
-  FilterChip,
   Icon,
   Panel,
   SkeletonRows,
@@ -258,13 +257,18 @@ export default function RecruiterCandidatesPage() {
                 ))}
               </select>
             </label>
-            <div className="jp-recruiter-filters jp-board-switch" role="group" aria-label={t("collab.board.view")}>
-              <FilterChip pressed={view === "status"} onClick={() => setView("status")}>
-                {t("collab.board.byStatus")}
-              </FilterChip>
-              <FilterChip pressed={view === "stage"} onClick={() => setView("stage")}>
-                {t("collab.board.byStage")}
-              </FilterChip>
+            <div className="jp-seg jp-board-switch" role="group" aria-label={t("collab.board.view")}>
+              {(["status", "stage"] as const).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={view === key ? "jp-seg-btn is-on" : "jp-seg-btn"}
+                  aria-pressed={view === key}
+                  onClick={() => setView(key)}
+                >
+                  {t(key === "status" ? "collab.board.byStatus" : "collab.board.byStage")}
+                </button>
+              ))}
             </div>
             <div className="jp-pipeline-stats">
               <span>

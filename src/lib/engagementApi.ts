@@ -192,27 +192,3 @@ export async function cancelInterview(id: string, sendUpdate = true): Promise<In
   const { data } = await api.post(`/interviews/${encodeURIComponent(id)}/cancel`, { sendUpdate });
   return normalizeMutation(unwrap(data));
 }
-
-/**
- * The .ics endpoint is behind the JWT, so a plain <a href> would 401. Fetch it through the API
- * client and save the blob, the same way CV downloads work.
- */
-export async function downloadInterviewIcs(interview: Interview): Promise<void> {
-  const { data } = await api.get<Blob>(`/interviews/${encodeURIComponent(interview.id)}/ics`, {
-    responseType: "blob",
-  });
-  const url = URL.createObjectURL(data);
-  const link = document.createElement("a");
-  const slug = interview.jobTitle
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40);
-  link.href = url;
-  link.download = `phong-van-${slug || interview.id}.ics`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}

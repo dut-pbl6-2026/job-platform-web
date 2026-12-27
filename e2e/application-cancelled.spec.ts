@@ -21,7 +21,13 @@ const CANCELLED = {
   createdAt: "2026-12-01T08:00:00Z",
   updatedAt: "2026-12-20T08:00:00Z",
   statusHistory: [
-    { id: "h1", applicationId: APP_ID, status: "pending", changedAt: "2026-12-01T08:00:00Z" },
+    {
+      id: "h1",
+      applicationId: APP_ID,
+      status: "pending",
+      note: "Application submitted",
+      changedAt: "2026-12-01T08:00:00Z",
+    },
     { id: "h2", applicationId: APP_ID, status: "cancelled", note: "Job removed", changedAt: "2026-12-20T08:00:00Z" },
   ],
 };
@@ -57,4 +63,5 @@ test("a cancelled application explains why and does not link to the removed job"
   await expect(page.getByText("Nhà tuyển dụng đã gỡ tin này nên hồ sơ của bạn được đóng lại.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Xem việc làm" })).toHaveCount(0);
   await expect(page.getByText("Job removed")).toHaveCount(0);
+  await expect(page.getByText("Application submitted")).toHaveCount(0);
 });

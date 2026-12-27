@@ -22,6 +22,7 @@ function isAllowedCv(file: File): boolean {
 export function validateCvFile(file: File | null): string | null {
   if (!file) return i18n.t("cv.missing");
   if (!isAllowedCv(file)) return i18n.t("cv.allowedDocPdf");
+  if (file.size === 0) return i18n.t("cv.empty");
   if (file.size > CV_MAX_BYTES) return i18n.t("cv.tooLarge");
   return null;
 }

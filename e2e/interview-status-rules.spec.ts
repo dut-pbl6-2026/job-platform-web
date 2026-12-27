@@ -110,6 +110,69 @@ for (const [code, copy] of [
   });
 }
 
+/** Opens the schedule dialog at 10:00 on 10 December 2026, Vietnam time, and counts the requests. */
+async function openSchedule(page: Page) {
+  await page.clock.setFixedTime(new Date("2026-12-10T03:00:00Z"));
+  await recruiter(page, { scheduleError: "INTERVIEW_ALREADY_SCHEDULED" });
+  const posts: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && new URL(request.url()).pathname === "/api/interviews") posts.push(request.url());
+  });
+  await page.goto(`/recruiter/jobs/${JOB_ID}/applications`);
+  // Scrolling closes the menu, and on a phone the scroll to its button can end after the tap: open it again then.
+  await expect(async () => {
+    await openActions(page, "Trần Thị Bình");
+    await scheduleItem(page).click({ timeout: 1_000 });
+  }).toPass();
+  return { dialog: page.getByRole("dialog"), posts };
+}
+
+for (const [name, date, time, field, copy] of [
+  ["a past day", "2026-12-01", "09:00", "Ngày", "Ngày này đã qua. Hãy chọn ngày khác."],
+  ["an hour already gone today", "2026-12-10", "09:59", "Giờ", "Giờ này đã qua. Hãy chọn giờ khác."],
+  ["the current minute", "2026-12-10", "10:00", "Giờ", "Giờ này đã qua. Hãy chọn giờ khác."],
+  ["a mistyped year", "2062-12-15", "09:00", "Ngày", "Chỉ đặt lịch được trong vòng 2 năm tới."],
+] as const) {
+  test(`scheduling at ${name} is explained on the field and sends nothing`, async ({ page }) => {
+    const { dialog, posts } = await openSchedule(page);
+    await dialog.getByLabel("Ngày").fill(date);
+    await dialog.getByLabel("Giờ").fill(time);
+    await dialog.getByRole("button", { name: "Tạo lịch" }).click();
+
+    await expect(dialog.getByText(copy)).toBeVisible();
+    await expect(dialog.getByLabel(field)).toHaveAttribute("aria-invalid", "true");
+    await expect(dialog.getByLabel(field)).toBeFocused();
+    expect(posts).toHaveLength(0);
+
+    await dialog.getByLabel("Ngày").fill("2026-12-15");
+    await expect(dialog.getByText(copy)).toHaveCount(0);
+  });
+}
+
+test("one minute from now can be scheduled", async ({ page }) => {
+  const { dialog, posts } = await openSchedule(page);
+  await dialog.getByLabel("Ngày").fill("2026-12-10");
+  await dialog.getByLabel("Giờ").fill("10:01");
+  await dialog.getByRole("button", { name: "Tạo lịch" }).click();
+
+  await expect.poll(() => posts.length).toBe(1);
+});
+
+test("a time only the server refuses (wrong clock on this computer) is still explained", async ({ page }) => {
+  const { dialog } = await openSchedule(page);
+  await page.route("**/api/interviews", (route) =>
+    route.request().method() === "POST"
+      ? route.fulfill({
+          status: 400,
+          json: { status: 400, errors: { startsAtUtc: ["The interview must be scheduled in the future."] } },
+        })
+      : route.fallback(),
+  );
+  await dialog.getByRole("button", { name: "Tạo lịch" }).click();
+
+  await expect(dialog.getByText("Hệ thống không nhận thời gian này.", { exact: false })).toBeVisible();
+});
+
 test("rejecting a candidate says their upcoming interview was cancelled", async ({ page }) => {
   await recruiter(page, { cancelledInterviews: 1 });
   await page.goto(`/recruiter/jobs/${JOB_ID}/applications`);

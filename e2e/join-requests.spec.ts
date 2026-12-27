@@ -22,6 +22,12 @@ async function signIn(page: Page, role: "User" | "Recruiter", companyId: string 
       },
     }),
   );
+  // The invite and join request tabs show only to the company admin.
+  await page.route("**/api/companies/mine", (route) =>
+    companyId
+      ? route.fulfill({ json: { company: { id: companyId, name: "Công ty thử" }, isCompanyAdmin: true } })
+      : route.fulfill({ status: 404, json: {} }),
+  );
 }
 
 const myRequest = (over: Record<string, unknown>) => ({
@@ -120,7 +126,7 @@ test.describe("company admin join requests", () => {
         },
       }),
     );
-    await page.goto("/recruiter/join-requests");
+    await page.goto("/recruiter/company?tab=requests");
 
     await expect(page.getByText("Chờ công ty duyệt")).toBeVisible();
     await expect(page.getByText("Gửi ngày 1/11/2026")).toBeVisible();
@@ -154,7 +160,7 @@ test.describe("company admin join requests", () => {
         },
       }),
     );
-    await page.goto("/recruiter/join-requests");
+    await page.goto("/recruiter/company?tab=requests");
 
     await expect(page.getByText("Nguyễn Văn An")).toBeVisible();
     await expect(page.getByText("an.nguyen@acme.example")).toBeVisible();
@@ -185,7 +191,7 @@ test.describe("company admin join requests", () => {
         },
       }),
     );
-    await page.goto("/recruiter/join-requests");
+    await page.goto("/recruiter/company?tab=requests");
 
     await page.getByRole("button", { name: "Từ chối yêu cầu gửi ngày 1/11/2026" }).click();
     // Rejecting is final: nothing is sent until the dialog is answered.
@@ -213,7 +219,7 @@ test.describe("company admin join requests", () => {
       listCalls += 1;
       route.fulfill({ json: { items: [pendingRow], total: 1, page: 1, size: 10 } });
     });
-    await page.goto("/recruiter/join-requests");
+    await page.goto("/recruiter/company?tab=requests");
 
     await page.getByRole("button", { name: "Duyệt yêu cầu gửi ngày 1/11/2026" }).click();
 

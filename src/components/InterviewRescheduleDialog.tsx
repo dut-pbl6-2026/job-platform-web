@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { useMutation } from "@tanstack/react-query";
 import { Alert, Button, Checkbox, Field, Input, Modal } from "./ui";
 import { localDateTimeToUtcIso } from "../lib/dates";
-import { apiErrorMessage } from "../lib/http";
+import { apiErrorMessage, hasFieldError } from "../lib/http";
+import { interviewTimeProblem, type InterviewTimeProblem } from "../lib/interviewTime";
 import { rescheduleInterview, type Interview } from "../lib/engagementApi";
 import { showToast } from "../lib/toastBus";
 
@@ -36,6 +37,7 @@ export function InterviewRescheduleDialog({
   const [duration, setDuration] = useState("45");
   const [sendUpdate, setSendUpdate] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [timeProblem, setTimeProblem] = useState<InterviewTimeProblem | null>(null);
 
   useEffect(() => {
     if (!interview) return;
@@ -45,6 +47,7 @@ export function InterviewRescheduleDialog({
     setDuration(String(interview.durationMinutes));
     setSendUpdate(true);
     setError(null);
+    setTimeProblem(null);
   }, [interview]);
 
   const reschedule = useMutation({
@@ -62,14 +65,22 @@ export function InterviewRescheduleDialog({
       onDone();
       onClose();
     },
-    onError: (e: unknown) => setError(apiErrorMessage(e, t("interviews.rescheduleFailed"))),
+    onError: (e: unknown) =>
+      setError(
+        hasFieldError(e, "startsAtUtc")
+          ? t("interviews.timeRefused")
+          : apiErrorMessage(e, t("interviews.rescheduleFailed")),
+      ),
   });
 
   function submit(event: FormEvent) {
     event.preventDefault();
     setError(null);
-    if (!interview || !localDateTimeToUtcIso(date, time)) {
-      setError(t("interviews.invalidTime"));
+    if (!interview) return;
+    const problem = interviewTimeProblem(date, time);
+    setTimeProblem(problem);
+    if (problem) {
+      document.getElementById(`reschedule-${problem.field}`)?.focus();
       return;
     }
     reschedule.mutate();
@@ -102,17 +113,38 @@ export function InterviewRescheduleDialog({
         {error && <Alert tone="error">{error}</Alert>}
 
         <div className="jp-form-row">
-          <Field id="reschedule-date" label={t("interviews.rescheduleDate")} required>
+          <Field
+            id="reschedule-date"
+            label={t("interviews.rescheduleDate")}
+            required
+            error={timeProblem?.field === "date" ? t(timeProblem.key) : undefined}
+          >
             <Input
               id="reschedule-date"
               type="date"
               value={date}
               min={today()}
-              onChange={(event) => setDate(event.target.value)}
+              onChange={(event) => {
+                setDate(event.target.value);
+                setTimeProblem(null);
+              }}
             />
           </Field>
-          <Field id="reschedule-time" label={t("interviews.rescheduleTime")} required>
-            <Input id="reschedule-time" type="time" value={time} onChange={(event) => setTime(event.target.value)} />
+          <Field
+            id="reschedule-time"
+            label={t("interviews.rescheduleTime")}
+            required
+            error={timeProblem?.field === "time" ? t(timeProblem.key) : undefined}
+          >
+            <Input
+              id="reschedule-time"
+              type="time"
+              value={time}
+              onChange={(event) => {
+                setTime(event.target.value);
+                setTimeProblem(null);
+              }}
+            />
           </Field>
           <Field id="reschedule-duration" label={t("interviews.rescheduleDuration")} required>
             <select

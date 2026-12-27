@@ -1,10 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation } from "@tanstack/react-query";
-import { RecruiterShell } from "../components/RecruiterShell";
-import { Alert, Button, Field, Input, Panel } from "../components/ui";
+import { Alert, Button, Field, Input, Panel } from "./ui";
 import { useAuth } from "../contexts/AuthContext";
-import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { formatDate } from "../lib/dates";
 import { httpStatus } from "../lib/http";
 import { createInviteCode, type IssuedInviteCode } from "../lib/inviteApi";
@@ -15,9 +13,8 @@ import { validateEmail } from "../lib/validation";
  * Each code is bound to one email address: the invited person must register with that address, and
  * auth-svc checks it on both the read-only check and the redeem.
  */
-export default function RecruiterInviteCodesPage() {
+export function InviteCodesPanel() {
   const { t } = useTranslation();
-  useDocumentTitle(t("invite.title"));
   const { user } = useAuth();
   const companyId = user?.companyId ?? "";
   const [email, setEmail] = useState("");
@@ -67,7 +64,8 @@ export default function RecruiterInviteCodesPage() {
   }
 
   return (
-    <RecruiterShell title={t("invite.title")} lead={t("invite.lead")}>
+    <div className="jp-company-tab">
+      <p className="jp-muted">{t("invite.lead")}</p>
       {!companyId && <Alert tone="warning">{t("invite.noCompany")}</Alert>}
       {errorText && <Alert tone="error">{errorText}</Alert>}
 
@@ -112,6 +110,6 @@ export default function RecruiterInviteCodesPage() {
           )}
         </form>
       </Panel>
-    </RecruiterShell>
+    </div>
   );
 }

@@ -529,6 +529,8 @@
     "allowedDocPdf": "Chỉ nhận PDF, DOC hoặc DOCX",
     "allowedPdfDocx": "Chỉ nhận PDF hoặc DOCX",
     "tooLarge": "File tối đa 5 MB",
+    "empty": "File không có nội dung. Hãy chọn file khác.",
+    "unreadable": "Nội dung file không đúng định dạng PDF, DOC hoặc DOCX. Hãy chọn file khác.",
     "legacyDoc": "Chưa hỗ trợ file .doc cũ — hãy lưu CV thành PDF hoặc DOCX",
     "invalidUrl": "Đường dẫn CV không hợp lệ",
     "scoreError": {
@@ -1106,7 +1108,6 @@
       "alreadyScheduled": "Ứng viên đã có lịch phỏng vấn vào giờ này. Hãy chọn giờ khác.",
       "notInterviewable": "Hồ sơ này đã có kết quả nên không thể mời phỏng vấn.",
       "cancelledOnReject": "Đã huỷ {{count}} lịch phỏng vấn sắp tới và gửi thông báo cho ứng viên.",
-      "invalidTime": "Chọn ngày và giờ hợp lệ.",
       "noEmail": "Ứng viên chưa có email nên không thể gửi thư mời.",
       "date": "Ngày",
       "time": "Giờ",
@@ -1476,7 +1477,7 @@
     "admin": "Quản trị",
     "themeDark": "Giao diện tối",
     "themeLight": "Giao diện sáng",
-    "connectedApps": "Ứng dụng đã kết nối",
+    "connectedApps": "Trợ lý AI",
     "savedJobs": "Việc đã lưu"
   },
   "home": {
@@ -1550,11 +1551,9 @@
     "myApplications": "Đơn gần đây"
   },
   "workspace": {
-    "home": "Về trang chủ",
-    "adminRole": "Quản trị",
-    "recruiterRole": "Nhà tuyển dụng",
     "navLabel": "Điều hướng khu vực làm việc",
-    "companyAdmin": "Quản trị công ty"
+    "recruiting": "Tuyển dụng",
+    "messages": "Liên lạc"
   },
   "notFound": {
     "title": "Không tìm thấy trang này.",
@@ -1606,7 +1605,11 @@
     "teamLead": "Quản lý mã mời và yêu cầu tham gia công ty.",
     "logoHint": "Địa chỉ http(s), ví dụ https://congty.vn/logo.png.",
     "websiteHint": "Địa chỉ http(s), ví dụ https://congty.vn.",
-    "teamMembersLead": "Chỉ quản trị viên công ty quản lý mã mời và yêu cầu tham gia."
+    "teamMembersLead": "Chỉ quản trị viên công ty quản lý mã mời và yêu cầu tham gia.",
+    "tabs": {
+      "label": "Mục công ty",
+      "info": "Thông tin"
+    }
   },
   "interviews": {
     "documentTitle": "Lịch phỏng vấn",
@@ -1626,8 +1629,6 @@
     "emptyText": "Khi có lời mời, buổi phỏng vấn sẽ xuất hiện ở đây và trong email của bạn.",
     "minutes": "{{count}} phút",
     "cancelled": "Đã huỷ",
-    "addToCalendar": "Thêm vào lịch (.ics)",
-    "icsFailed": "Chưa tải được tệp lịch. Vui lòng thử lại.",
     "timezone": "Giờ địa phương · {{zone}}",
     "reschedule": "Đổi lịch",
     "rescheduleTitle": "Đổi lịch phỏng vấn",
@@ -1641,6 +1642,10 @@
     "rescheduledNoMail": "Đã đổi lịch nhưng chưa gửi được email.",
     "rescheduleFailed": "Chưa đổi được lịch. Vui lòng thử lại.",
     "invalidTime": "Chọn ngày và giờ hợp lệ.",
+    "pastDate": "Ngày này đã qua. Hãy chọn ngày khác.",
+    "pastTime": "Giờ này đã qua. Hãy chọn giờ khác.",
+    "tooFar": "Chỉ đặt lịch được trong vòng 2 năm tới.",
+    "timeRefused": "Hệ thống không nhận thời gian này. Hãy chọn giờ trong tương lai và kiểm tra đồng hồ trên máy của bạn.",
     "cancel": "Huỷ lịch",
     "resend": "Gửi lại thư",
     "inviteNotSent": "Chưa gửi thư",
@@ -1648,12 +1653,7 @@
       "online": "Trực tuyến",
       "onsite": "Tại văn phòng",
       "phone": "Điện thoại"
-    },
-    "viewGroup": "Cách xem",
-    "viewList": "Danh sách",
-    "viewMonth": "Lịch tháng",
-    "upcoming": "Sắp tới",
-    "past": "Đã qua"
+    }
   },
   "bell": {
     "label": "Thông báo",
@@ -2131,12 +2131,12 @@
     "addLead": "Chỉ những mục có nội dung mới xuất hiện trong hồ sơ và CV."
   },
   "connectedApps": {
-    "title": "Ứng dụng đã kết nối",
-    "lead": "Những ứng dụng, ví dụ trợ lý AI, đang được phép làm việc với tài khoản Vialo của bạn.",
+    "title": "Trợ lý AI",
+    "lead": "Kết nối ChatGPT, Claude hay công cụ khác với tài khoản Vialo để làm việc ngay trong cuộc trò chuyện.",
     "loading": "Đang tải ứng dụng đã kết nối",
     "loadWhat": "danh sách ứng dụng đã kết nối",
     "empty": "Chưa có ứng dụng nào được kết nối",
-    "emptyText": "Khi bạn cho phép một trợ lý AI truy cập tài khoản, ứng dụng đó sẽ xuất hiện ở đây.",
+    "emptyText": "Sau khi bạn cho phép, ứng dụng sẽ xuất hiện ở đây.",
     "grantedOn": "Cho phép ngày {{date}}",
     "revoke": "Ngắt kết nối",
     "confirm": "Ngắt kết nối {{name}}?",
@@ -2179,6 +2179,43 @@
       "emailRead": "Đọc email ứng tuyển",
       "emailSend": "Gửi email ứng tuyển",
       "notificationsRead": "Xem thông báo"
+    },
+    "connected": "Đã kết nối",
+    "connect": {
+      "title": "Kết nối",
+      "appsLabel": "Ứng dụng AI",
+      "copy": "Sao chép",
+      "copyAddress": "Sao chép địa chỉ máy chủ",
+      "copyCommand": "Sao chép lệnh",
+      "copied": "Đã sao chép.",
+      "copyFailed": "Chưa sao chép được. Hãy bôi đen và sao chép thủ công.",
+      "steps": {
+        "chatgpt": [
+          "Mở Plugins (chatgpt.com/plugins).",
+          "Bấm +, chọn Add custom MCP server, dán địa chỉ ở trên.",
+          "Đăng nhập Vialo và đồng ý quyền."
+        ],
+        "claude": [
+          "Mở Customize, chọn Connectors.",
+          "Bấm Add, chọn Add custom connector, dán địa chỉ ở trên.",
+          "Bấm Connect. Đăng nhập Vialo và đồng ý quyền."
+        ],
+        "claudeCode": [
+          "Chạy lệnh bên dưới trong terminal.",
+          "Trong Claude Code, gõ /mcp và chọn vialo.",
+          "Đăng nhập Vialo và đồng ý quyền."
+        ],
+        "vscode": [
+          "Mở Command Palette, chạy MCP: Add Server.",
+          "Chọn HTTP, dán địa chỉ ở trên, đặt tên vialo.",
+          "Đăng nhập Vialo và đồng ý quyền."
+        ]
+      },
+      "examplesTitle": "Thử hỏi",
+      "examples": {
+        "candidate": ["Tìm việc React ở Đà Nẵng", "Đơn ứng tuyển của tôi đang ở đâu?", "Lịch phỏng vấn tuần này"],
+        "recruiter": ["Có hồ sơ mới nào hôm nay?", "Lịch phỏng vấn tuần này", "Soạn thư mời phỏng vấn"]
+      }
     }
   },
   "savedJobs": {

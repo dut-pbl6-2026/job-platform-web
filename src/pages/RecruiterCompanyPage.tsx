@@ -1,6 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
+import { InviteCodesPanel } from "../components/InviteCodesPanel";
+import { JoinRequestsPanel } from "../components/JoinRequestsPanel";
+import { Tabs } from "../components/Tabs";
 import { RecruiterShell } from "../components/RecruiterShell";
 import { Alert, Button, EmptyState, Field, Input, Panel, SkeletonBlock, Textarea } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
@@ -46,7 +50,12 @@ function toForm(c: CompanyDetail): Form {
   };
 }
 
-/** /recruiter/company — the company profile. Company Admin edits; Members read it with the reason. */
+type Tab = "info" | "invites" | "requests";
+
+/**
+ * /recruiter/company — the company profile. Company Admin edits it and also gets the invite code and join
+ * request tabs (`?tab=`); Members read the profile with the reason.
+ */
 export default function RecruiterCompanyPage() {
   const { t } = useTranslation();
   useDocumentTitle(t("company.recruiterDocumentTitle"));
@@ -61,6 +70,9 @@ export default function RecruiterCompanyPage() {
 
   const data = query.data;
   const [saved, setSaved] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const wanted = params.get("tab");
+  const tab: Tab = wanted === "invites" || wanted === "requests" ? wanted : "info";
 
   async function refresh() {
     // The public company page reads job-svc and reloads now; job lists show the name search-svc
@@ -98,7 +110,20 @@ export default function RecruiterCompanyPage() {
           <CompanyHeader company={data.company} />
 
           {data.isCompanyAdmin ? (
-            <CompanyEditor company={data.company} onSaved={refresh} />
+            <Tabs<Tab>
+              label={t("company.tabs.label")}
+              items={[
+                { key: "info", label: t("company.tabs.info") },
+                { key: "invites", label: t("invite.navLabel") },
+                { key: "requests", label: t("joinRequest.admin.navLabel") },
+              ]}
+              value={tab}
+              onChange={(next) => setParams(next === "info" ? {} : { tab: next }, { replace: true })}
+            >
+              {tab === "info" && <CompanyEditor company={data.company} onSaved={refresh} />}
+              {tab === "invites" && <InviteCodesPanel />}
+              {tab === "requests" && <JoinRequestsPanel />}
+            </Tabs>
           ) : (
             <MemberView company={data.company} />
           )}

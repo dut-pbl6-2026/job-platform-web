@@ -153,8 +153,10 @@ export default function ApplicationDetailPage() {
                     <span className="jp-history-status">
                       <ApplicationStatusMark status={h.status} />
                     </span>
-                    {/* "cancelled" is set by app-svc itself, with an English note; the banner above explains it. */}
-                    {h.note && h.status !== "cancelled" && <span className="jp-history-note">{h.note}</span>}
+                    {/* app-svc writes the first and the "cancelled" entry itself, with an English note that adds nothing. */}
+                    {h.note && h.status !== "pending" && h.status !== "cancelled" && (
+                      <span className="jp-history-note">{h.note}</span>
+                    )}
                   </li>
                 ))}
               </ol>

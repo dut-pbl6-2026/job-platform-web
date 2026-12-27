@@ -1,10 +1,8 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { Button, EmptyState, Icon, StatusMark, cx, FilterChip } from "./ui";
-import { apiErrorMessage } from "../lib/http";
-import { showToast } from "../lib/toastBus";
-import { downloadInterviewIcs, type Interview } from "../lib/engagementApi";
+import { Button, EmptyState, Icon, StatusMark, cx } from "./ui";
+import type { Interview } from "../lib/engagementApi";
 
 const WEEKDAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
@@ -29,8 +27,8 @@ function dateLabel(day: Date): string {
 }
 
 /**
- * A month grid plus a readable list. The grid groups interviews by their local date (the API sends
- * UTC); the list carries the detail and actions, so the calendar also works with a screen reader.
+ * A month grid with the shown month's interviews under it. The grid groups interviews by their local date
+ * (the API sends UTC); the entries under it carry the detail and actions, so it works with a screen reader.
  */
 /** "GMT+07:00": readable, unlike the IANA zone id. */
 function utcOffset(): string {
@@ -61,19 +59,6 @@ export function InterviewCalendar({
   const { t } = useTranslation();
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selected, setSelected] = useState<Date | null>(null);
-  const [view, setView] = useState<"list" | "month">("list");
-  const [icsBusyId, setIcsBusyId] = useState<string | null>(null);
-
-  async function saveIcs(interview: Interview) {
-    setIcsBusyId(interview.id);
-    try {
-      await downloadInterviewIcs(interview);
-    } catch (e) {
-      showToast({ kind: "error", title: apiErrorMessage(e, t("interviews.icsFailed")) });
-    } finally {
-      setIcsBusyId(null);
-    }
-  }
 
   const byDay = useMemo(() => {
     const map = new Map<string, Interview[]>();
@@ -110,26 +95,10 @@ export function InterviewCalendar({
     [interviews, month],
   );
 
-  // The list view shows everything: what is coming, soonest first, then the past, latest first.
-  const now = Date.now();
-  const time = (interview: Interview) => +new Date(interview.startsAtUtc);
-  const upcoming = interviews.filter((i) => time(i) >= now).sort((a, b) => time(a) - time(b));
-  const past = interviews.filter((i) => time(i) < now).sort((a, b) => time(b) - time(a));
-  const groups =
-    view === "list"
-      ? [
-          { key: "upcoming", title: t("interviews.upcoming"), items: upcoming },
-          { key: "past", title: t("interviews.past"), items: past },
-        ].filter((group) => group.items.length > 0)
-      : [
-          {
-            key: "month",
-            title: selected ? t("interviews.dayTitle", { date: dateLabel(selected) }) : t("interviews.monthTitle"),
-            items: selected
-              ? monthInterviews.filter((interview) => sameDay(new Date(interview.startsAtUtc), selected))
-              : monthInterviews,
-          },
-        ].filter((group) => group.items.length > 0);
+  const shown = selected
+    ? monthInterviews.filter((interview) => sameDay(new Date(interview.startsAtUtc), selected))
+    : monthInterviews;
+  const shownTitle = selected ? t("interviews.dayTitle", { date: dateLabel(selected) }) : t("interviews.monthTitle");
 
   const monthLabel = month.toLocaleDateString("vi-VN", { month: "long", year: "numeric" });
 
@@ -186,15 +155,6 @@ export function InterviewCalendar({
                 {t("interviews.resend")}
               </Button>
             )}
-            <Button
-              variant="ghost"
-              size="sm"
-              icon="download"
-              loading={icsBusyId === interview.id}
-              onClick={() => void saveIcs(interview)}
-            >
-              {t("interviews.addToCalendar")}
-            </Button>
             {viewer === "recruiter" && !cancelled && onReschedule && (
               <Button
                 variant="ghost"
@@ -224,103 +184,91 @@ export function InterviewCalendar({
   }
 
   return (
-    <div className={cx("jp-cal-wrap", view === "list" && "is-list")}>
-      <div className="jp-cal-views" role="group" aria-label={t("interviews.viewGroup")}>
-        <FilterChip pressed={view === "list"} onClick={() => setView("list")}>
-          {t("interviews.viewList")}
-        </FilterChip>
-        <FilterChip pressed={view === "month"} onClick={() => setView("month")}>
-          {t("interviews.viewMonth")}
-        </FilterChip>
-      </div>
-      {view === "month" && (
-        <div className="jp-cal">
-          <div className="jp-cal-bar">
-            <Button variant="ghost" size="sm" icon="chevronLeft" onClick={() => shift(-1)}>
-              <span className="jp-sr-only">{t("interviews.previousMonth")}</span>
-            </Button>
-            <div className="jp-cal-month">
-              <strong>{monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1)}</strong>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  setSelected(null);
-                  setMonth(startOfMonth(new Date()));
-                }}
-              >
-                {t("interviews.today")}
-              </Button>
-            </div>
-            <Button variant="ghost" size="sm" icon="chevronRight" onClick={() => shift(1)}>
-              <span className="jp-sr-only">{t("interviews.nextMonth")}</span>
+    <div className="jp-cal-wrap">
+      <div className="jp-cal">
+        <div className="jp-cal-bar">
+          <Button variant="ghost" size="sm" icon="chevronLeft" onClick={() => shift(-1)}>
+            <span className="jp-sr-only">{t("interviews.previousMonth")}</span>
+          </Button>
+          <div className="jp-cal-month">
+            <strong>{monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1)}</strong>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setSelected(null);
+                setMonth(startOfMonth(new Date()));
+              }}
+            >
+              {t("interviews.today")}
             </Button>
           </div>
-
-          <div className="jp-cal-grid" role="grid" aria-label={t("interviews.gridLabel", { month: monthLabel })}>
-            {WEEKDAYS.map((weekday) => (
-              <div className="jp-cal-weekday" role="columnheader" tabIndex={-1} key={weekday}>
-                {weekday}
-              </div>
-            ))}
-            {cells.map((day) => {
-              const events = byDay.get(dayKey(day)) ?? [];
-              const outside = day.getMonth() !== month.getMonth();
-              const isToday = sameDay(day, new Date());
-              const active = selected ? sameDay(day, selected) : false;
-              return (
-                <button
-                  type="button"
-                  role="gridcell"
-                  key={day.toISOString()}
-                  className={cx(
-                    "jp-cal-day",
-                    outside && "is-outside",
-                    isToday && "is-today",
-                    active && "is-selected",
-                    events.length > 0 && "has-events",
-                  )}
-                  aria-label={t("interviews.dayLabel", { date: dateLabel(day), count: events.length })}
-                  onClick={() => setSelected(active ? null : day)}
-                >
-                  <span className="jp-cal-date">{day.getDate()}</span>
-                  <span className="jp-cal-events">
-                    {events.slice(0, 2).map((interview) => (
-                      <span
-                        key={interview.id}
-                        className={cx("jp-cal-event", interview.status === "cancelled" && "is-cancelled")}
-                      >
-                        {timeLabel(interview.startsAtUtc)} {interview.jobTitle}
-                      </span>
-                    ))}
-                    {events.length > 2 && (
-                      <span className="jp-cal-more">{t("interviews.more", { count: events.length - 2 })}</span>
-                    )}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <Button variant="ghost" size="sm" icon="chevronRight" onClick={() => shift(1)}>
+            <span className="jp-sr-only">{t("interviews.nextMonth")}</span>
+          </Button>
         </div>
-      )}
+
+        <div className="jp-cal-grid" role="grid" aria-label={t("interviews.gridLabel", { month: monthLabel })}>
+          {WEEKDAYS.map((weekday) => (
+            <div className="jp-cal-weekday" role="columnheader" tabIndex={-1} key={weekday}>
+              {weekday}
+            </div>
+          ))}
+          {cells.map((day) => {
+            const events = byDay.get(dayKey(day)) ?? [];
+            const outside = day.getMonth() !== month.getMonth();
+            const isToday = sameDay(day, new Date());
+            const active = selected ? sameDay(day, selected) : false;
+            return (
+              <button
+                type="button"
+                role="gridcell"
+                key={day.toISOString()}
+                className={cx(
+                  "jp-cal-day",
+                  outside && "is-outside",
+                  isToday && "is-today",
+                  active && "is-selected",
+                  events.length > 0 && "has-events",
+                )}
+                aria-label={t("interviews.dayLabel", { date: dateLabel(day), count: events.length })}
+                onClick={() => setSelected(active ? null : day)}
+              >
+                <span className="jp-cal-date">{day.getDate()}</span>
+                <span className="jp-cal-events">
+                  {events.slice(0, 2).map((interview) => (
+                    <span
+                      key={interview.id}
+                      className={cx("jp-cal-event", interview.status === "cancelled" && "is-cancelled")}
+                    >
+                      {timeLabel(interview.startsAtUtc)} {interview.jobTitle}
+                    </span>
+                  ))}
+                  {events.length > 2 && (
+                    <span className="jp-cal-more">{t("interviews.more", { count: events.length - 2 })}</span>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       <div className="jp-cal-list-wrap">
-        {groups.length === 0 ? (
+        {shown.length === 0 ? (
           <EmptyState title={t("interviews.empty")}>{t("interviews.emptyText")}</EmptyState>
         ) : (
-          groups.map((group) => (
-            <section key={group.key} aria-label={group.title}>
-              <div className="jp-cal-list-head">
-                <h3>{group.title}</h3>
-                {selected && view === "month" && (
-                  <Button variant="ghost" size="sm" onClick={() => setSelected(null)}>
-                    {t("interviews.showAll")}
-                  </Button>
-                )}
-              </div>
-              <ul className="jp-interview-list">{group.items.map(renderInterview)}</ul>
-            </section>
-          ))
+          <section aria-label={shownTitle}>
+            <div className="jp-cal-list-head">
+              <h3>{shownTitle}</h3>
+              {selected && (
+                <Button variant="ghost" size="sm" onClick={() => setSelected(null)}>
+                  {t("interviews.showAll")}
+                </Button>
+              )}
+            </div>
+            <ul className="jp-interview-list">{shown.map(renderInterview)}</ul>
+          </section>
         )}
         <p className="jp-muted">{t("interviews.timezone", { zone: utcOffset() })}</p>
       </div>
