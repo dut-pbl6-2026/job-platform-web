@@ -529,6 +529,8 @@
     "allowedDocPdf": "Chỉ nhận PDF, DOC hoặc DOCX",
     "allowedPdfDocx": "Chỉ nhận PDF hoặc DOCX",
     "tooLarge": "File tối đa 5 MB",
+    "empty": "File không có nội dung. Hãy chọn file khác.",
+    "unreadable": "Nội dung file không đúng định dạng PDF, DOC hoặc DOCX. Hãy chọn file khác.",
     "legacyDoc": "Chưa hỗ trợ file .doc cũ — hãy lưu CV thành PDF hoặc DOCX",
     "invalidUrl": "Đường dẫn CV không hợp lệ",
     "scoreError": {

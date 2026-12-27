@@ -72,6 +72,8 @@ export default function ApplyPage() {
   const [chosenSource, setSource] = useState<CvSource | null>(draft?.source ?? null);
   const [previewing, setPreviewing] = useState(false);
   const [fileErr, setFileErr] = useState<string | null>(null);
+  // The file app-svc refused for its content; the same one is not sent twice.
+  const [refusedFile, setRefusedFile] = useState<File | null>(null);
   const [submitErr, setSubmitErr] = useState<SubmitError | null>(null);
   const [sending, setSending] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -275,6 +277,7 @@ export default function ApplyPage() {
 
   function checkCv(): string | null {
     if (source === "builder") return cvFile ? null : t("apply.cv.chooseError");
+    if (file && file === refusedFile) return t("cv.unreadable");
     return validateCvFile(file);
   }
 
@@ -313,8 +316,13 @@ export default function ApplyPage() {
       void queryClient.invalidateQueries({ queryKey: ["applications"] });
     } catch (ex: unknown) {
       // app-svc answers 409 both for a job that stopped accepting applications and for a second one.
-      const code = httpStatus(ex) === 409 ? apiErrorCode(ex) : undefined;
-      if (code === "JOB_NOT_ACCEPTING_APPLICATIONS") {
+      const code = apiErrorCode(ex);
+      if (code === "INVALID_CV_FILE" && source === "upload") {
+        // Its content is not what the name says: only another file helps, so go back to the file field.
+        setRefusedFile(cvFile);
+        setFileErr(t("cv.unreadable"));
+        setStep(0);
+      } else if (code === "JOB_NOT_ACCEPTING_APPLICATIONS") {
         setSubmitErr({ message: t("apply.jobClosed"), kind: "closed" });
         void queryClient.invalidateQueries({ queryKey: queryKeys.job(currentJob.id) });
       } else if (code === "ALREADY_APPLIED") {
