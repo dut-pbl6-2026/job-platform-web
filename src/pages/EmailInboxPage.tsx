@@ -159,7 +159,7 @@ function ThreadRow({
       ? t("emailInbox.you")
       : isReplyAlias(last.fromAddress)
         ? t("emailInbox.recruiterLabel")
-        : last.fromAddress
+        : (last.fromName ?? last.fromAddress)
     : "";
   const snippet = !last ? t("emailInbox.noMessage") : last.body === REDACTED ? t("emailInbox.redacted") : last.body;
 
@@ -296,7 +296,7 @@ function Message({
     ? t("emailInbox.you")
     : isReplyAlias(message.fromAddress)
       ? t("emailInbox.recruiterLabel")
-      : message.fromAddress;
+      : (message.fromName ?? message.fromAddress);
   // The reply alias is a routing address, not a person.
   const to = (message.toAddresses?.length ? message.toAddresses : [message.toAddress]).filter(
     (address) => address && !same(address, replyAlias),

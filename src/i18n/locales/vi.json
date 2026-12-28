@@ -1707,6 +1707,7 @@
     "more": "+{{count}}",
     "dayTitle": "Ngày {{date}}",
     "monthTitle": "Trong tháng",
+    "listTitle": "Lịch phỏng vấn",
     "showAll": "Xem cả tháng",
     "empty": "Chưa có lịch phỏng vấn",
     "emptyText": "Khi có lời mời, buổi phỏng vấn sẽ xuất hiện ở đây và trong email của bạn.",

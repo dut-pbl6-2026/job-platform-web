@@ -437,6 +437,7 @@
     "more": "+{{count}}",
     "dayTitle": "Day {{date}}",
     "monthTitle": "This month",
+    "listTitle": "Interviews",
     "showAll": "Show the whole month",
     "empty": "No interviews yet",
     "emptyText": "When you receive an invitation, the interview appears here and in your email.",

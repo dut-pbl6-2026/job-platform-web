@@ -90,23 +90,35 @@ export function InterviewCalendar({
     });
   }, [month]);
 
-  const monthInterviews = useMemo(
+  // Every interview whose day appears in the six-week grid (including leading/trailing days), so the
+  // list under the grid never says "no interviews" while an interview is visible in a grid cell.
+  const gridStart = useMemo(() => {
+    const start = new Date(cells[0]);
+    start.setHours(0, 0, 0, 0);
+    return start;
+  }, [cells]);
+  const gridEnd = useMemo(() => {
+    const end = new Date(cells[cells.length - 1]);
+    end.setHours(23, 59, 59, 999);
+    return end;
+  }, [cells]);
+  const gridInterviews = useMemo(
     () =>
       interviews
         .filter((interview) => {
           const date = new Date(interview.startsAtUtc);
-          return date.getFullYear() === month.getFullYear() && date.getMonth() === month.getMonth();
+          return date >= gridStart && date <= gridEnd;
         })
         .sort((a, b) => +new Date(a.startsAtUtc) - +new Date(b.startsAtUtc)),
-    [interviews, month],
+    [interviews, gridStart, gridEnd],
   );
 
   const shown = selected
-    ? monthInterviews.filter((interview) => sameDay(new Date(interview.startsAtUtc), selected))
-    : monthInterviews;
+    ? gridInterviews.filter((interview) => sameDay(new Date(interview.startsAtUtc), selected))
+    : gridInterviews;
   const shownTitle = selected
     ? t("interviews.dayTitle", { date: dateLabel(selected, locale) })
-    : t("interviews.monthTitle");
+    : t("interviews.listTitle");
 
   const monthLabel = month.toLocaleDateString(locale, { month: "long", year: "numeric" });
 

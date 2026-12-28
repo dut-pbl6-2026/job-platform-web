@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { RecruiterShell } from "../components/RecruiterShell";
 import { RichTextEditor, RichTextView } from "../components/RichTextEditor";
 import {
@@ -1100,6 +1100,7 @@ export default function RecruiterDocsPage() {
   const { t } = useTranslation();
   useDocumentTitle(t("docs.documentTitle"));
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [spaceDialog, setSpaceDialog] = useState<SpaceDialogState>(null);
@@ -1179,6 +1180,34 @@ export default function RecruiterDocsPage() {
     if (pageDirty) setPendingLeave({ run });
     else run();
   }
+
+  // While a page has unsaved edits, intercept clicks on any in-app link (sidebar, logo, account menu)
+  // so leaving Docs goes through the same confirmation instead of silently discarding the draft.
+  useEffect(() => {
+    if (!pageDirty) return;
+    function onClick(event: MouseEvent) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const anchor = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
+      const url = new URL(anchor.href, window.location.href);
+      if (url.origin !== window.location.origin) return;
+      const current = `${window.location.pathname}${window.location.search}`;
+      if (`${url.pathname}${url.search}` === current) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setPendingLeave({ run: () => navigate(`${url.pathname}${url.search}${url.hash}`) });
+    }
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [pageDirty, navigate]);
 
   function selectSpace(spaceId: string) {
     if (spaceId === currentSpace?.id) return;

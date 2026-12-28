@@ -141,7 +141,11 @@ export function normalizeProfile(raw: unknown, fallbackUserId: string, fallbackN
  * GET /api/profiles/{userId}. The public profile: name, headline, summary, skills, experience and
  * education. profile-svc strips phone, address and date of birth from this response.
  */
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function fetchPublicProfile(userId: string): Promise<Profile | null> {
+  // A malformed id cannot identify a profile; show the public "no profile" state without a request.
+  if (!UUID_PATTERN.test(userId)) return null;
   try {
     const { data } = await api.get(`${P}/${userId}`);
     return normalizeProfile(unwrap(data), userId, "");

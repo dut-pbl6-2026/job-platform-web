@@ -1,5 +1,7 @@
 export interface EmailLastMessage {
   fromAddress: string;
+  /** Friendly sender name for app-sent mail (e.g. the configured SMTP display name); null otherwise. */
+  fromName?: string | null;
   toAddress: string;
   toAddresses?: string[];
   ccAddresses?: string[];
@@ -35,6 +37,8 @@ export interface EmailMessage {
   id: string;
   direction: "Inbound" | "Outbound";
   fromAddress: string;
+  /** Friendly sender name for app-sent mail (e.g. the configured SMTP display name); null otherwise. */
+  fromName?: string | null;
   toAddress: string;
   toAddresses?: string[];
   ccAddresses?: string[];
