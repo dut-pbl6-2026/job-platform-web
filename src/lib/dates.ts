@@ -1,4 +1,11 @@
+import i18n from "../i18n";
+
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})/;
+
+/** Numeric dates stay dd/mm/yyyy in both languages; only the locale of the formatter changes. */
+function dateLocale(): string {
+  return (i18n.resolvedLanguage ?? i18n.language) === "en" ? "en-GB" : "vi-VN";
+}
 
 function toDate(iso: string | null | undefined): Date | null {
   if (!iso) return null;
@@ -10,15 +17,16 @@ function toDate(iso: string | null | undefined): Date | null {
 
 /** "31/1/2020", or "" when the value is missing or not a date. */
 export function formatDate(iso: string | null | undefined): string {
-  return toDate(iso)?.toLocaleDateString("vi-VN") ?? "";
+  return toDate(iso)?.toLocaleDateString(dateLocale()) ?? "";
 }
 
 /** "14:05 31/1/2020", or "" when the value is missing or not a date. */
 export function formatDateTime(iso: string | null | undefined): string {
   const d = toDate(iso);
   if (!d) return "";
-  const time = d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false });
-  return `${time} ${d.toLocaleDateString("vi-VN")}`;
+  const locale = dateLocale();
+  const time = d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", hour12: false });
+  return `${time} ${d.toLocaleDateString(locale)}`;
 }
 
 /** Local date + time from a form → the UTC ISO instant the API stores. "" when unparseable. */

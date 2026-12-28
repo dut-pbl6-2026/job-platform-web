@@ -42,5 +42,6 @@ export {
 export { Board, FactStrip, JobRow, jobFacts, type JobFacts } from "./board";
 export { ApplicationStatusMark } from "./account";
 export { AccountMenu } from "./AccountMenu";
+export { LanguageSwitcher } from "./LanguageSwitcher";
 export { TopBar } from "./TopBar";
 export { AuthLayout, PasswordRules } from "./AuthLayout";

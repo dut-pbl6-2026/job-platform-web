@@ -94,7 +94,8 @@
 .jp-note-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); font-size: 14px; }
 .jp-note-head time,
 .jp-note-head .jp-muted { font-size: var(--fs-caption); color: var(--c-muted); }
-.jp-note-body { margin: var(--sp-1) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.jp-note-body { margin: var(--sp-1) 0 0; overflow-wrap: anywhere; }
+.jp-note-body.is-plain { white-space: pre-wrap; }
 .jp-note-actions { display: flex; gap: var(--sp-2); margin-bottom: -10px; }
 .jp-note-replies { margin-top: var(--sp-3); }
 .jp-note-replies .jp-note { padding: var(--sp-2) 0 0 var(--sp-3); border: 0; border-left: 3px solid var(--c-rule); border-radius: 0; }

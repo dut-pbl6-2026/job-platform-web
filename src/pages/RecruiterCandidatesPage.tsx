@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecruiterShell } from "../components/RecruiterShell";
 import { EmailComposerDialog } from "../components/EmailComposerDialog";
+import { CandidateInviteDialog } from "../components/CandidateInviteDialog";
 import { InterviewDialog } from "../components/InterviewDialog";
 import { StageBoard } from "../components/StageBoard";
 import { DecisionDialog, isDecision, type Decision } from "../components/DecisionDialog";
@@ -63,6 +64,7 @@ export default function RecruiterCandidatesPage() {
   const [params, setParams] = useSearchParams();
   const [emailFor, setEmailFor] = useState<Application | null>(null);
   const [interviewFor, setInterviewFor] = useState<Application | null>(null);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [dragging, setDragging] = useState<Application | null>(null);
   const [decision, setDecision] = useState<Decision | null>(null);
   // A drag that ends over a column must not also count as a click on the card.
@@ -222,9 +224,11 @@ export default function RecruiterCandidatesPage() {
     <RecruiterShell
       title={t("recruiter.candidates.title")}
       actions={
-        <ButtonLink to="/recruiter/jobs?new=1" icon="plus">
-          {t("recruiter.jobs.newJob")}
-        </ButtonLink>
+        jobList.length > 0 ? (
+          <Button icon="plus" onClick={() => setInviteOpen(true)}>
+            {t("recruiter.candidates.addCandidate")}
+          </Button>
+        ) : undefined
       }
     >
       {jobs.isPending && <SkeletonBlock height={120} label={t("recruiter.candidates.loadingJobs")} />}
@@ -513,6 +517,12 @@ export default function RecruiterCandidatesPage() {
         application={interviewFor}
         onClose={() => setInterviewFor(null)}
         onCreated={() => void queryClient.invalidateQueries({ queryKey: ["recruiter", "interviews"] })}
+      />
+      <CandidateInviteDialog
+        open={inviteOpen}
+        jobs={jobList}
+        defaultJobId={selectedJob?.id}
+        onClose={() => setInviteOpen(false)}
       />
     </RecruiterShell>
   );

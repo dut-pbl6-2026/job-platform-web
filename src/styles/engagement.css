@@ -48,7 +48,7 @@
 .jp-wizard-step.is-current .jp-wizard-no {
   background: var(--c-amber);
   border-color: var(--c-amber);
-  color: var(--c-link);
+  color: var(--c-on-amber);
 }
 .jp-wizard-step.is-done .jp-wizard-no {
   background: var(--c-success);
@@ -509,6 +509,14 @@
   line-height: 1.5;
   white-space: pre-line;
 }
+.jp-template-preview {
+  max-height: 84px;
+  overflow: hidden;
+  color: var(--c-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.jp-template-preview p { margin: 0 0 4px; }
 .jp-template-actions {
   display: flex;
   align-items: center;
@@ -682,7 +690,7 @@
   padding: 0 4px;
   border-radius: 999px;
   background: var(--c-amber);
-  color: var(--c-link);
+  color: var(--c-on-amber);
   font-size: 10px;
   font-weight: 800;
   line-height: 17px;

@@ -54,7 +54,7 @@ export function AreaChart({ points, label }: { points: ChartPoint[]; label: stri
         <path d={area} fill={`url(#${gradientId})`} />
         <path d={line} className="jp-rd-line" />
         {points.map((point, index) => (
-          <g key={`${point.label}-${index}`}>
+          <g key={point.label}>
             <circle
               cx={x(index)}
               cy={y(point.value)}

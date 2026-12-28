@@ -752,12 +752,15 @@
   flex: none;
   background: var(--c-amber);
   border-color: var(--c-amber);
-  color: var(--c-link);
+  /* Amber is the same in both themes, so the label is always the dark ink (never --c-link, which lightens in dark mode). */
+  color: var(--c-on-amber);
 }
 .jp-home-recruiter .jp-btn--primary:hover {
-  background: var(--c-amber-soft);
-  border-color: var(--c-amber-soft);
-  color: var(--c-link);
+  /* Keep the amber fill in both themes (amber-soft turns dark brown in dark mode); brighten slightly. */
+  background: var(--c-amber);
+  border-color: var(--c-amber);
+  color: var(--c-on-amber);
+  filter: brightness(1.08);
 }
 
 .jp-home-recruiter-note {

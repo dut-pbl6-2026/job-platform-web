@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { PASSWORD_RULES } from "../../lib/validation";
 import { BrandLogo } from "./Brand";
 import { Icon } from "./Icon";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { cx } from "./controls";
 
 /**
@@ -27,9 +28,12 @@ export function AuthLayout({
     <main className="jp-auth">
       <div className="jp-auth-card">
         <section className="jp-auth-form" aria-labelledby="auth-title">
-          <Link to="/" className="jp-auth-mark" aria-label={t("nav.homeLabel")}>
-            <BrandLogo height={34} />
-          </Link>
+          <div className="jp-auth-top">
+            <Link to="/" className="jp-auth-mark" aria-label={t("nav.homeLabel")}>
+              <BrandLogo height={34} />
+            </Link>
+            <LanguageSwitcher />
+          </div>
 
           <div className="jp-auth-heading">
             <h1 className="jp-auth-title" id="auth-title">

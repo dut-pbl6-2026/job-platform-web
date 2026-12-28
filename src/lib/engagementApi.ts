@@ -53,9 +53,18 @@ export async function deleteEmailTemplate(id: string): Promise<void> {
  * POST /api/applications/{id}/email. The backend resolves {{candidate_name}}, {{job_title}} and
  * {{recruiter_name}} in both subject and body before sending.
  */
+export type ApplicationEmailInput = {
+  subject: string;
+  /** Plain-text part (derived from bodyHtml when the editor is used). */
+  body: string;
+  /** Sanitized rich-text body. */
+  bodyHtml?: string;
+  cc?: string[];
+};
+
 export async function sendApplicationEmail(
   applicationId: string,
-  input: { subject: string; body: string },
+  input: ApplicationEmailInput,
   idempotencyKey: string,
 ): Promise<{ recipient: string; threadId: string | null }> {
   const { data } = await api.post(`/applications/${encodeURIComponent(applicationId)}/email`, input, {
@@ -66,6 +75,27 @@ export async function sendApplicationEmail(
     recipient: pickStr(o, "recipient") ?? "",
     threadId: pickStr(o, "emailThreadId", "threadId") ?? null,
   };
+}
+
+export type CandidateInviteInput = {
+  email: string;
+  name?: string;
+  subject: string;
+  message: string;
+  messageHtml?: string;
+};
+
+/** Invites someone who has not applied yet to apply for a job of the caller's company. */
+export async function inviteCandidate(
+  jobId: string,
+  input: CandidateInviteInput,
+  idempotencyKey: string,
+): Promise<{ sent: boolean; recipient: string }> {
+  const { data } = await api.post(`/jobs/${encodeURIComponent(jobId)}/candidate-invites`, input, {
+    headers: { "Idempotency-Key": idempotencyKey },
+  });
+  const o = (data ?? {}) as Record<string, unknown>;
+  return { sent: o.sent === true, recipient: pickStr(o, "recipient") ?? "" };
 }
 
 export type InterviewMode = "online" | "onsite" | "phone";

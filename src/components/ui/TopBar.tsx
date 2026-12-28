@@ -4,6 +4,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { isAdmin, isRecruiter, isUser } from "../../lib/roles";
 import { AccountMenu } from "./AccountMenu";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { NotificationBell } from "../NotificationBell";
 import { Icon } from "./Icon";
 import { DevTag, cx } from "./controls";
@@ -76,6 +77,7 @@ export function TopBar({ compact = false }: { compact?: boolean }) {
         </nav>
 
         <div className="jp-shell-actions">
+          <LanguageSwitcher tone="navy" />
           {!isAuthenticated ? (
             <>
               <Link className="jp-shell-btn jp-shell-btn--line" to="/register">

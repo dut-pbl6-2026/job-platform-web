@@ -1,0 +1,145 @@
+/* Shared rich-text editor (emails, notes, email templates, docs) and the read-only rich view. */
+.jp-rte {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  background: var(--c-surface);
+  border: 1px solid var(--c-control);
+  border-radius: var(--radius-control);
+}
+.jp-rte:focus-within { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.jp-rte.is-disabled { background: var(--c-ground); }
+.jp-rte-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  background: var(--c-ground);
+  border-bottom: 1px solid var(--c-rule);
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+}
+.jp-rte-btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.jp-rte-btn:hover:not(:disabled) { background: var(--c-hover); }
+.jp-rte-btn.is-active { background: var(--c-amber-soft); border-color: var(--c-amber); }
+.jp-rte-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.jp-rte-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.jp-rte-btn--text { padding: 0 8px; font-size: 13px; font-weight: 600; }
+.jp-rte-sep { width: 1px; height: 20px; margin: 0 4px; background: var(--c-rule); }
+.jp-rte-block {
+  width: auto;
+  height: 32px;
+  padding: 0 6px;
+  border: 1px solid var(--c-rule);
+  border-radius: var(--radius-control);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 13px;
+}
+.jp-rte-link {
+  display: flex;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-rule);
+}
+.jp-rte-link .jp-input { flex: 1; min-width: 0; }
+.jp-rte-input {
+  min-width: 0;
+  padding: var(--sp-3);
+  color: var(--c-ink);
+  font: inherit;
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.jp-rte-input[data-empty="true"]::before {
+  content: attr(data-placeholder);
+  color: var(--c-muted);
+  pointer-events: none;
+}
+.jp-rte-input p,
+.jp-richtext p { margin: 0 0 0.75em; }
+.jp-rte-input p:last-child,
+.jp-richtext p:last-child { margin-bottom: 0; }
+.jp-rte-input h2,
+.jp-richtext h2 { margin: 0.8em 0 0.4em; font-size: 1.4em; }
+.jp-rte-input h3,
+.jp-richtext h3 { margin: 0.8em 0 0.4em; font-size: 1.2em; }
+.jp-rte-input ul,
+.jp-rte-input ol,
+.jp-richtext ul,
+.jp-richtext ol { margin: 0 0 0.75em; padding-left: 1.6em; }
+.jp-rte-input blockquote,
+.jp-richtext blockquote {
+  margin: 0 0 0.75em;
+  padding: 2px 0 2px var(--sp-3);
+  border-left: 3px solid var(--c-navy-line);
+  color: var(--c-muted);
+}
+.jp-rte-input pre,
+.jp-richtext pre {
+  margin: 0 0 0.75em;
+  padding: var(--sp-3);
+  overflow-x: auto;
+  background: var(--c-ground);
+  border-radius: var(--radius-control);
+  font-size: 13px;
+}
+.jp-rte-input a,
+.jp-richtext a { color: var(--c-link); text-decoration: underline; }
+.jp-rte-input hr,
+.jp-richtext hr { margin: var(--sp-4) 0; border: 0; border-top: 1px solid var(--c-rule); }
+.jp-richtext { line-height: var(--lh-body); overflow-wrap: anywhere; }
+.jp-rte-mentions {
+  position: absolute;
+  top: 46px;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  max-height: 240px;
+  margin: 0;
+  padding: var(--sp-1);
+  overflow-y: auto;
+  list-style: none;
+  background: var(--c-surface);
+  border: 1px solid var(--c-control);
+  border-radius: var(--radius-panel);
+  box-shadow: 0 8px 24px rgb(10 20 40 / 0.2);
+}
+.jp-rte-mentions button {
+  display: grid;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px var(--sp-3);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--c-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.jp-rte-mentions button.is-active,
+.jp-rte-mentions button:hover { background: var(--c-amber-soft); }
+.jp-rte-mentions span { color: var(--c-muted); font-size: var(--fs-caption); }
+.jp-rte-input .jp-mention { color: var(--c-link); font-weight: 600; }
+.jp-inbox-reply .jp-rte-input { max-height: 40vh; overflow-y: auto; }
+.jp-modal-form .jp-form-row--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 640px) {
+  .jp-modal-form .jp-form-row--2 { grid-template-columns: minmax(0, 1fr); }
+}

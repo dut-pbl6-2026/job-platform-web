@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { Alert, Button, EmptyState, Icon, PageHead, Pagination, SkeletonBlock, Textarea, cx } from "../components/ui";
+import { Alert, Button, EmptyState, Icon, PageHead, Pagination, SkeletonBlock, cx } from "../components/ui";
+import { InboxComposeDialog } from "../components/InboxComposeDialog";
+import { RichTextEditor, RichTextView } from "../components/RichTextEditor";
 import { useAuth } from "../contexts/AuthContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { formatDateTime, formatDayTime } from "../lib/dates";
@@ -10,12 +12,12 @@ import { saveBlob } from "../lib/download";
 import { fetchEmailAttachment, fetchEmailThread, fetchEmailThreads, replyToEmailThread } from "../lib/emailApi";
 import { apiErrorMessage, httpStatus, loadErrorMessage } from "../lib/http";
 import { newIdempotencyKey } from "../lib/idempotency";
+import { isRichTextEmpty, richTextToPlain, sanitizeRichText } from "../lib/richText";
 import { isRecruiter, isUser } from "../lib/roles";
 import { showToast } from "../lib/toastBus";
 import type { EmailAttachment, EmailMessage, EmailThread, EmailThreadSummary } from "../types/email";
 
 const PAGE_SIZE = 20;
-const MAX_REPLY = 200_000;
 /** The service replaces bodies with this marker once the retention period has passed. */
 const REDACTED = "[redacted]";
 
@@ -26,8 +28,10 @@ export default function EmailInboxPage() {
   useDocumentTitle(t("emailInbox.documentTitle"));
 
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const [page, setPage] = useState(0);
+  const [composing, setComposing] = useState(false);
 
   const threads = useQuery({
     queryKey: ["emailThreads", page],
@@ -52,7 +56,16 @@ export default function EmailInboxPage() {
 
   return (
     <main className="jp-page jp-inboxpage">
-      <PageHead title={t("emailInbox.title")} />
+      <PageHead
+        title={t("emailInbox.title")}
+        actions={
+          isRecruiter(user?.role) ? (
+            <Button icon="send" onClick={() => setComposing(true)}>
+              {t("emailInbox.compose")}
+            </Button>
+          ) : undefined
+        }
+      />
 
       {threads.isPending && <SkeletonBlock height={420} label={t("emailInbox.loading")} />}
 
@@ -110,6 +123,16 @@ export default function EmailInboxPage() {
           )}
         </div>
       )}
+
+      <InboxComposeDialog
+        open={composing}
+        onClose={() => setComposing(false)}
+        onSent={(threadId) => {
+          showToast({ kind: "success", title: t("emailInbox.composeSent") });
+          void queryClient.invalidateQueries({ queryKey: ["emailThreads"] });
+          if (threadId) select(threadId);
+        }}
+      />
     </main>
   );
 }
@@ -265,6 +288,9 @@ function Message({
   const to = (message.toAddresses?.length ? message.toAddresses : [message.toAddress]).filter(
     (address) => address && !same(address, replyAlias),
   );
+  const cc = (message.ccAddresses ?? []).filter((address) => address && !same(address, replyAlias));
+  const redacted = message.body === REDACTED;
+  const rich = !redacted && message.bodyHtml ? sanitizeRichText(message.bodyHtml) : "";
 
   async function download(attachment: EmailAttachment) {
     try {
@@ -284,11 +310,16 @@ function Message({
         <span>
           <strong>{mine ? t("emailInbox.you") : message.fromAddress}</strong>
           {to.length > 0 && <span> {t("emailInbox.to", { address: to.join(", ") })}</span>}
+          {cc.length > 0 && (
+            <span className="jp-inbox-cc"> {t("emailInbox.ccLabel", { addresses: cc.join(", ") })}</span>
+          )}
         </span>
         <time dateTime={message.sentAtUtc}>{formatDateTime(message.sentAtUtc)}</time>
       </div>
-      {message.body === REDACTED ? (
+      {redacted ? (
         <p className="jp-inbox-message-body is-redacted">{t("emailInbox.redacted")}</p>
+      ) : rich ? (
+        <RichTextView html={rich} className="jp-inbox-message-body jp-inbox-message-rich" />
       ) : (
         <p className="jp-inbox-message-body">{message.body}</p>
       )}
@@ -311,27 +342,28 @@ function Message({
 function ReplyComposer({ threadId }: { threadId: string }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const [text, setText] = useState("");
+  const [bodyHtml, setBodyHtml] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const draft = useRef<{ text: string; key: string } | null>(null);
+  const draft = useRef<{ html: string; key: string } | null>(null);
 
   async function submit(event?: FormEvent) {
     event?.preventDefault();
-    const body = text.trim();
     if (sending) return;
-    if (!body) {
+    if (isRichTextEmpty(bodyHtml)) {
       setError(t("emailInbox.replyRequired"));
       return;
     }
-    if (draft.current?.text !== body) draft.current = { text: body, key: newIdempotencyKey() };
+    const html = sanitizeRichText(bodyHtml);
+    const plain = richTextToPlain(html).trim();
+    if (draft.current?.html !== html) draft.current = { html, key: newIdempotencyKey() };
 
     setSending(true);
     setError(null);
     try {
-      await replyToEmailThread(threadId, body, draft.current.key);
+      await replyToEmailThread(threadId, plain, draft.current.key, html);
       draft.current = null;
-      setText("");
+      setBodyHtml("");
       showToast({ kind: "success", title: t("emailInbox.sent") });
       await queryClient.invalidateQueries({ queryKey: ["emailThread", threadId] });
       await queryClient.invalidateQueries({ queryKey: ["emailThreads"] });
@@ -352,16 +384,13 @@ function ReplyComposer({ threadId }: { threadId: string }) {
   return (
     <form className="jp-inbox-reply" onSubmit={(event) => void submit(event)}>
       {error && <Alert tone="error">{error}</Alert>}
-      <label className="jp-sr-only" htmlFor="inbox-reply">
-        {t("emailInbox.replyLabel")}
-      </label>
-      <Textarea
+      <RichTextEditor
         id="inbox-reply"
-        rows={3}
-        maxLength={MAX_REPLY}
-        value={text}
+        label={t("emailInbox.replyLabel")}
+        value={bodyHtml}
+        onChange={(html) => setBodyHtml(html)}
         placeholder={t("emailInbox.replyPlaceholder")}
-        onChange={(event) => setText(event.target.value)}
+        minHeight={96}
         onKeyDown={(event) => {
           if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) void submit();
         }}

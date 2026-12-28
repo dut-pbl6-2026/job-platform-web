@@ -1,8 +1,10 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Alert, Button, Checkbox, Field, Icon, Input, Select, SkeletonBlock, Textarea, cx, ConfirmDialog } from "./ui";
+import { RichTextEditor, RichTextView } from "./RichTextEditor";
+import { hasHtmlMarkup, isRichTextEmpty, sanitizeRichText } from "../lib/richText";
 import {
   applyChecklistTemplate,
   assignRecruiter,
@@ -82,28 +84,12 @@ export function useCollabAction() {
 /* Notes ------------------------------------------------------------------------------------------- */
 
 const MENTION = /@\[([^\]]+)\]\(([^)]+)\)/g;
-type Mention = { name: string; userId: string };
-
-/** "@[Name](id)" as stored → "@Name" as written, remembering who each name stands for. */
-function readMentions(body: string): { text: string; mentions: Mention[] } {
-  const mentions: Mention[] = [];
-  const text = body.replace(MENTION, (_match, name: string, userId: string) => {
-    mentions.push({ name, userId });
-    return `@${name}`;
-  });
-  return { text, mentions };
-}
-
-function writeMentions(text: string, mentions: Mention[]): string {
-  // Longest names first, so "An" never eats the start of "An Nguyen".
-  return [...mentions]
-    .sort((a, b) => b.name.length - a.name.length)
-    .reduce((body, m) => body.split(`@${m.name}`).join(`@\u0000[${m.name}](${m.userId})`), text)
-    .split("\u0000")
-    .join("");
-}
 
 function NoteBody({ body }: { body: string }) {
+  if (hasHtmlMarkup(body)) {
+    return <RichTextView html={body} mentions className="jp-note-body" />;
+  }
+  // Legacy plain-text notes keep their "@[Name](id)" tokens rendered as chips.
   const parts: ReactNode[] = [];
   let last = 0;
   for (const match of body.matchAll(MENTION)) {
@@ -116,10 +102,10 @@ function NoteBody({ body }: { body: string }) {
     last = match.index + match[0].length;
   }
   parts.push(body.slice(last));
-  return <p className="jp-note-body">{parts}</p>;
+  return <p className="jp-note-body is-plain">{parts}</p>;
 }
 
-/** A textarea that offers colleagues after "@". */
+/** Rich-text note editor; typing "@" suggests colleagues and stores mentions as tokens. */
 function NoteComposer({
   initial = "",
   label,
@@ -139,47 +125,25 @@ function NoteComposer({
 }) {
   const { t } = useTranslation();
   const { people, me } = usePeople();
-  const parsed = useRef(readMentions(initial));
-  const [text, setText] = useState(parsed.current.text);
-  const mentions = useRef<Mention[]>(parsed.current.mentions);
-  const [query, setQuery] = useState<string | null>(null);
-  const [active, setActive] = useState(0);
-  const area = useRef<HTMLTextAreaElement>(null);
+  const [html, setHtml] = useState(initial);
   const id = useId();
 
-  const matches =
-    query === null
-      ? []
-      : people
-          .filter((p) => p.userId !== me && (p.fullName || p.email).toLowerCase().includes(query.toLowerCase()))
-          .slice(0, 5);
-
-  function track(value: string, caret: number) {
-    setText(value);
-    const at = /(?:^|\s)@([^@\n]{0,30})$/.exec(value.slice(0, caret));
-    setQuery(at ? at[1] : null);
-    setActive(0);
-  }
-
-  function pick(userId: string, name: string) {
-    const element = area.current;
-    const caret = element?.selectionStart ?? text.length;
-    const before = text.slice(0, caret);
-    const start = before.lastIndexOf("@");
-    const next = `${before.slice(0, start)}@${name} ${text.slice(caret)}`;
-    mentions.current = [...mentions.current.filter((m) => m.userId !== userId), { name, userId }];
-    setText(next);
-    setQuery(null);
-    element?.focus();
-  }
+  const candidates = useMemo(
+    () =>
+      people
+        .filter((person) => person.userId !== me)
+        .map((person) => ({
+          id: person.userId,
+          name: person.fullName || person.email,
+          detail: person.email,
+        })),
+    [people, me],
+  );
 
   async function submit(event?: FormEvent) {
     event?.preventDefault();
-    if (!text.trim() || busy) return;
-    if (await onSubmit(writeMentions(text.trim(), mentions.current))) {
-      setText("");
-      mentions.current = [];
-    }
+    if (isRichTextEmpty(html) || busy) return;
+    if (await onSubmit(sanitizeRichText(html))) setHtml("");
   }
 
   return (
@@ -187,51 +151,18 @@ function NoteComposer({
       <label className="jp-sr-only" htmlFor={id}>
         {label}
       </label>
-      <Textarea
-        ref={area}
+      <RichTextEditor
         id={id}
-        rows={3}
-        maxLength={4000}
-        value={text}
+        label={label}
+        value={html}
+        onChange={(next) => setHtml(next)}
         placeholder={t("collab.notes.placeholder")}
-        onChange={(event) => track(event.target.value, event.target.selectionStart)}
-        onBlur={() => setQuery(null)}
+        minHeight={88}
+        mentions={candidates}
         onKeyDown={(event) => {
-          if (matches.length > 0) {
-            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-              event.preventDefault();
-              const delta = event.key === "ArrowDown" ? 1 : -1;
-              setActive((active + delta + matches.length) % matches.length);
-              return;
-            }
-            if (event.key === "Enter" || event.key === "Tab") {
-              event.preventDefault();
-              pick(matches[active].userId, matches[active].fullName || matches[active].email);
-              return;
-            }
-            if (event.key === "Escape") return setQuery(null);
-          }
           if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) void submit();
         }}
       />
-      {matches.length > 0 && (
-        <ul className="jp-mention-list" aria-label={t("collab.notes.mentionList")}>
-          {matches.map((person, index) => (
-            <li key={person.userId}>
-              <button
-                type="button"
-                className={cx(index === active && "is-active")}
-                // Keep focus in the textarea while choosing with the mouse.
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => pick(person.userId, person.fullName || person.email)}
-              >
-                <strong>{person.fullName || person.email}</strong>
-                <span className="jp-muted">{person.email}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
       <div className="jp-composer-foot">
         {extra ?? <span className="jp-muted jp-composer-hint">{t("collab.notes.hint")}</span>}
         {onCancel && (
@@ -239,7 +170,7 @@ function NoteComposer({
             {t("common.cancel")}
           </Button>
         )}
-        <Button type="submit" loading={busy} disabled={!text.trim()}>
+        <Button type="submit" loading={busy} disabled={isRichTextEmpty(html)}>
           {submitLabel}
         </Button>
       </div>

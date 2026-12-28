@@ -12,9 +12,21 @@ export async function fetchEmailThread(id: string): Promise<EmailThread> {
   return data as EmailThread;
 }
 
-/** The same idempotencyKey on a retry keeps the service from sending the reply twice. */
-export async function replyToEmailThread(id: string, text: string, idempotencyKey: string): Promise<EmailReplyResult> {
-  const { data } = await api.post(`/notifications/email/threads/${id}/reply`, { text, idempotencyKey });
+/**
+ * The same idempotencyKey on a retry keeps the service from sending the reply twice. `html` is the
+ * rich-text version of `text`; without it the service builds a plain paragraph.
+ */
+export async function replyToEmailThread(
+  id: string,
+  text: string,
+  idempotencyKey: string,
+  html?: string,
+): Promise<EmailReplyResult> {
+  const { data } = await api.post(`/notifications/email/threads/${id}/reply`, {
+    text,
+    idempotencyKey,
+    html: html ?? null,
+  });
   return data as EmailReplyResult;
 }
 

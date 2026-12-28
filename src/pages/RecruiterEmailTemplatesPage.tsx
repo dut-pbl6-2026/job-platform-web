@@ -2,18 +2,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RecruiterShell } from "../components/RecruiterShell";
-import {
-  Alert,
-  Button,
-  EmptyState,
-  Field,
-  Icon,
-  Input,
-  Modal,
-  SkeletonRows,
-  Textarea,
-  ConfirmDialog,
-} from "../components/ui";
+import { Alert, Button, EmptyState, Field, Icon, Input, Modal, SkeletonRows, ConfirmDialog } from "../components/ui";
+import { RichTextEditor, RichTextView } from "../components/RichTextEditor";
+import { isRichTextEmpty, richTextToPlain, templateToRichHtml } from "../lib/richText";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import {
   createEmailTemplate,
@@ -52,7 +43,8 @@ export default function RecruiterEmailTemplatesPage() {
 
   useEffect(() => {
     if (creating) setDraft(EMPTY);
-    else if (editing) setDraft({ name: editing.name, subject: editing.subject, body: editing.body });
+    else if (editing)
+      setDraft({ name: editing.name, subject: editing.subject, body: templateToRichHtml(editing.body) });
     setFormError(null);
   }, [creating, editing]);
 
@@ -85,12 +77,14 @@ export default function RecruiterEmailTemplatesPage() {
   function submit(event: FormEvent) {
     event.preventDefault();
     setFormError(null);
-    if (!draft.name.trim() || !draft.subject.trim() || !draft.body.trim()) {
+    if (!draft.name.trim() || !draft.subject.trim() || isRichTextEmpty(draft.body)) {
       setFormError(t("recruiter.templates.required"));
       return;
     }
     save.mutate();
   }
+
+  const draftPlain = richTextToPlain(draft.body);
 
   return (
     <RecruiterShell
@@ -150,7 +144,7 @@ export default function RecruiterEmailTemplatesPage() {
                 </div>
               </div>
               <p className="jp-template-subject">{template.subject}</p>
-              <p className="jp-template-body">{template.body}</p>
+              <RichTextView html={templateToRichHtml(template.body)} className="jp-template-preview" />
               <div className="jp-template-actions">
                 <Button variant="secondary" size="sm" icon="pencil" onClick={() => setEditing(template)}>
                   {t("recruiter.templates.edit")}
@@ -217,16 +211,17 @@ export default function RecruiterEmailTemplatesPage() {
             label={t("recruiter.templates.body")}
             required
             hint={t("recruiter.templates.counter", {
-              length: draft.body.length.toLocaleString("vi-VN"),
+              length: draftPlain.length.toLocaleString("vi-VN"),
               max: BODY_MAX.toLocaleString("vi-VN"),
             })}
           >
-            <Textarea
+            <RichTextEditor
               id="template-body"
-              rows={10}
-              maxLength={BODY_MAX}
+              label={t("recruiter.templates.body")}
               value={draft.body}
-              onChange={(event) => setDraft({ ...draft, body: event.target.value })}
+              onChange={(html) => setDraft({ ...draft, body: html })}
+              placeholder={t("richText.paragraph")}
+              minHeight={220}
             />
           </Field>
         </form>

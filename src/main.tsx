@@ -9,6 +9,8 @@ import { applyStoredTheme } from "./lib/theme";
 import "./styles/fonts.css";
 import "./styles/tokens.css"; // tokens and base rules first: everything below reads them
 import "./styles/ui.css"; // shared components (.jp-*)
+import "./styles/richText.css";
+import "./styles/docs.css";
 import "./styles/board.css";
 import "./styles/detail.css";
 import "./styles/apply.css";

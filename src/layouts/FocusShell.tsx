@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ScrollToTop } from "../components/ScrollToTop";
 import { BrandLogo } from "../components/ui/Brand";
+import { LanguageSwitcher } from "../components/ui/LanguageSwitcher";
 
 /**
  * The shell of a one-task flow (applying): no site navigation, one line saying what the task is, and
@@ -24,6 +25,7 @@ export function FocusShell({
           <BrandLogo />
         </span>
         <div className="jp-focus-summary">{summary}</div>
+        <LanguageSwitcher />
         {exit}
       </header>
       <main className="jp-focus-main">{children}</main>

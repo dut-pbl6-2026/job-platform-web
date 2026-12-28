@@ -1,10 +1,13 @@
-import { useEffect, useState, type FormEvent, useRef } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Alert, Button, Field, Input, Modal, Textarea } from "../components/ui";
-import { fetchEmailTemplates, sendApplicationEmail } from "../lib/engagementApi";
+import { Alert, Button, Field, Input, Modal } from "../components/ui";
+import { RichTextEditor } from "../components/RichTextEditor";
+import { parseCc } from "../lib/cc";
+import { fetchEmailTemplates, sendApplicationEmail, type ApplicationEmailInput } from "../lib/engagementApi";
 import { apiErrorMessage, httpStatus } from "../lib/http";
 import { newIdempotencyKey } from "../lib/idempotency";
+import { isRichTextEmpty, richTextToPlain, sanitizeRichText, templateToRichHtml } from "../lib/richText";
 import type { Application } from "../types/application";
 
 const SUBJECT_MAX = 200;
@@ -12,8 +15,9 @@ const BODY_MAX = 8000;
 const PLACEHOLDERS = ["{{candidate_name}}", "{{job_title}}", "{{recruiter_name}}"];
 
 /**
- * Composes one email to the applicant. A saved template fills the subject and body, placeholders are
- * resolved by the server, and the candidate's address is read-only (it comes from the application).
+ * Composes one email to the applicant. A saved template fills the subject and body (rich text or
+ * legacy plain text), placeholders are resolved by the server, and the candidate's address is
+ * read-only (it comes from the application); extra recipients go in Cc.
  */
 export function EmailComposerDialog({
   open,
@@ -29,7 +33,8 @@ export function EmailComposerDialog({
   const { t } = useTranslation();
   const [templateId, setTemplateId] = useState("");
   const [subject, setSubject] = useState("");
-  const [body, setBody] = useState("");
+  const [bodyHtml, setBodyHtml] = useState("");
+  const [ccText, setCcText] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const templates = useQuery({
@@ -45,7 +50,8 @@ export function EmailComposerDialog({
     setError(null);
     setTemplateId("");
     setSubject("");
-    setBody("");
+    setBodyHtml("");
+    setCcText("");
   }, [open, application?.id]);
 
   function pickTemplate(id: string) {
@@ -53,15 +59,16 @@ export function EmailComposerDialog({
     const found = (templates.data ?? []).find((template) => template.id === id);
     if (!found) return;
     setSubject(found.subject);
-    setBody(found.body);
+    setBodyHtml(templateToRichHtml(found.body));
   }
 
   // One key per distinct message: retrying the same one must not send it twice.
   const draft = useRef({ signature: "", key: "" });
 
+  const plain = richTextToPlain(bodyHtml);
+
   const send = useMutation({
-    mutationFn: () => {
-      const input = { subject: subject.trim(), body: body.trim() };
+    mutationFn: (input: ApplicationEmailInput) => {
       const signature = JSON.stringify([application!.id, input]);
       if (draft.current.signature !== signature) draft.current = { signature, key: newIdempotencyKey() };
       return sendApplicationEmail(application!.id, input, draft.current.key);
@@ -80,11 +87,26 @@ export function EmailComposerDialog({
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
-    if (!subject.trim() || !body.trim()) {
+    if (!subject.trim() || isRichTextEmpty(bodyHtml)) {
       setError(t("recruiter.email.required"));
       return;
     }
-    send.mutate();
+    const cc = parseCc(ccText);
+    if (cc.invalid !== undefined) {
+      setError(t("recruiter.email.ccInvalid", { address: cc.invalid }));
+      return;
+    }
+    if (cc.tooMany) {
+      setError(t("recruiter.email.ccTooMany"));
+      return;
+    }
+    const input: ApplicationEmailInput = {
+      subject: subject.trim(),
+      body: plain,
+      bodyHtml: sanitizeRichText(bodyHtml),
+      ...(cc.addresses.length > 0 ? { cc: cc.addresses } : {}),
+    };
+    send.mutate(input);
   }
 
   return (
@@ -141,21 +163,32 @@ export function EmailComposerDialog({
           />
         </Field>
 
+        <Field id="email-cc" label={t("recruiter.email.cc")} hint={t("recruiter.email.ccHint")} optional>
+          <Input
+            id="email-cc"
+            value={ccText}
+            placeholder={t("recruiter.email.ccPlaceholder")}
+            autoComplete="off"
+            onChange={(e) => setCcText(e.target.value)}
+          />
+        </Field>
+
         <Field
           id="email-body"
           label={t("recruiter.email.body")}
           required
           hint={t("recruiter.email.counter", {
-            length: body.length.toLocaleString("vi-VN"),
+            length: plain.length.toLocaleString("vi-VN"),
             max: BODY_MAX.toLocaleString("vi-VN"),
           })}
         >
-          <Textarea
+          <RichTextEditor
             id="email-body"
-            rows={10}
-            maxLength={BODY_MAX}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
+            label={t("recruiter.email.body")}
+            value={bodyHtml}
+            onChange={(html) => setBodyHtml(html)}
+            placeholder={t("richText.paragraph")}
+            minHeight={220}
           />
         </Field>
 

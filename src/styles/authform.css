@@ -32,6 +32,13 @@
   flex-direction: column;
 }
 
+.jp-auth-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
 .jp-auth-mark {
   display: inline-flex;
   align-items: center;

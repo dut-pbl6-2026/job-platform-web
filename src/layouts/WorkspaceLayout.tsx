@@ -5,12 +5,14 @@ import { useAuth } from "../contexts/AuthContext";
 import { AccountMenu } from "../components/ui/AccountMenu";
 import { NotificationBell } from "../components/NotificationBell";
 import { Icon, type IconName } from "../components/ui/Icon";
+import { LanguageSwitcher } from "../components/ui/LanguageSwitcher";
 import { cx } from "../components/ui/controls";
 import { isAdmin } from "../lib/roles";
 import { BrandLogo } from "../components/ui/Brand";
 
 type NavLabelKey =
   | "recruiter.nav.overview"
+  | "recruiter.nav.docs"
   | "recruiter.nav.candidates"
   | "recruiter.nav.jobs"
   | "recruiter.nav.post"
@@ -30,8 +32,17 @@ type NavItem = {
   match: (path: string, search: string) => boolean;
 };
 
+/** Shown directly under Overview, before the "Tuyển dụng" section. */
+const RECRUITER_TOP = ["/recruiter", "/recruiter/docs"];
+
 const RECRUITER_NAV: NavItem[] = [
   { to: "/recruiter", labelKey: "recruiter.nav.overview", icon: "dashboard", match: (p) => p === "/recruiter" },
+  {
+    to: "/recruiter/docs",
+    labelKey: "recruiter.nav.docs",
+    icon: "book",
+    match: (p) => p.startsWith("/recruiter/docs"),
+  },
   {
     to: "/recruiter/candidates",
     labelKey: "recruiter.nav.candidates",
@@ -134,6 +145,7 @@ export function WorkspaceLayout() {
           <BrandLogo />
         </Link>
         <div className="jp-workspace-account">
+          <LanguageSwitcher />
           <NotificationBell />
           <AccountMenu />
         </div>
@@ -155,9 +167,9 @@ export function WorkspaceLayout() {
             items.map(navLink)
           ) : (
             <>
-              {items.filter((item) => item.to === "/recruiter").map(navLink)}
+              {items.filter((item) => RECRUITER_TOP.includes(item.to)).map(navLink)}
               <p className="jp-workspace-section">{t("workspace.recruiting")}</p>
-              {items.filter((item) => item.to !== "/recruiter" && !MESSAGING.includes(item.to)).map(navLink)}
+              {items.filter((item) => !RECRUITER_TOP.includes(item.to) && !MESSAGING.includes(item.to)).map(navLink)}
               <p className="jp-workspace-section">{t("workspace.messages")}</p>
               {items.filter((item) => MESSAGING.includes(item.to)).map(navLink)}
               <div className="jp-workspace-group">{navLink(COMPANY_NAV)}</div>

@@ -1177,3 +1177,36 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--c-link); }
 .jp-menu-item.is-danger { color: var(--c-danger); }
 .jp-menu-item.is-danger:hover,
 .jp-menu-item.is-danger:focus-visible { background: var(--c-danger-soft); }
+
+/* Language switcher: two compact options; the active one sits on the amber band in both themes. */
+.jp-lang {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--c-rule);
+  border-radius: 999px;
+  background: var(--c-surface);
+}
+.jp-lang-btn {
+  min-width: 34px;
+  min-height: 28px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+.jp-lang-btn:hover:not(.is-active) { color: var(--c-ink); background: var(--c-hover); }
+.jp-lang-btn.is-active { background: var(--c-amber); color: var(--c-on-amber); }
+.jp-lang-btn:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.jp-lang--navy { border-color: var(--c-navy-line); background: transparent; }
+.jp-lang--navy .jp-lang-btn { color: var(--c-on-navy-muted); }
+.jp-lang--navy .jp-lang-btn:hover:not(.is-active) { color: #fff; background: rgb(255 255 255 / 0.12); }
+.jp-lang--navy .jp-lang-btn.is-active { background: var(--c-amber); color: var(--c-on-amber); }

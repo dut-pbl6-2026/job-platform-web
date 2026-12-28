@@ -2,6 +2,7 @@ export interface EmailLastMessage {
   fromAddress: string;
   toAddress: string;
   toAddresses?: string[];
+  ccAddresses?: string[];
   body: string;
   sentAtUtc: string;
 }
@@ -36,8 +37,12 @@ export interface EmailMessage {
   fromAddress: string;
   toAddress: string;
   toAddresses?: string[];
+  ccAddresses?: string[];
   subject: string;
+  /** Plain-text part; `[redacted]` once the retention policy has passed. */
   body: string;
+  /** Rich-text part written in the editor; null for plain-only or redacted messages. */
+  bodyHtml?: string | null;
   sentAtUtc: string;
   attachments: EmailAttachment[];
 }

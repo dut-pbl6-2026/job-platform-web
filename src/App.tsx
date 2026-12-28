@@ -37,6 +37,7 @@ import RecruiterJobsPage from "./pages/RecruiterJobsPage";
 import RecruiterApplicationDetailPage from "./pages/RecruiterApplicationDetailPage";
 import RecruiterApplicationsPage from "./pages/RecruiterApplicationsPage";
 import RecruiterCandidatesPage from "./pages/RecruiterCandidatesPage";
+import RecruiterDocsPage from "./pages/RecruiterDocsPage";
 import RecruiterEmailTemplatesPage from "./pages/RecruiterEmailTemplatesPage";
 import RecruiterInterviewsPage from "./pages/RecruiterInterviewsPage";
 import RecruiterTasksPage from "./pages/RecruiterTasksPage";
@@ -217,6 +218,14 @@ export default function App() {
                     element={
                       <RequireRole requiredRole="Recruiter">
                         <RecruiterCandidatesPage />
+                      </RequireRole>
+                    }
+                  />
+                  <Route
+                    path="/recruiter/docs"
+                    element={
+                      <RequireRole requiredRole="Recruiter">
+                        <RecruiterDocsPage />
                       </RequireRole>
                     }
                   />

@@ -1,0 +1,214 @@
+/* Recruiter wiki (Docs): space page tree on the left, the open page and its comments on the right. */
+.jp-docs-shell .jp-docs {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: var(--sp-5);
+  align-items: start;
+}
+.jp-docs-tree {
+  position: sticky;
+  top: var(--sp-4);
+  display: grid;
+  gap: var(--sp-3);
+  max-height: calc(100dvh - 100px);
+  padding: var(--sp-3);
+  overflow-y: auto;
+  background: var(--c-surface);
+  border: 1px solid var(--c-rule);
+  border-radius: var(--radius-panel);
+}
+.jp-docs-spacebar { display: flex; gap: var(--sp-2); align-items: center; }
+.jp-docs-spacebar select { flex: 1; min-width: 0; }
+.jp-docs-spacedesc { margin: 0; color: var(--c-muted); font-size: var(--fs-caption); }
+.jp-docs-treehead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  color: var(--c-muted);
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.jp-docs-emptytree p { margin: 0 0 var(--sp-1); font-size: var(--fs-caption); }
+.jp-docs-tree nav { min-width: 0; }
+.jp-docs-tree-list,
+.jp-docs-children { margin: 0; padding: 0; list-style: none; }
+.jp-docs-children { margin-left: 9px; padding-left: var(--sp-2); border-left: 1px solid var(--c-row-rule); }
+.jp-docs-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding-right: 2px;
+  border-radius: var(--radius-control);
+}
+.jp-docs-row:hover { background: var(--c-hover); }
+.jp-docs-row.is-active { background: var(--c-amber-soft); box-shadow: inset 3px 0 0 var(--c-amber); }
+.jp-docs-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-muted);
+}
+button.jp-docs-toggle { cursor: pointer; }
+button.jp-docs-toggle:hover { color: var(--c-ink); }
+.jp-docs-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.jp-docs-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jp-docs-link .jp-icon { flex: none; color: var(--c-muted); }
+.jp-docs-node { position: relative; }
+.jp-docs-node.is-dragging > .jp-docs-row { opacity: 0.45; }
+.jp-docs-node.is-drop-before > .jp-docs-row { box-shadow: 0 -2px 0 var(--c-navy); }
+.jp-docs-node.is-drop-after > .jp-docs-row { box-shadow: 0 2px 0 var(--c-navy); }
+.jp-docs-node.is-drop-inside > .jp-docs-row {
+  background: var(--c-info-soft);
+  outline: 2px solid var(--c-navy);
+  outline-offset: -2px;
+}
+.jp-docs-hint { margin: 0; font-size: var(--fs-caption); }
+
+.jp-docs-main {
+  min-width: 0;
+  padding: var(--sp-5);
+  background: var(--c-surface);
+  border: 1px solid var(--c-rule);
+  border-radius: var(--radius-panel);
+}
+.jp-docs-page { display: grid; gap: var(--sp-3); }
+.jp-docs-pagehead { display: grid; gap: var(--sp-3); min-width: 0; }
+.jp-docs-crumbs { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; font-size: var(--fs-caption); }
+.jp-docs-crumb {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-link);
+  font: inherit;
+  font-size: var(--fs-caption);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.jp-docs-titlerow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.jp-docs-title { margin: 0; font-size: var(--fs-h1); line-height: var(--lh-tight); overflow-wrap: anywhere; }
+.jp-docs-pageactions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.jp-docs-meta { margin: 0; color: var(--c-muted); font-size: var(--fs-caption); }
+.jp-docs-body {
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--c-row-rule);
+  font-size: var(--fs-body);
+}
+.jp-docs-emptybody { padding: var(--sp-6) 0; text-align: center; }
+mark.jp-doc-anchor {
+  padding: 0 1px;
+  background: var(--c-amber-soft);
+  border-bottom: 2px solid var(--c-amber);
+  color: inherit;
+  cursor: pointer;
+}
+.jp-docs-commentbtn {
+  position: fixed;
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--c-navy);
+  color: var(--c-surface);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transform: translateX(-50%);
+  box-shadow: 0 6px 18px rgb(10 20 40 / 0.25);
+}
+.jp-docs-commentbtn:hover { background: var(--c-navy-strong); }
+.jp-docs-edit { display: grid; gap: var(--sp-4); }
+.jp-docs-edit-actions { display: flex; gap: var(--sp-2); }
+
+.jp-docs-comments {
+  display: grid;
+  gap: var(--sp-4);
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--c-rule);
+}
+.jp-docs-comments-head h2 { margin: 0; }
+.jp-docs-comments-block { display: grid; gap: var(--sp-3); }
+.jp-docs-subhead {
+  margin: 0;
+  color: var(--c-muted);
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.jp-docs-inline-draft {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  background: var(--c-amber-soft);
+  border: 1px solid var(--c-amber);
+  border-radius: var(--radius-panel);
+}
+.jp-doc-thread { display: grid; gap: var(--sp-2); }
+.jp-doc-comment {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-rule);
+  border-radius: var(--radius-panel);
+  scroll-margin-top: 80px;
+}
+.jp-doc-comment.is-mine { background: var(--c-info-soft); }
+.jp-doc-comment.is-focused { border-color: var(--c-amber); box-shadow: 0 0 0 2px var(--c-amber-soft); }
+.jp-doc-reply { margin-left: var(--sp-6); }
+.jp-doc-comment-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); font-size: 14px; }
+.jp-doc-comment-head time,
+.jp-doc-comment-head .jp-muted { color: var(--c-muted); font-size: var(--fs-caption); }
+.jp-doc-comment-body { margin-top: var(--sp-1); }
+.jp-doc-quote {
+  margin: 0 0 var(--sp-1);
+  padding: 2px 0 2px var(--sp-3);
+  border-left: 3px solid var(--c-amber);
+  color: var(--c-muted);
+  font-size: var(--fs-caption);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.jp-doc-replybox { margin-top: var(--sp-2); }
+.jp-doc-comment .jp-note-actions { margin-bottom: 0; }
+
+@media (max-width: 960px) {
+  .jp-docs-shell .jp-docs { grid-template-columns: minmax(0, 1fr); }
+  .jp-docs-tree { position: static; max-height: none; }
+}
