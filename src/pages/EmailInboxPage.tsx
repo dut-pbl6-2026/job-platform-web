@@ -22,6 +22,8 @@ const PAGE_SIZE = 20;
 const REDACTED = "[redacted]";
 
 const same = (a: string, b: string | undefined) => a.toLowerCase() === (b ?? "").toLowerCase();
+/** Candidate views mask the other side to the thread's reply alias (app-<id>@reply.<domain>); label it as a person. */
+const isReplyAlias = (address: string | undefined) => /^app-[0-9a-f]{32}@reply\./i.test(address ?? "");
 
 export default function EmailInboxPage() {
   const { t } = useTranslation();
@@ -152,7 +154,13 @@ function ThreadRow({
   const last = item.lastMessage;
   const mine = last ? same(last.fromAddress, myEmail) : false;
   // A list row does not carry the reply alias, so my own last message is labelled by author, not recipient.
-  const other = last ? (mine ? t("emailInbox.you") : last.fromAddress) : "";
+  const other = last
+    ? mine
+      ? t("emailInbox.you")
+      : isReplyAlias(last.fromAddress)
+        ? t("emailInbox.recruiterLabel")
+        : last.fromAddress
+    : "";
   const snippet = !last ? t("emailInbox.noMessage") : last.body === REDACTED ? t("emailInbox.redacted") : last.body;
 
   return (
@@ -284,6 +292,11 @@ function Message({
   const { t } = useTranslation();
   // "Outbound" only means "sent from the app", by either side, so authorship is decided by address.
   const mine = same(message.fromAddress, myEmail);
+  const fromLabel = mine
+    ? t("emailInbox.you")
+    : isReplyAlias(message.fromAddress)
+      ? t("emailInbox.recruiterLabel")
+      : message.fromAddress;
   // The reply alias is a routing address, not a person.
   const to = (message.toAddresses?.length ? message.toAddresses : [message.toAddress]).filter(
     (address) => address && !same(address, replyAlias),
@@ -308,7 +321,7 @@ function Message({
     <li className={cx("jp-inbox-message", mine && "is-mine")}>
       <div className="jp-inbox-message-head">
         <span>
-          <strong>{mine ? t("emailInbox.you") : message.fromAddress}</strong>
+          <strong>{fromLabel}</strong>
           {to.length > 0 && <span> {t("emailInbox.to", { address: to.join(", ") })}</span>}
           {cc.length > 0 && (
             <span className="jp-inbox-cc"> {t("emailInbox.ccLabel", { addresses: cc.join(", ") })}</span>

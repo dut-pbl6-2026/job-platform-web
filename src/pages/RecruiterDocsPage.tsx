@@ -832,6 +832,7 @@ function DocPageView({
   onSelectPage,
   onCreateChild,
   onRequestDelete,
+  onDirtyChange,
 }: {
   page: DocPage;
   pages: DocPageSummary[];
@@ -839,6 +840,7 @@ function DocPageView({
   onSelectPage: (id: string) => void;
   onCreateChild: (page: DocPage) => void;
   onRequestDelete: (page: DocPage) => void;
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -851,6 +853,26 @@ function DocPageView({
   const [inlineDraft, setInlineDraft] = useState<PendingAnchor | null>(null);
   const [focusedComment, setFocusedComment] = useState<string | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+
+  const dirty =
+    editing && (title.trim() !== page.title || sanitizeRichText(bodyHtml) !== sanitizeRichText(page.bodyHtml));
+
+  // Let the page guard navigation away while there are unsaved edits (and warn on tab close).
+  useEffect(() => {
+    onDirtyChange(dirty);
+  }, [dirty, onDirtyChange]);
+
+  useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const comments = useQuery({
     queryKey: ["docs", "comments", page.id],
@@ -1086,6 +1108,8 @@ export default function RecruiterDocsPage() {
   const [pendingDelete, setPendingDelete] = useState<DocPageSummary | null>(null);
   const [busyPage, setBusyPage] = useState(false);
   const [justCreatedId, setJustCreatedId] = useState<string | null>(null);
+  const [pageDirty, setPageDirty] = useState(false);
+  const [pendingLeave, setPendingLeave] = useState<{ run: () => void } | null>(null);
 
   const spaces = useQuery({ queryKey: ["docs", "spaces"], queryFn: fetchDocSpaces, staleTime: 0 });
   const spaceList = useMemo(() => spaces.data ?? [], [spaces.data]);
@@ -1151,23 +1175,34 @@ export default function RecruiterDocsPage() {
     if (first) setLocation(currentSpace.id, first.id);
   }, [currentSpace, pages.data, pageParam, setLocation]);
 
-  async function selectSpace(spaceId: string) {
-    const target = spaceList.find((space) => space.id === spaceId);
-    setLocation(spaceId, null);
-    if (target) {
-      const cached = queryClient.getQueryData<DocPageSummary[]>(["docs", "pages", spaceId]);
-      if (cached && cached.length > 0) {
-        const first = [...cached].sort(bySort)[0];
-        setLocation(spaceId, first.id);
+  function guardLeave(run: () => void) {
+    if (pageDirty) setPendingLeave({ run });
+    else run();
+  }
+
+  function selectSpace(spaceId: string) {
+    if (spaceId === currentSpace?.id) return;
+    guardLeave(() => {
+      const target = spaceList.find((space) => space.id === spaceId);
+      setLocation(spaceId, null);
+      if (target) {
+        const cached = queryClient.getQueryData<DocPageSummary[]>(["docs", "pages", spaceId]);
+        if (cached && cached.length > 0) {
+          const first = [...cached].sort(bySort)[0];
+          setLocation(spaceId, first.id);
+        }
       }
-    }
+    });
   }
 
   function selectPage(pageId: string) {
-    const target = pageList.find((item) => item.id === pageId);
-    const spaceId = target?.spaceId ?? currentSpace?.id ?? null;
-    setJustCreatedId(null);
-    setLocation(spaceId, pageId);
+    if (pageId === pageParam) return;
+    guardLeave(() => {
+      const target = pageList.find((item) => item.id === pageId);
+      const spaceId = target?.spaceId ?? currentSpace?.id ?? null;
+      setJustCreatedId(null);
+      setLocation(spaceId, pageId);
+    });
   }
 
   async function createPage(parentId: string | null) {
@@ -1258,7 +1293,7 @@ export default function RecruiterDocsPage() {
         : (old ?? []).map((item) => (item.id === space.id ? { ...item, ...space } : item)),
     );
     void queryClient.invalidateQueries({ queryKey: ["docs", "spaces"] });
-    if (created) setLocation(space.id, null);
+    if (created) guardLeave(() => setLocation(space.id, null));
   }
 
   async function removeSpace() {
@@ -1281,7 +1316,7 @@ export default function RecruiterDocsPage() {
     }
   }
 
-  const openPageDelete = (target: DocPageSummary) => setPendingDelete(target);
+  const openPageDelete = (target: DocPageSummary) => guardLeave(() => setPendingDelete(target));
 
   return (
     <RecruiterShell
@@ -1365,7 +1400,7 @@ export default function RecruiterDocsPage() {
                 size="sm"
                 icon="plus"
                 loading={busyPage}
-                onClick={() => void createPage(null)}
+                onClick={() => guardLeave(() => void createPage(null))}
               >
                 {t("docs.newPage")}
               </Button>
@@ -1397,7 +1432,7 @@ export default function RecruiterDocsPage() {
                 onToggle={toggle}
                 onSelect={selectPage}
                 onMove={(pageId, parentId, position) => void movePage(pageId, parentId, position)}
-                onAddChild={(target) => void createPage(target.id)}
+                onAddChild={(target) => guardLeave(() => void createPage(target.id))}
                 onDelete={openPageDelete}
               />
             )}
@@ -1441,8 +1476,9 @@ export default function RecruiterDocsPage() {
                 pages={pageList}
                 startEditing={justCreatedId === page.data.id}
                 onSelectPage={selectPage}
-                onCreateChild={(target) => void createPage(target.id)}
+                onCreateChild={(target) => guardLeave(() => void createPage(target.id))}
                 onRequestDelete={openPageDelete}
+                onDirtyChange={setPageDirty}
               />
             )}
           </section>
@@ -1471,6 +1507,23 @@ export default function RecruiterDocsPage() {
         onClose={() => setPendingDelete(null)}
       >
         <p>{t("docs.deletePageText", { title: pendingDelete?.title ?? "" })}</p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={pendingLeave !== null}
+        title={t("docs.unsavedTitle")}
+        confirmLabel={t("docs.unsavedLeave")}
+        cancelLabel={t("docs.unsavedStay")}
+        tone="primary"
+        onConfirm={() => {
+          const action = pendingLeave?.run;
+          setPendingLeave(null);
+          setPageDirty(false);
+          action?.();
+        }}
+        onClose={() => setPendingLeave(null)}
+      >
+        <p>{t("docs.unsavedText")}</p>
       </ConfirmDialog>
     </RecruiterShell>
   );

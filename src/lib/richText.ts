@@ -24,6 +24,7 @@ const ALLOWED_TAGS = new Set([
   "H3",
   "H4",
   "DIV",
+  "HR",
 ]);
 
 const DROP_TAGS = new Set([

@@ -372,6 +372,7 @@
     "openApplication": "Open application",
     "backToList": "Back to list",
     "you": "You",
+    "recruiterLabel": "Recruiter",
     "replyLabel": "Reply",
     "replyPlaceholder": "Write your reply…",
     "replyRequired": "Enter a reply.",
@@ -1367,6 +1368,7 @@
     "locale": "CV language",
     "localeVi": "Tiếng Việt",
     "localeEn": "English",
+    "localeHint": "Section headings in the exported CV follow this language, not the interface language.",
     "accent": "Accent colour",
     "fontSize": "Font size",
     "margin": "Margin",
@@ -2431,7 +2433,11 @@
     "editingComment": "Edit comment",
     "deleteComment": "Delete comment",
     "replyLabel": "Reply",
-    "spaceNameTaken": "A space with this name already exists."
+    "spaceNameTaken": "A space with this name already exists.",
+    "unsavedTitle": "Leave with unsaved changes?",
+    "unsavedText": "You have unsaved changes on this page. If you leave, they will be lost.",
+    "unsavedStay": "Stay on page",
+    "unsavedLeave": "Leave page"
   },
   "accountMenu": {
     "trigger": "{{name}}'s account",

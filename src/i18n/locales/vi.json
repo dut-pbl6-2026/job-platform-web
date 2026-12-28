@@ -1771,6 +1771,7 @@
     "locale": "Ngôn ngữ CV",
     "localeVi": "Tiếng Việt",
     "localeEn": "English",
+    "localeHint": "Tiêu đề các mục trong CV xuất theo ngôn ngữ này, không theo ngôn ngữ giao diện.",
     "accent": "Màu nhấn",
     "fontSize": "Cỡ chữ",
     "margin": "Lề",
@@ -1870,6 +1871,7 @@
     "openApplication": "Xem đơn ứng tuyển",
     "backToList": "Quay lại danh sách",
     "you": "Bạn",
+    "recruiterLabel": "Nhà tuyển dụng",
     "replyLabel": "Trả lời",
     "replyPlaceholder": "Viết nội dung trả lời…",
     "replyRequired": "Nhập nội dung trả lời.",
@@ -2452,7 +2454,11 @@
     "editingComment": "Sửa bình luận",
     "deleteComment": "Xóa bình luận",
     "replyLabel": "Trả lời",
-    "spaceNameTaken": "Tên không gian này đã tồn tại."
+    "spaceNameTaken": "Tên không gian này đã tồn tại.",
+    "unsavedTitle": "Rời trang khi chưa lưu?",
+    "unsavedText": "Bạn có thay đổi chưa lưu trong trang này. Nếu rời đi, các thay đổi sẽ bị mất.",
+    "unsavedStay": "Ở lại trang",
+    "unsavedLeave": "Rời trang"
   },
   "language": {
     "label": "Ngôn ngữ giao diện",

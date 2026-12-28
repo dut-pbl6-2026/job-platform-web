@@ -248,7 +248,7 @@
 .jp-seg-btn:first-child { border-radius: var(--radius-control) 0 0 var(--radius-control); }
 .jp-seg-btn:last-child { margin-left: -1px; border-radius: 0 var(--radius-control) var(--radius-control) 0; }
 .jp-seg-btn:hover:not(.is-on) { background: var(--c-hover); border-color: var(--c-ink); }
-.jp-seg-btn.is-on { position: relative; background: var(--c-amber); border-color: var(--c-ink); font-weight: 700; }
+.jp-seg-btn.is-on { position: relative; background: var(--c-amber); border-color: var(--c-ink); color: var(--c-on-amber); font-weight: 700; }
 .jp-seg-btn:focus-visible { position: relative; z-index: 1; }
 
 /* Company combobox */

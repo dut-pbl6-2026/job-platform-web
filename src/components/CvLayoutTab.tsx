@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { normalizeLanguage } from "../i18n";
 import { sectionName } from "../lib/profileSections";
 import type { CvData, CvStyle, CvTemplateCatalog } from "../types/cv";
 import { Button, Field, Input, Select, cx } from "./ui";
@@ -26,7 +27,8 @@ export function CvLayoutTab({
   cv: CvData;
   onChange: (next: CvLayout) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const uiLanguage = normalizeLanguage(i18n.resolvedLanguage ?? i18n.language);
   const style = (patch: Partial<CvStyle>) => onChange({ ...layout, style: { ...layout.style, ...patch } });
   const hidden = catalog.sections.filter((key) => !layout.order.includes(key));
   const count = (key: string) =>
@@ -71,7 +73,11 @@ export function CvLayoutTab({
       </fieldset>
 
       <div className="jp-cv-settings-row">
-        <Field id="cv-locale" label={t("cvBuilder.locale")}>
+        <Field
+          id="cv-locale"
+          label={t("cvBuilder.locale")}
+          hint={layout.locale !== uiLanguage ? t("cvBuilder.localeHint") : undefined}
+        >
           <Select value={layout.locale} onChange={(event) => onChange({ ...layout, locale: event.target.value })}>
             <option value="vi">{t("cvBuilder.localeVi")}</option>
             <option value="en">{t("cvBuilder.localeEn")}</option>

@@ -471,12 +471,12 @@
 .jp-chip[aria-pressed="true"] {
   background: var(--c-amber);
   border-color: var(--c-amber);
-  color: var(--c-ink);
+  color: var(--c-on-amber);
   font-weight: 600;
 }
 .jp-chip:disabled { cursor: default; opacity: 0.55; }
 .jp-chip-count { color: var(--c-muted); font-weight: 500; }
-.jp-chip[aria-pressed="true"] .jp-chip-count { color: var(--c-ink); }
+.jp-chip[aria-pressed="true"] .jp-chip-count { color: var(--c-on-amber); }
 .jp-chip--removable { background: var(--c-amber-soft); border-color: var(--c-amber); }
 .jp-chip--removable:hover { background: var(--c-amber); border-color: var(--c-amber); }
 
@@ -619,6 +619,7 @@
 .jp-pager-num[aria-current="page"] {
   background: var(--c-amber);
   border-color: var(--c-amber);
+  color: var(--c-on-amber);
   font-weight: 700;
   cursor: default;
 }

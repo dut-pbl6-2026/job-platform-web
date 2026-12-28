@@ -1,10 +1,14 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import { normalizeLanguage } from "../i18n";
 import { Button, EmptyState, Icon, StatusMark, cx } from "./ui";
 import type { Interview } from "../lib/engagementApi";
 
-const WEEKDAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+const WEEKDAYS: Record<"vi" | "en", string[]> = {
+  vi: ["T2", "T3", "T4", "T5", "T6", "T7", "CN"],
+  en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+};
 
 function startOfMonth(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), 1);
@@ -18,12 +22,12 @@ function sameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
-function timeLabel(iso: string): string {
-  return new Date(iso).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+function timeLabel(iso: string, locale: string): string {
+  return new Date(iso).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 }
 
-function dateLabel(day: Date): string {
-  return day.toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
+function dateLabel(day: Date, locale: string): string {
+  return day.toLocaleDateString(locale, { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 /**
@@ -31,8 +35,8 @@ function dateLabel(day: Date): string {
  * (the API sends UTC); the entries under it carry the detail and actions, so it works with a screen reader.
  */
 /** "GMT+07:00": readable, unlike the IANA zone id. */
-function utcOffset(): string {
-  const parts = new Intl.DateTimeFormat("vi-VN", { timeZoneName: "longOffset" }).formatToParts(new Date());
+function utcOffset(locale: string): string {
+  const parts = new Intl.DateTimeFormat(locale, { timeZoneName: "longOffset" }).formatToParts(new Date());
   return parts.find((part) => part.type === "timeZoneName")?.value ?? "";
 }
 
@@ -56,7 +60,9 @@ export function InterviewCalendar({
   onResend?: (interview: Interview) => void;
   resendingId?: string | null;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage ?? i18n.language);
+  const locale = language === "en" ? "en-GB" : "vi-VN";
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selected, setSelected] = useState<Date | null>(null);
 
@@ -98,9 +104,11 @@ export function InterviewCalendar({
   const shown = selected
     ? monthInterviews.filter((interview) => sameDay(new Date(interview.startsAtUtc), selected))
     : monthInterviews;
-  const shownTitle = selected ? t("interviews.dayTitle", { date: dateLabel(selected) }) : t("interviews.monthTitle");
+  const shownTitle = selected
+    ? t("interviews.dayTitle", { date: dateLabel(selected, locale) })
+    : t("interviews.monthTitle");
 
-  const monthLabel = month.toLocaleDateString("vi-VN", { month: "long", year: "numeric" });
+  const monthLabel = month.toLocaleDateString(locale, { month: "long", year: "numeric" });
 
   function shift(delta: number) {
     setSelected(null);
@@ -116,8 +124,8 @@ export function InterviewCalendar({
     return (
       <li key={interview.id} className={cx("jp-interview", cancelled && "is-cancelled")}>
         <div className="jp-interview-when">
-          <strong>{timeLabel(interview.startsAtUtc)}</strong>
-          <span>{dateLabel(new Date(interview.startsAtUtc))}</span>
+          <strong>{timeLabel(interview.startsAtUtc, locale)}</strong>
+          <span>{dateLabel(new Date(interview.startsAtUtc), locale)}</span>
           <span>{t("interviews.minutes", { count: interview.durationMinutes })}</span>
         </div>
         <div className="jp-interview-body">
@@ -209,7 +217,7 @@ export function InterviewCalendar({
         </div>
 
         <div className="jp-cal-grid" role="grid" aria-label={t("interviews.gridLabel", { month: monthLabel })}>
-          {WEEKDAYS.map((weekday) => (
+          {WEEKDAYS[language].map((weekday) => (
             <div className="jp-cal-weekday" role="columnheader" tabIndex={-1} key={weekday}>
               {weekday}
             </div>
@@ -231,7 +239,7 @@ export function InterviewCalendar({
                   active && "is-selected",
                   events.length > 0 && "has-events",
                 )}
-                aria-label={t("interviews.dayLabel", { date: dateLabel(day), count: events.length })}
+                aria-label={t("interviews.dayLabel", { date: dateLabel(day, locale), count: events.length })}
                 onClick={() => setSelected(active ? null : day)}
               >
                 <span className="jp-cal-date">{day.getDate()}</span>
@@ -241,7 +249,7 @@ export function InterviewCalendar({
                       key={interview.id}
                       className={cx("jp-cal-event", interview.status === "cancelled" && "is-cancelled")}
                     >
-                      {timeLabel(interview.startsAtUtc)} {interview.jobTitle}
+                      {timeLabel(interview.startsAtUtc, locale)} {interview.jobTitle}
                     </span>
                   ))}
                   {events.length > 2 && (
@@ -270,7 +278,7 @@ export function InterviewCalendar({
             <ul className="jp-interview-list">{shown.map(renderInterview)}</ul>
           </section>
         )}
-        <p className="jp-muted">{t("interviews.timezone", { zone: utcOffset() })}</p>
+        <p className="jp-muted">{t("interviews.timezone", { zone: utcOffset(locale) })}</p>
       </div>
     </div>
   );

@@ -510,7 +510,8 @@
   white-space: pre-line;
 }
 .jp-template-preview {
-  max-height: 84px;
+  /* Four whole lines (13px × 1.5 line-height): avoids clipping glyphs mid-line. */
+  max-height: 78px;
   overflow: hidden;
   color: var(--c-muted);
   font-size: 13px;
