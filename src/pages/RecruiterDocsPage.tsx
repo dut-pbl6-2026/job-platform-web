@@ -1091,7 +1091,11 @@ export default function RecruiterDocsPage() {
   const spaceList = useMemo(() => spaces.data ?? [], [spaces.data]);
   const spaceParam = params.get("space");
   const pageParam = params.get("page");
-  const currentSpace = spaceList.find((space) => space.id === spaceParam) ?? spaceList[0] ?? null;
+  // An explicit space id that the cache has not caught up with yet must not fall back to the first
+  // space: falling back would rewrite the URL and make the next action target the wrong space.
+  const currentSpace = spaceParam
+    ? (spaceList.find((space) => space.id === spaceParam) ?? null)
+    : (spaceList[0] ?? null);
 
   const pages = useQuery({
     queryKey: ["docs", "pages", currentSpace?.id],
@@ -1119,17 +1123,26 @@ export default function RecruiterDocsPage() {
     [setParams],
   );
 
-  // Default space / page in the URL so a refresh reopens the same screen.
+  // Canonicalise the space in the URL once the space list has settled: pick the first space when
+  // none is named, and fall back only after a refetch confirms the named space is gone.
   useEffect(() => {
-    if (!currentSpace) return;
-    if (spaceParam !== currentSpace.id || (pageParam && !pageList.some((item) => item.id === pageParam))) {
-      if (pageParam && pages.data && !pages.data.some((item) => item.id === pageParam)) {
-        setLocation(currentSpace.id, pages.data[0]?.id ?? null);
-      } else if (spaceParam !== currentSpace.id) {
-        setLocation(currentSpace.id, pageParam);
-      }
+    if (!spaces.data || spaces.isFetching) return;
+    if (spaceParam && !spaceList.some((space) => space.id === spaceParam)) {
+      setLocation(spaceList[0]?.id ?? null, null);
+      return;
     }
-  }, [currentSpace, spaceParam, pageParam, pageList, pages.data, setLocation]);
+    if (!spaceParam && spaceList.length > 0) setLocation(spaceList[0].id, null);
+  }, [spaces.data, spaces.isFetching, spaceList, spaceParam, setLocation]);
+
+  // A page id that is not in the open space's tree (stale link, deleted elsewhere) falls back to
+  // the first page once the tree has finished loading.
+  useEffect(() => {
+    if (!currentSpace || !pages.data || pages.isFetching || !pageParam) return;
+    if (!pages.data.some((item) => item.id === pageParam)) {
+      const first = [...pages.data].sort(bySort)[0] ?? null;
+      setLocation(currentSpace.id, first?.id ?? null);
+    }
+  }, [currentSpace, pages.data, pages.isFetching, pageParam, setLocation]);
 
   // Auto-open the first page of a space that has pages and no selection yet.
   useEffect(() => {
@@ -1238,6 +1251,12 @@ export default function RecruiterDocsPage() {
   function handleSpaceSaved(space: DocSpace, created: boolean) {
     setSpaceDialog(null);
     showToast({ kind: "success", title: t(created ? "docs.spaceCreated" : "docs.spaceSaved") });
+    // Update the cache before touching the URL so the new space resolves immediately.
+    queryClient.setQueryData<DocSpace[]>(["docs", "spaces"], (old) =>
+      created
+        ? [...(old ?? []), space]
+        : (old ?? []).map((item) => (item.id === space.id ? { ...item, ...space } : item)),
+    );
     void queryClient.invalidateQueries({ queryKey: ["docs", "spaces"] });
     if (created) setLocation(space.id, null);
   }
@@ -1250,11 +1269,11 @@ export default function RecruiterDocsPage() {
       await deleteDocSpace(id);
       setSpaceToDelete(null);
       showToast({ kind: "success", title: t("docs.spaceDeleted") });
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["docs", "spaces"] }),
-        queryClient.invalidateQueries({ queryKey: ["docs", "pages", id] }),
-      ]);
-      if (currentSpace?.id === id || spaceParam === id) setLocation(null, null);
+      const remaining = spaceList.filter((space) => space.id !== id);
+      queryClient.setQueryData<DocSpace[]>(["docs", "spaces"], remaining);
+      queryClient.removeQueries({ queryKey: ["docs", "pages", id] });
+      await queryClient.invalidateQueries({ queryKey: ["docs", "spaces"] });
+      if (currentSpace?.id === id || spaceParam === id) setLocation(remaining[0]?.id ?? null, null);
     } catch (e) {
       showToast({ kind: "error", title: apiErrorMessage(e, t("docs.spaceDeleteFailed")) });
     } finally {
