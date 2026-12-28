@@ -1035,6 +1035,7 @@ function DocPageView({
               <div
                 ref={bodyRef}
                 className="jp-docs-body jp-richtext"
+                // biome-ignore lint/security/noDangerouslySetInnerHtml: anchors.html is built from allowlist-sanitized HTML.
                 dangerouslySetInnerHTML={{ __html: anchors.html }}
               />
             ) : (

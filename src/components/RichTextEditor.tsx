@@ -514,5 +514,11 @@ export function RichTextView({
   const safe = sanitizeRichText(html);
   if (!safe) return null;
   const output = mentions ? decorateMentionTokens(safe) : safe;
-  return <div className={cx("jp-richtext", className)} dangerouslySetInnerHTML={{ __html: output }} />;
+  return (
+    <div
+      className={cx("jp-richtext", className)}
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: allowed tags and attributes only after sanitizeRichText.
+      dangerouslySetInnerHTML={{ __html: output }}
+    />
+  );
 }
