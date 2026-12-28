@@ -377,3 +377,8 @@
 .jp-progress::-moz-progress-bar { background: var(--c-amber); }
 .jp-missing { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); margin: 0; padding: 0; list-style: none; }
 .jp-missing .jp-textbtn { display: inline-flex; align-items: center; gap: 4px; min-height: var(--tap); }
+
+/* Avatar/logo upload controls in the profile and company editors. */
+.jp-profile-avatar-field { display: grid; gap: 6px; flex: 1; min-width: 0; }
+.jp-profile-avatar-label { display: inline-flex; align-items: center; gap: 4px; }
+.jp-avatar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }

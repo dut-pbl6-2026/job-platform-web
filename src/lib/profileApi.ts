@@ -199,6 +199,20 @@ export async function updateMyProfile(payload: ProfileUpdate, userId: string): P
   }
 }
 
+/**
+ * POST /api/profiles/me/avatar — multipart field "file" (PNG/JPEG/WebP, max 2 MB).
+ * The server stores the image and returns the new public avatar URL.
+ */
+export async function uploadAvatar(file: File): Promise<string> {
+  const form = new FormData();
+  form.append("file", file, file.name);
+  const { data } = await api.post(`${P}/me/avatar`, form, { timeout: 60_000 });
+  const body = unwrap<Record<string, unknown>>(data);
+  const url = pickStr(body, "avatarUrl", "avatar_url");
+  if (!url) throw new Error("The avatar upload returned no URL.");
+  return url;
+}
+
 export async function addSkill(userId: string, skill: Omit<Skill, "id">): Promise<Skill> {
   try {
     const { data } = await api.post(`${P}/skills`, {

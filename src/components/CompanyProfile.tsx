@@ -15,13 +15,16 @@ const PAGE_SIZE = 20;
 export function CompanyLogo({
   name,
   logoUrl,
+  previewUrl,
   size = "lg",
 }: {
   name: string;
   logoUrl?: string | null;
+  /** Local object URL of a logo picked in the editor, shown before it is uploaded. */
+  previewUrl?: string | null;
   size?: "sm" | "lg";
 }) {
-  const logo = safeHttpUrl(logoUrl);
+  const logo = previewUrl ?? safeHttpUrl(logoUrl);
   const className = size === "sm" ? "jp-company-logo jp-company-logo--sm" : "jp-company-logo jp-cprofile-logo";
   return (
     <span className={className} aria-hidden="true">

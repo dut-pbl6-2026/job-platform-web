@@ -442,7 +442,8 @@ a.jp-dash-tile:hover {
 
 .jp-dash-tile-value.is-text { font-size: 15px; line-height: 1.6; }
 
-/* Recruiter dashboard: KPI cards, recent-jobs list, shortcuts, company card and the chart row. */
+/* Recruiter dashboard: four analytics cards, a daily trend area chart, a status donut and three
+   smaller charts (jobs by applications, AI score distribution, upcoming interviews by mode). */
 .jp-rdash { display: grid; gap: var(--sp-4); }
 .jp-rdash > .jp-alert { margin: 0; }
 
@@ -484,9 +485,9 @@ a.jp-rdash-kpi:focus-visible { outline-offset: 2px; }
   color: var(--c-link);
 }
 .jp-rdash-kpi.is-open .jp-rdash-kpi-icon { background: var(--c-success-soft); color: var(--c-success-ink); }
-.jp-rdash-kpi.is-closed .jp-rdash-kpi-icon { background: var(--c-ground); color: var(--c-muted); }
-.jp-rdash-kpi.is-total .jp-rdash-kpi-icon { background: var(--c-info-soft); color: var(--c-link); }
 .jp-rdash-kpi.is-apps .jp-rdash-kpi-icon { background: var(--c-warning-soft); color: var(--c-warning-ink); }
+.jp-rdash-kpi.is-score .jp-rdash-kpi-icon { background: var(--c-info-soft); color: var(--c-link); }
+.jp-rdash-kpi.is-interviews .jp-rdash-kpi-icon { background: var(--c-info-soft); color: var(--c-link); }
 .jp-rdash-kpi-value {
   font-size: 32px;
   line-height: 1.05;
@@ -494,6 +495,7 @@ a.jp-rdash-kpi:focus-visible { outline-offset: 2px; }
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
+.jp-rdash-kpi-unit { margin-left: 3px; font-size: 15px; font-weight: 700; letter-spacing: 0; color: var(--c-muted); }
 .jp-rdash-kpi-sub {
   min-height: 19px;
   font-size: 12.5px;
@@ -505,128 +507,88 @@ a.jp-rdash-kpi:focus-visible { outline-offset: 2px; }
 
 .jp-rdash-main {
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(290px, 1fr);
+  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
   gap: var(--sp-4);
-  align-items: start;
+  align-items: stretch;
 }
-.jp-rdash-main > .jp-panel { min-width: 0; }
-.jp-rdash-side { display: grid; gap: var(--sp-4); min-width: 0; }
-
-/* Recent jobs: one calm row per job. */
-.jp-rdash-jobs { list-style: none; margin: 0; padding: 0; }
-.jp-rdash-job {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto 28px;
-  align-items: center;
-  gap: var(--sp-3);
-  padding: 11px var(--sp-2);
-  border-top: 1px solid var(--c-row-rule);
-  border-radius: var(--radius-control);
-  transition: background-color 0.12s ease;
-}
-.jp-rdash-job:first-child { border-top: 0; }
-.jp-rdash-job:hover { background: var(--c-hover); }
-.jp-rdash-job-main { display: grid; gap: 2px; min-width: 0; }
-.jp-rdash-job-title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--c-ink);
-  font-weight: 700;
-  text-decoration: none;
-}
-.jp-rdash-job-title:hover { color: var(--c-link); text-decoration: underline; text-underline-offset: 3px; }
-.jp-rdash-job-meta {
-  font-size: 12.5px;
-  color: var(--c-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.jp-rdash-job-apps {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--c-info-soft);
-  border: 1px solid var(--c-info-line);
-  color: var(--c-link);
-  font-size: 12.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.jp-rdash-job-apps.is-zero { background: var(--c-ground); border-color: var(--c-rule); color: var(--c-muted); }
-.jp-rdash-job-go {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  color: var(--c-muted);
-}
-.jp-rdash-job-go:hover { background: var(--c-surface); color: var(--c-link); }
-
-/* Shortcuts with a tinted icon chip. */
-.jp-rdash-quick { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.jp-rdash-quick a {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  min-height: 42px;
-  padding: 4px var(--sp-2) 4px var(--sp-1);
-  border-radius: var(--radius-control);
-  color: var(--c-ink);
-  font-weight: 600;
-  font-size: 14px;
-  text-decoration: none;
-}
-.jp-rdash-quick a:hover { background: var(--c-hover); text-decoration: none; }
-.jp-rdash-quick-icon {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  border-radius: 8px;
-  background: var(--c-ground);
-  color: var(--c-link);
-}
-.jp-rdash-quick a:hover .jp-rdash-quick-icon { background: var(--c-info-soft); }
-.jp-rdash-quick-text { flex: 1; min-width: 0; }
-.jp-rdash-quick a > .jp-icon:last-child { color: var(--c-muted); }
-
-/* Company card. */
-.jp-rdash-company { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
-.jp-rdash-company-body { display: grid; gap: 2px; min-width: 0; }
-.jp-rdash-company-name { margin: 0; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
-.jp-rdash-company-meta { margin: 0; font-size: 12.5px; }
-.jp-rdash-company-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2) var(--sp-4);
-  margin-top: var(--sp-3);
-  padding-top: var(--sp-3);
-  border-top: 1px solid var(--c-row-rule);
-  font-size: 13.5px;
-  font-weight: 600;
-}
-
-/* Charts row. */
+.jp-rdash-main > .jp-panel,
+.jp-rdash-charts > .jp-panel { min-width: 0; height: 100%; }
 .jp-rdash-charts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--sp-4);
   align-items: stretch;
 }
-.jp-rdash-charts > .jp-panel { min-width: 0; height: 100%; }
+.jp-rdash-note { font-size: 12.5px; font-weight: 500; color: var(--c-muted); }
+
+/* Area/line chart */
+.jp-rd-chart { width: 100%; }
+.jp-rd-svg { width: 100%; height: auto; display: block; }
+.jp-rd-grid { stroke: var(--c-row-rule); stroke-width: 1; stroke-dasharray: 3 4; }
+.jp-rd-axis { fill: var(--c-muted); font-size: 10.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.jp-rd-pointval { fill: var(--c-ink); font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.jp-rd-line { fill: none; stroke: var(--c-navy); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.jp-rd-dot { fill: var(--c-surface); stroke: var(--c-navy); stroke-width: 2.2; }
+.jp-rd-dot.is-empty { fill: var(--c-rule); stroke: var(--c-rule); }
+.jp-rd-dot.is-today { fill: var(--c-amber); stroke: var(--c-amber); }
+
+/* Vertical columns (score distribution) */
+.jp-rd-cols {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+  height: 188px;
+  align-items: stretch;
+}
+.jp-rd-col {
+  display: grid;
+  grid-template-rows: 18px minmax(0, 1fr) 18px;
+  gap: 6px;
+  min-width: 0;
+  text-align: center;
+}
+.jp-rd-col-value { font-size: 12px; font-weight: 700; color: var(--c-ink); font-variant-numeric: tabular-nums; }
+.jp-rd-col-track {
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--c-ground);
+}
+.jp-rd-col-fill {
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(180deg, var(--c-navy) 0%, var(--c-navy-strong) 100%);
+}
+.jp-rd-col-label { font-size: 11.5px; color: var(--c-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Interviews: one proportion bar with a legend */
+.jp-rd-interviews { display: grid; gap: var(--sp-3); align-content: start; }
+.jp-rd-interviews-head { display: flex; align-items: baseline; gap: 8px; }
+.jp-rd-interviews-head strong {
+  font-size: 34px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.jp-rd-interviews-head span { font-size: 13px; }
+.jp-rd-stack { display: flex; height: 14px; overflow: hidden; border-radius: 999px; background: var(--c-rule); }
+.jp-rd-stack span { display: block; height: 100%; }
+.jp-rd-stack span + span { border-left: 2px solid var(--c-surface); }
+.jp-rd-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; color: var(--c-muted); }
+.jp-rd-legend li { display: flex; align-items: center; gap: 8px; }
+.jp-rd-legend i { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.jp-rd-legend strong { margin-left: auto; color: var(--c-ink); font-variant-numeric: tabular-nums; }
+.jp-rd-foot { margin: 0; font-size: 12.5px; }
 
 @media (max-width: 1199px) {
   .jp-rdash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .jp-rdash-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 1099px) {
   .jp-rdash-main { grid-template-columns: minmax(0, 1fr); }
-  .jp-rdash-side { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .jp-rdash-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 899px) {
   .jp-rdash-charts { grid-template-columns: minmax(0, 1fr); }
@@ -636,9 +598,4 @@ a.jp-rdash-kpi:focus-visible { outline-offset: 2px; }
   .jp-rdash-kpi { padding: 14px 16px; }
   .jp-rdash-kpi-value { font-size: 26px; }
   .jp-rdash-kpi-sub { white-space: normal; }
-  .jp-rdash-side { grid-template-columns: minmax(0, 1fr); }
-  .jp-rdash-job { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
-  .jp-rdash-job-apps { grid-column: 1; grid-row: 2; justify-self: start; }
-  .jp-rdash-job > .jp-status { grid-column: 2; grid-row: 1; justify-self: end; }
-  .jp-rdash-job-go { display: none; }
 }

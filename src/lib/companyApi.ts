@@ -126,6 +126,20 @@ export async function fetchMyCompany(companyId?: string | null): Promise<MyCompa
   }
 }
 
+/**
+ * POST /api/companies/{id}/logo — multipart field "file" (PNG/JPEG/WebP, max 2 MB), Company Admin
+ * only. The server stores the logo and returns the new public URL.
+ */
+export async function uploadCompanyLogo(id: string, file: File): Promise<string> {
+  const form = new FormData();
+  form.append("file", file, file.name);
+  const { data } = await api.post(`/companies/${encodeURIComponent(id)}/logo`, form, { timeout: 60_000 });
+  const body = unwrap<Record<string, unknown>>(data);
+  const url = pickStr(body, "logoUrl", "logo_url");
+  if (!url) throw new Error("The logo upload returned no URL.");
+  return url;
+}
+
 /** job-svc PUT /api/companies/{id} — Company Admin only on the backend. */
 export async function updateCompany(id: string, input: CompanyUpdate): Promise<void> {
   await api.put(`/companies/${encodeURIComponent(id)}`, {

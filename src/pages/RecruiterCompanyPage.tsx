@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
@@ -7,10 +7,22 @@ import { InviteCodesPanel } from "../components/InviteCodesPanel";
 import { JoinRequestsPanel } from "../components/JoinRequestsPanel";
 import { Tabs } from "../components/Tabs";
 import { RecruiterShell } from "../components/RecruiterShell";
-import { Alert, Button, ButtonLink, EmptyState, Field, Input, Panel, SkeletonBlock, Textarea } from "../components/ui";
+import {
+  Alert,
+  Button,
+  ButtonLink,
+  EmptyState,
+  Field,
+  Icon,
+  Input,
+  Panel,
+  SkeletonBlock,
+  Textarea,
+} from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { fetchMyCompany, updateCompany } from "../lib/companyApi";
+import { fetchMyCompany, updateCompany, uploadCompanyLogo } from "../lib/companyApi";
+import { IMAGE_ACCEPT, IMAGE_MAX_KB, isSupportedImage, prepareLogoImage } from "../lib/imageUpload";
 import { refreshJobListsLater } from "../lib/forgetJob";
 import { apiErrorMessage, loadErrorMessage } from "../lib/http";
 import { safeHttpUrl } from "../lib/safeUrl";
@@ -213,9 +225,44 @@ function CompanyEditor({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverErr, setServerErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [logoErr, setLogoErr] = useState<string | null>(null);
+  const logoInput = useRef<HTMLInputElement>(null);
+
+  useEffect(
+    () => () => {
+      if (logoPreview) URL.revokeObjectURL(logoPreview);
+    },
+    [logoPreview],
+  );
 
   function set<K extends keyof Form>(key: K, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
+  }
+
+  function pickLogo(file: File | null) {
+    if (!file) return;
+    if (!isSupportedImage(file)) {
+      setLogoErr(t("company.logoTypeInvalid"));
+      return;
+    }
+    setLogoErr(null);
+    setLogoFile(file);
+    setLogoPreview((old) => {
+      if (old) URL.revokeObjectURL(old);
+      return URL.createObjectURL(file);
+    });
+  }
+
+  function clearLogo() {
+    setLogoErr(null);
+    setLogoFile(null);
+    setLogoPreview((old) => {
+      if (old) URL.revokeObjectURL(old);
+      return null;
+    });
+    setForm((f) => ({ ...f, logoUrl: "" }));
   }
 
   async function save(e: FormEvent) {
@@ -229,18 +276,40 @@ function CompanyEditor({
 
     setSaving(true);
     setServerErr(null);
-    const payload: CompanyUpdate = {
-      name: form.name.trim(),
-      taxCode: form.taxCode.trim(),
-      logoUrl: form.logoUrl.trim(),
-      website: form.website.trim(),
-      description: form.description.trim(),
-      address: form.address.trim(),
-      industry: form.industry.trim(),
-      size: form.size.trim(),
-    };
+    setLogoErr(null);
     try {
+      let logoUrl = form.logoUrl.trim();
+      if (logoFile) {
+        try {
+          logoUrl = await uploadCompanyLogo(company.id, await prepareLogoImage(logoFile));
+        } catch (uploadError) {
+          const code = uploadError instanceof Error ? uploadError.message : "";
+          setLogoErr(
+            code === "type"
+              ? t("company.logoTypeInvalid")
+              : code === "size"
+                ? t("company.logoTooBig", { kb: IMAGE_MAX_KB })
+                : apiErrorMessage(uploadError, t("company.logoUploadFailed")),
+          );
+          return;
+        }
+      }
+      const payload: CompanyUpdate = {
+        name: form.name.trim(),
+        taxCode: form.taxCode.trim(),
+        logoUrl,
+        website: form.website.trim(),
+        description: form.description.trim(),
+        address: form.address.trim(),
+        industry: form.industry.trim(),
+        size: form.size.trim(),
+      };
       await updateCompany(company.id, payload);
+      setLogoFile(null);
+      setLogoPreview((old) => {
+        if (old) URL.revokeObjectURL(old);
+        return null;
+      });
       await onSaved();
     } catch (ex) {
       // Keep every field the user typed; only the message appears under the form.
@@ -286,16 +355,46 @@ function CompanyEditor({
           >
             <Input value={form.address} maxLength={LIMITS.address} onChange={(e) => set("address", e.target.value)} />
           </Field>
-          <Field
-            id="company-logo"
-            label={t("company.logoUrl")}
-            optional
-            className="jp-field--wide"
-            error={errors.logoUrl}
-            hint={t("company.logoHint")}
-          >
-            <Input value={form.logoUrl} maxLength={LIMITS.logoUrl} onChange={(e) => set("logoUrl", e.target.value)} />
-          </Field>
+          <div className="jp-field jp-field--wide">
+            <span className="jp-label jp-profile-avatar-label">
+              {t("company.logoLabel")} <span className="jp-optional">{t("common.optional")}</span>
+            </span>
+            <div className="jp-avatar-actions">
+              <Button
+                type="button"
+                variant="secondary"
+                icon="upload"
+                disabled={saving}
+                onClick={() => logoInput.current?.click()}
+              >
+                {t("company.logoUpload")}
+              </Button>
+              {(logoPreview || form.logoUrl.trim()) && (
+                <Button type="button" variant="ghost" icon="trash" disabled={saving} onClick={clearLogo}>
+                  {t("company.logoRemove")}
+                </Button>
+              )}
+              <input
+                ref={logoInput}
+                id="company-logo-file"
+                className="jp-sr-only"
+                type="file"
+                accept={IMAGE_ACCEPT}
+                tabIndex={-1}
+                onChange={(e) => {
+                  pickLogo(e.target.files?.[0] ?? null);
+                  e.target.value = "";
+                }}
+              />
+            </div>
+            <p className="jp-hint">{t("company.logoUploadHint", { kb: IMAGE_MAX_KB })}</p>
+            {logoErr && (
+              <p className="jp-error" role="alert">
+                <Icon name="alert" size={16} />
+                {logoErr}
+              </p>
+            )}
+          </div>
           <Field
             id="company-website"
             label={t("company.website")}
@@ -329,7 +428,11 @@ function CompanyEditor({
       <aside className="jp-cprofile-side">
         <Panel title={t("company.previewTitle")}>
           <div className="jp-cprofile-preview">
-            <CompanyLogo name={form.name.trim() || company.name} logoUrl={form.logoUrl.trim() || null} />
+            <CompanyLogo
+              name={form.name.trim() || company.name}
+              logoUrl={form.logoUrl.trim() || null}
+              previewUrl={logoPreview}
+            />
             <div className="jp-cprofile-preview-body">
               <p className="jp-cprofile-preview-name">{form.name.trim() || t("company.name")}</p>
               <p className="jp-muted jp-cprofile-preview-meta">{previewMeta || t("company.noFacts")}</p>

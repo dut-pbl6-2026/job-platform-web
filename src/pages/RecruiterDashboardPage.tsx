@@ -2,51 +2,32 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { RecruiterShell } from "../components/RecruiterShell";
-import {
-  ActivityBars,
-  Alert,
-  ButtonLink,
-  Donut,
-  EmptyState,
-  Icon,
-  Panel,
-  SkeletonRows,
-  StatusMark,
-  cx,
-} from "../components/ui";
-import { useAuth } from "../contexts/AuthContext";
+import { AreaChart, ColumnChart, StackedBar } from "../components/DashboardCharts";
+import { Alert, ButtonLink, Donut, Icon, Panel } from "../components/ui";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { fetchApplicationsByJob } from "../lib/applicationsApi";
-import { fetchMyCompany } from "../lib/companyApi";
-import { formatDate } from "../lib/dates";
 import { loadErrorMessage } from "../lib/http";
-import { companyInitials, fetchRecruiterJobs, type RecruiterJobStatus } from "../lib/jobsApi";
-import { jobStatusLabel } from "../lib/labels";
-import { safeHttpUrl } from "../lib/safeUrl";
+import { listInterviews } from "../lib/engagementApi";
+import { fetchRecruiterJobs, type RecruiterJobStatus } from "../lib/jobsApi";
 import { KNOWN_APPLICATION_STATUSES, STATUS_LABEL, type ApplicationStatus } from "../types/application";
 
 const COUNT_TILES: {
   status: RecruiterJobStatus;
   labelKey: "recruiter.dashboard.tiles.active" | "recruiter.dashboard.tiles.closed";
-  subKey: "recruiter.dashboard.tiles.activeSub" | "recruiter.dashboard.tiles.closedSub";
   icon: "briefcase" | "checkCircle";
   tone: "is-open" | "is-closed";
 }[] = [
-  {
-    status: "Active",
-    labelKey: "recruiter.dashboard.tiles.active",
-    subKey: "recruiter.dashboard.tiles.activeSub",
-    icon: "briefcase",
-    tone: "is-open",
-  },
-  {
-    status: "Closed",
-    labelKey: "recruiter.dashboard.tiles.closed",
-    subKey: "recruiter.dashboard.tiles.closedSub",
-    icon: "checkCircle",
-    tone: "is-closed",
-  },
+  { status: "Active", labelKey: "recruiter.dashboard.tiles.active", icon: "briefcase", tone: "is-open" },
+  { status: "Closed", labelKey: "recruiter.dashboard.tiles.closed", icon: "checkCircle", tone: "is-closed" },
 ];
+
+const SCORE_BUCKET_KEYS = [
+  "recruiter.dashboard.scoreBuckets.b0",
+  "recruiter.dashboard.scoreBuckets.b1",
+  "recruiter.dashboard.scoreBuckets.b2",
+  "recruiter.dashboard.scoreBuckets.b3",
+  "recruiter.dashboard.scoreBuckets.b4",
+] as const;
 
 const STATUS_COLORS: Record<ApplicationStatus, string> = {
   pending: "var(--c-amber)",
@@ -57,19 +38,19 @@ const STATUS_COLORS: Record<ApplicationStatus, string> = {
   cancelled: "var(--c-muted)",
 };
 
-/** How many jobs the dashboard reads applications for (KPI, status mix and seven-day activity). */
+/** How many jobs the analytics read applications for. */
 const TRACKED_JOBS = 30;
-/** How many recent jobs the list and the per-job chart show. */
-const RECENT_JOBS = 8;
+/** Days shown in the daily application trend. */
+const TREND_DAYS = 14;
 
 /**
- * The recruiter overview: four headline numbers, the recent jobs with their applicant counts, quick
- * links and the company card, then the three charts (status mix, seven-day activity, applications per
- * job). Everything comes from the existing job and application endpoints; no table, no invented figures.
+ * The recruiter analytics: four headline numbers and five charts (daily trend, status mix, jobs by
+ * applications, AI score distribution and upcoming interviews by mode). Every number comes from
+ * the job, application and interview endpoints; there are no navigation shortcuts (the sidebar has
+ * them) and no recent-jobs list (the jobs screen has it).
  */
 export default function RecruiterDashboardPage() {
   const { t } = useTranslation();
-  const { user } = useAuth();
   useDocumentTitle(t("recruiter.documentTitles.dashboard"));
 
   const counts = useQueries({
@@ -79,20 +60,18 @@ export default function RecruiterDashboardPage() {
       staleTime: 0,
     })),
   });
-  const recent = useQuery({
+  const jobsQuery = useQuery({
     queryKey: ["recruiter", "jobs", "recent"],
     queryFn: () => fetchRecruiterJobs({ page: 1, size: 50 }),
     staleTime: 0,
   });
-  const company = useQuery({
-    queryKey: ["company", "mine", user?.id],
-    queryFn: () => fetchMyCompany(user?.companyId),
-    staleTime: 5 * 60_000,
+  const interviewsQuery = useQuery({
+    queryKey: ["recruiter", "interviews", "all"],
+    queryFn: () => listInterviews(),
+    staleTime: 0,
   });
 
-  const jobs = recent.data?.items ?? [];
-  const trackedJobs = jobs.slice(0, TRACKED_JOBS);
-  const recentJobs = jobs.slice(0, RECENT_JOBS);
+  const trackedJobs = (jobsQuery.data?.items ?? []).slice(0, TRACKED_JOBS);
   const applicants = useQueries({
     queries: trackedJobs.map((job) => ({
       queryKey: ["recruiter", "applications", "list", job.id],
@@ -102,12 +81,10 @@ export default function RecruiterDashboardPage() {
   });
 
   const countError = counts.find((q) => q.isError);
-  const totalJobs = counts[0].data && counts[1].data ? counts[0].data.total + counts[1].data.total : null;
-
   const appStat = new Map(trackedJobs.map((job, index) => [job.id, applicants[index]]));
   const applications = applicants.flatMap((a) => a.data?.items ?? []);
-  const appsLoading = applicants.some((a) => a.isPending) || recent.isPending;
-  const appsFailed = applicants.some((a) => a.isError) || recent.isError;
+  const appsLoading = applicants.some((a) => a.isPending) || jobsQuery.isPending;
+  const appsFailed = applicants.some((a) => a.isError) || jobsQuery.isError;
   const totalApplications =
     appsFailed || appsLoading
       ? null
@@ -122,37 +99,84 @@ export default function RecruiterDashboardPage() {
   );
   const statusTotal = applications.length;
 
-  const chartJobs = recentJobs
+  // Daily applications over the last 14 local calendar days, oldest first.
+  const trend = Array.from({ length: TREND_DAYS }, (_, index) => {
+    const day = new Date();
+    day.setHours(0, 0, 0, 0);
+    day.setDate(day.getDate() - (TREND_DAYS - 1 - index));
+    const next = new Date(day);
+    next.setDate(day.getDate() + 1);
+    const value = applications.filter((a) => {
+      const at = new Date(a.createdAt).getTime();
+      return at >= day.getTime() && at < next.getTime();
+    }).length;
+    return { label: day.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" }), value };
+  });
+  const newLast7Days = trend.slice(-7).reduce((sum, point) => sum + point.value, 0);
+
+  // AI match scores: average and 20-point buckets.
+  const scores = applications
+    .map((a) => a.score)
+    .filter((score): score is number => typeof score === "number" && Number.isFinite(score));
+  const averageScore =
+    scores.length > 0 ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length) : null;
+  const bucketCounts = [0, 0, 0, 0, 0];
+  for (const score of scores) {
+    const bucket = Math.min(4, Math.max(0, Math.floor(score / 20)));
+    bucketCounts[bucket] += 1;
+  }
+  const scoreBuckets = SCORE_BUCKET_KEYS.map((key, index) => ({ label: t(key), value: bucketCounts[index] }));
+
+  // Top jobs by applications.
+  const chartJobs = trackedJobs
     .map((job) => ({ job, count: appStat.get(job.id)?.data?.total ?? 0 }))
+    .filter((entry) => entry.count > 0)
     .sort((a, b) => b.count - a.count)
     .slice(0, 5);
   const maxChart = Math.max(1, ...chartJobs.map((entry) => entry.count));
-  const hasApplicants = recentJobs.some((job) => (appStat.get(job.id)?.data?.total ?? 0) > 0);
-  const isCompanyAdmin = company.data?.isCompanyAdmin === true;
 
-  // Seven local calendar days, oldest first; the labels are the Vietnamese weekday short names.
-  const activity = Array.from({ length: 7 }, (_, index) => {
-    const day = new Date();
-    day.setHours(0, 0, 0, 0);
-    day.setDate(day.getDate() - (6 - index));
-    const key = day.toDateString();
-    return {
-      label: day.toLocaleDateString("vi-VN", { weekday: "short" }),
-      value: applications.filter((a) => new Date(a.createdAt).toDateString() === key).length,
-    };
-  });
+  // Upcoming scheduled interviews by mode.
+  const now = Date.now();
+  const allInterviews = interviewsQuery.data ?? [];
+  const upcoming = allInterviews.filter(
+    (interview) => interview.status === "scheduled" && new Date(interview.startsAtUtc).getTime() >= now,
+  );
+  const cancelledInterviews = allInterviews.filter((interview) => interview.status === "cancelled").length;
+  const interviewModes = [
+    {
+      key: "online",
+      label: t("recruiter.interview.modeOnline"),
+      color: "var(--c-navy)",
+      value: upcoming.filter((interview) => interview.mode === "online").length,
+    },
+    {
+      key: "onsite",
+      label: t("recruiter.interview.modeOnsite"),
+      color: "var(--c-amber)",
+      value: upcoming.filter((interview) => interview.mode === "onsite").length,
+    },
+    {
+      key: "phone",
+      label: t("recruiter.interview.modePhone"),
+      color: "var(--c-navy-line)",
+      value: upcoming.filter((interview) => interview.mode === "phone").length,
+    },
+  ];
 
-  // One placeholder convention for every metric: "—" when the count failed, "…" while loading.
+  // One placeholder convention for every metric: "—" when it failed, "…" while loading.
   const metricText = (value: number | null | undefined, failed: boolean) =>
     failed ? "—" : value == null ? "…" : value.toLocaleString("vi-VN");
-  const pendingSub = appsFailed
-    ? "—"
-    : appsLoading
-      ? "…"
-      : t("recruiter.dashboard.tiles.applicantsSub", { count: statusCounts.pending });
 
-  const myCompany = company.data?.company;
-  const companyLogo = safeHttpUrl(myCompany?.logoUrl);
+  const interviewValue = interviewsQuery.isError
+    ? "—"
+    : interviewsQuery.isPending
+      ? "…"
+      : upcoming.length.toLocaleString("vi-VN");
+  const interviewSub = interviewsQuery.isError
+    ? "—"
+    : interviewsQuery.isPending
+      ? "…"
+      : t("recruiter.dashboard.tiles.interviewsSub", { count: cancelledInterviews });
 
   return (
     <RecruiterShell
@@ -175,36 +199,18 @@ export default function RecruiterDashboardPage() {
         )}
 
         <section className="jp-rdash-kpis" aria-label={t("recruiter.dashboard.tilesLabel")}>
-          {COUNT_TILES.map((tile, index) => {
-            const q = counts[index];
-            return (
-              <Link
-                key={tile.status}
-                to={`/recruiter/jobs?status=${tile.status}`}
-                className={cx("jp-rdash-kpi", tile.tone)}
-              >
-                <span className="jp-rdash-kpi-top">
-                  <span className="jp-rdash-kpi-label">{t(tile.labelKey)}</span>
-                  <span className="jp-rdash-kpi-icon" aria-hidden="true">
-                    <Icon name={tile.icon} size={19} />
-                  </span>
-                </span>
-                <strong className="jp-rdash-kpi-value">{metricText(q.data?.total, q.isError)}</strong>
-                <span className="jp-rdash-kpi-sub">{t(tile.subKey)}</span>
-              </Link>
-            );
-          })}
-          <div className="jp-rdash-kpi is-total">
+          <Link to="/recruiter/jobs?status=Active" className="jp-rdash-kpi is-open">
             <span className="jp-rdash-kpi-top">
-              <span className="jp-rdash-kpi-label">{t("recruiter.dashboard.tiles.total")}</span>
+              <span className="jp-rdash-kpi-label">{t("recruiter.dashboard.tiles.active")}</span>
               <span className="jp-rdash-kpi-icon" aria-hidden="true">
-                <Icon name="file" size={19} />
+                <Icon name="briefcase" size={19} />
               </span>
             </span>
-            <strong className="jp-rdash-kpi-value">{metricText(totalJobs, Boolean(countError))}</strong>
-            <span className="jp-rdash-kpi-sub">{t("recruiter.dashboard.tiles.totalSub")}</span>
-          </div>
-          <div className="jp-rdash-kpi is-apps">
+            <strong className="jp-rdash-kpi-value">{metricText(counts[0].data?.total, counts[0].isError)}</strong>
+            <span className="jp-rdash-kpi-sub">{t("recruiter.dashboard.tiles.activeSub")}</span>
+          </Link>
+
+          <Link to="/recruiter/candidates" className="jp-rdash-kpi is-apps">
             <span className="jp-rdash-kpi-top">
               <span className="jp-rdash-kpi-label">{t("recruiter.dashboard.tiles.applicants")}</span>
               <span className="jp-rdash-kpi-icon" aria-hidden="true">
@@ -212,175 +218,68 @@ export default function RecruiterDashboardPage() {
               </span>
             </span>
             <strong className="jp-rdash-kpi-value">{metricText(totalApplications, appsFailed)}</strong>
-            <span className="jp-rdash-kpi-sub">{pendingSub}</span>
+            <span className="jp-rdash-kpi-sub">
+              {appsFailed
+                ? "—"
+                : appsLoading
+                  ? "…"
+                  : t("recruiter.dashboard.tiles.applicantsSub", { count: newLast7Days })}
+            </span>
+          </Link>
+
+          <div className="jp-rdash-kpi is-score">
+            <span className="jp-rdash-kpi-top">
+              <span className="jp-rdash-kpi-label">{t("recruiter.dashboard.tiles.avgScore")}</span>
+              <span className="jp-rdash-kpi-icon" aria-hidden="true">
+                <Icon name="chart" size={19} />
+              </span>
+            </span>
+            <strong className="jp-rdash-kpi-value">
+              {metricText(averageScore, appsFailed)}
+              {averageScore !== null && !appsFailed && <span className="jp-rdash-kpi-unit">/100</span>}
+            </strong>
+            <span className="jp-rdash-kpi-sub">
+              {appsFailed
+                ? "—"
+                : appsLoading
+                  ? "…"
+                  : t("recruiter.dashboard.tiles.avgScoreSub", { count: scores.length })}
+            </span>
+          </div>
+
+          <div className="jp-rdash-kpi is-interviews">
+            <span className="jp-rdash-kpi-top">
+              <span className="jp-rdash-kpi-label">{t("recruiter.dashboard.tiles.interviews")}</span>
+              <span className="jp-rdash-kpi-icon" aria-hidden="true">
+                <Icon name="calendar" size={19} />
+              </span>
+            </span>
+            <strong className="jp-rdash-kpi-value">{interviewValue}</strong>
+            <span className="jp-rdash-kpi-sub">{interviewSub}</span>
           </div>
         </section>
 
         <div className="jp-rdash-main">
           <Panel
-            title={t("recruiter.dashboard.recent")}
-            actions={
-              <Link className="jp-link" to="/recruiter/jobs">
-                {t("recruiter.dashboard.viewAll")}
-              </Link>
-            }
+            title={t("recruiter.dashboard.trendTitle")}
+            actions={<span className="jp-rdash-note">{t("recruiter.dashboard.trendRange")}</span>}
           >
-            {recent.isPending && <SkeletonRows rows={3} label={t("recruiter.dashboard.loadingRecent")} />}
-            {recent.isError && (
-              <Alert tone="error">{loadErrorMessage(recent.error, t("recruiter.dashboard.recentWhat"))}</Alert>
+            {jobsQuery.isPending && <p className="jp-muted">{t("recruiter.dashboard.loadingRecent")}</p>}
+            {jobsQuery.isError && (
+              <Alert tone="error">{loadErrorMessage(jobsQuery.error, t("recruiter.dashboard.recentWhat"))}</Alert>
             )}
-            {recent.data && recentJobs.length === 0 && <EmptyState title={t("recruiter.dashboard.empty")} />}
-            {recentJobs.length > 0 && (
-              <ul className="jp-rdash-jobs">
-                {recentJobs.map((job) => {
-                  const a = appStat.get(job.id);
-                  const count = a?.data?.total;
-                  const meta = [formatDate(job.createdAt), job.location].filter(Boolean).join(" · ");
-                  return (
-                    <li key={job.id} className="jp-rdash-job">
-                      <div className="jp-rdash-job-main">
-                        <Link className="jp-rdash-job-title" to={`/recruiter/jobs/${job.id}/applications`}>
-                          {job.title}
-                        </Link>
-                        {meta && <span className="jp-rdash-job-meta">{meta}</span>}
-                      </div>
-                      <span className={cx("jp-rdash-job-apps", count === 0 && "is-zero")}>
-                        {a?.isError
-                          ? t("recruiter.dashboard.applicantsFailed")
-                          : count == null
-                            ? "…"
-                            : t("recruiter.dashboard.applicantsCount", { count })}
-                      </span>
-                      <StatusMark tone={job.status === "closed" ? "neutral" : "success"}>
-                        {jobStatusLabel(job.status)}
-                      </StatusMark>
-                      <Link
-                        className="jp-rdash-job-go"
-                        to={`/recruiter/jobs/${job.id}/applications`}
-                        aria-label={t("recruiter.dashboard.openApplicants", { title: job.title })}
-                      >
-                        <Icon name="chevronRight" size={16} />
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+            {jobsQuery.data && <AreaChart points={trend} label={t("recruiter.dashboard.trendTitle")} />}
           </Panel>
 
-          <div className="jp-rdash-side">
-            <Panel title={t("recruiter.dashboard.quickTitle")}>
-              <ul className="jp-rdash-quick">
-                <li>
-                  <Link to="/recruiter/jobs?new=1">
-                    <span className="jp-rdash-quick-icon" aria-hidden="true">
-                      <Icon name="plus" size={17} />
-                    </span>
-                    <span className="jp-rdash-quick-text">{t("recruiter.nav.post")}</span>
-                    <Icon name="chevronRight" size={16} />
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/recruiter/jobs">
-                    <span className="jp-rdash-quick-icon" aria-hidden="true">
-                      <Icon name="briefcase" size={17} />
-                    </span>
-                    <span className="jp-rdash-quick-text">{t("recruiter.nav.jobs")}</span>
-                    <Icon name="chevronRight" size={16} />
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/recruiter/candidates">
-                    <span className="jp-rdash-quick-icon" aria-hidden="true">
-                      <Icon name="kanban" size={17} />
-                    </span>
-                    <span className="jp-rdash-quick-text">{t("recruiter.nav.candidates")}</span>
-                    <Icon name="chevronRight" size={16} />
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/recruiter/interviews">
-                    <span className="jp-rdash-quick-icon" aria-hidden="true">
-                      <Icon name="calendar" size={17} />
-                    </span>
-                    <span className="jp-rdash-quick-text">{t("recruiter.nav.interviews")}</span>
-                    <Icon name="chevronRight" size={16} />
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/recruiter/company">
-                    <span className="jp-rdash-quick-icon" aria-hidden="true">
-                      <Icon name="building" size={17} />
-                    </span>
-                    <span className="jp-rdash-quick-text">{t("recruiter.nav.company")}</span>
-                    <Icon name="chevronRight" size={16} />
-                  </Link>
-                </li>
-                {isCompanyAdmin && (
-                  <>
-                    <li>
-                      <Link to="/recruiter/company?tab=invites">
-                        <span className="jp-rdash-quick-icon" aria-hidden="true">
-                          <Icon name="mail" size={17} />
-                        </span>
-                        <span className="jp-rdash-quick-text">{t("invite.navLabel")}</span>
-                        <Icon name="chevronRight" size={16} />
-                      </Link>
-                    </li>
-                    <li>
-                      <Link to="/recruiter/company?tab=requests">
-                        <span className="jp-rdash-quick-icon" aria-hidden="true">
-                          <Icon name="inbox" size={17} />
-                        </span>
-                        <span className="jp-rdash-quick-text">{t("joinRequest.admin.navLabel")}</span>
-                        <Icon name="chevronRight" size={16} />
-                      </Link>
-                    </li>
-                  </>
-                )}
-              </ul>
-            </Panel>
-
-            {myCompany && (
-              <Panel title={t("recruiter.dashboard.companyTitle")}>
-                <div className="jp-rdash-company">
-                  <span className="jp-company-logo jp-company-logo--sm" aria-hidden="true">
-                    {companyLogo ? (
-                      <img src={companyLogo} alt="" referrerPolicy="no-referrer" />
-                    ) : (
-                      companyInitials(myCompany.name)
-                    )}
-                  </span>
-                  <div className="jp-rdash-company-body">
-                    <p className="jp-rdash-company-name">{myCompany.name}</p>
-                    <p className="jp-muted jp-rdash-company-meta">
-                      {[myCompany.industry, myCompany.size, myCompany.address].filter(Boolean).join(" · ") ||
-                        t("company.noFacts")}
-                    </p>
-                  </div>
-                </div>
-                <div className="jp-rdash-company-links">
-                  <Link className="jp-link" to="/recruiter/company">
-                    {t("recruiter.dashboard.companyLink")}
-                  </Link>
-                  <Link className="jp-link" to={`/companies/${myCompany.id}`}>
-                    {t("recruiter.dashboard.viewPublicCompany")}
-                  </Link>
-                </div>
-              </Panel>
-            )}
-          </div>
-        </div>
-
-        <div className="jp-rdash-charts">
           <Panel title={t("recruiter.dashboard.statusTitle")}>
-            {applications.length === 0 ? (
+            {statusTotal === 0 ? (
               <p className="jp-muted">{t("recruiter.dashboard.statusEmpty")}</p>
             ) : (
               <Donut
                 label={t("recruiter.dashboard.statusTitle")}
                 centerValue={statusTotal.toLocaleString("vi-VN")}
                 centerLabel={t("recruiter.dashboard.statusCenter")}
+                size={164}
                 slices={KNOWN_APPLICATION_STATUSES.map((status) => ({
                   label: STATUS_LABEL[status],
                   value: statusCounts[status],
@@ -389,20 +288,11 @@ export default function RecruiterDashboardPage() {
               />
             )}
           </Panel>
+        </div>
 
-          <Panel title={t("recruiter.dashboard.activityTitle")}>
-            <ActivityBars points={activity} label={t("recruiter.dashboard.activityTitle")} />
-          </Panel>
-
-          <Panel
-            title={t("recruiter.dashboard.chartTitle")}
-            actions={
-              <Link className="jp-link" to="/recruiter/jobs">
-                {t("recruiter.dashboard.viewAll")}
-              </Link>
-            }
-          >
-            {recentJobs.length === 0 || !hasApplicants ? (
+        <div className="jp-rdash-charts">
+          <Panel title={t("recruiter.dashboard.chartTitle")}>
+            {chartJobs.length === 0 ? (
               <p className="jp-muted">{t("recruiter.dashboard.chartNoData")}</p>
             ) : (
               <div className="jp-bars">
@@ -413,9 +303,7 @@ export default function RecruiterDashboardPage() {
                         {job.title}
                       </Link>
                       <div className="jp-bar-track">
-                        {count > 0 && (
-                          <span className="jp-bar-fill" style={{ width: `${Math.round((count / maxChart) * 100)}%` }} />
-                        )}
+                        <span className="jp-bar-fill" style={{ width: `${Math.round((count / maxChart) * 100)}%` }} />
                       </div>
                     </div>
                     <span className="jp-bar-value">{count}</span>
@@ -423,6 +311,55 @@ export default function RecruiterDashboardPage() {
                 ))}
               </div>
             )}
+          </Panel>
+
+          <Panel
+            title={t("recruiter.dashboard.scoreDistTitle")}
+            actions={
+              <span className="jp-rdash-note">
+                {appsFailed ? "—" : appsLoading ? "…" : t("recruiter.dashboard.scoreDistSub", { count: scores.length })}
+              </span>
+            }
+          >
+            {scores.length === 0 ? (
+              <p className="jp-muted">{t("recruiter.dashboard.scoreDistEmpty")}</p>
+            ) : (
+              <ColumnChart points={scoreBuckets} label={t("recruiter.dashboard.scoreDistTitle")} />
+            )}
+          </Panel>
+
+          <Panel title={t("recruiter.dashboard.interviewsTitle")}>
+            {interviewsQuery.isPending && <p className="jp-muted">{t("common.loading")}</p>}
+            {interviewsQuery.isError && <p className="jp-muted">{t("recruiter.dashboard.interviewsFailed")}</p>}
+            {interviewsQuery.data &&
+              (upcoming.length === 0 && cancelledInterviews === 0 ? (
+                <p className="jp-muted">{t("recruiter.dashboard.interviewsEmpty")}</p>
+              ) : (
+                <div className="jp-rd-interviews">
+                  <div className="jp-rd-interviews-head">
+                    <strong>{upcoming.length}</strong>
+                    <span className="jp-muted">{t("recruiter.dashboard.interviewsUpcomingLabel")}</span>
+                  </div>
+                  <StackedBar segments={interviewModes} label={t("recruiter.dashboard.interviewsTitle")} />
+                  <ul className="jp-rd-legend">
+                    {interviewModes.map((mode) => (
+                      <li key={mode.key}>
+                        <i style={{ background: mode.color }} aria-hidden="true" />
+                        {mode.label}
+                        <strong>{mode.value}</strong>
+                      </li>
+                    ))}
+                  </ul>
+                  {upcoming.length === 0 && (
+                    <p className="jp-muted jp-rd-foot">{t("recruiter.dashboard.interviewsEmpty")}</p>
+                  )}
+                  {cancelledInterviews > 0 && (
+                    <p className="jp-muted jp-rd-foot">
+                      {t("recruiter.dashboard.interviewsCancelled", { count: cancelledInterviews })}
+                    </p>
+                  )}
+                </div>
+              ))}
           </Panel>
         </div>
       </div>

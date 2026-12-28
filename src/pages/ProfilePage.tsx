@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,7 +19,9 @@ import {
   updateEducation,
   updateExperience,
   updateMyProfile,
+  uploadAvatar,
 } from "../lib/profileApi";
+import { IMAGE_ACCEPT, IMAGE_MAX_KB, isSupportedImage, prepareAvatarImage } from "../lib/imageUpload";
 import { fetchMyCompany } from "../lib/companyApi";
 import { isAdmin, isRecruiter } from "../lib/roles";
 import { roleLabel } from "../lib/labels";
@@ -364,6 +366,17 @@ function InfoPanel({
   const [serverErr, setServerErr] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [form, setForm] = useState(() => formFrom(profile, fallbackName));
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarErr, setAvatarErr] = useState<string | null>(null);
+  const avatarInput = useRef<HTMLInputElement>(null);
+
+  useEffect(
+    () => () => {
+      if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    },
+    [avatarPreview],
+  );
 
   function formFrom(p: Profile, name: string) {
     return {
@@ -381,8 +394,35 @@ function InfoPanel({
     setForm(formFrom(profile, fallbackName));
     setErrors({});
     setServerErr(null);
+    setAvatarFile(null);
+    setAvatarPreview(null);
+    setAvatarErr(null);
     setSaved(false);
     setEditing(true);
+  }
+
+  function pickAvatar(file: File | null) {
+    if (!file) return;
+    if (!isSupportedImage(file)) {
+      setAvatarErr(t("profile.info.avatarTypeInvalid"));
+      return;
+    }
+    setAvatarErr(null);
+    setAvatarFile(file);
+    setAvatarPreview((old) => {
+      if (old) URL.revokeObjectURL(old);
+      return URL.createObjectURL(file);
+    });
+  }
+
+  function clearAvatar() {
+    setAvatarErr(null);
+    setAvatarFile(null);
+    setAvatarPreview((old) => {
+      if (old) URL.revokeObjectURL(old);
+      return null;
+    });
+    setForm((f) => ({ ...f, avatarUrl: "" }));
   }
 
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) =>
@@ -395,15 +435,33 @@ function InfoPanel({
       setErrors({ fullName: t("profile.info.nameTooShort") });
       return;
     }
-    if (form.avatarUrl.trim() && !safeHttpUrl(form.avatarUrl)) {
-      setErrors({ avatarUrl: t("profile.info.avatarInvalid") });
-      return;
-    }
     setErrors({});
+    setAvatarErr(null);
     setSaving(true);
     setServerErr(null);
     try {
-      await updateMyProfile({ ...form, fullName: name, avatarUrl: form.avatarUrl.trim() }, userId);
+      let avatarUrl = form.avatarUrl.trim();
+      if (avatarFile) {
+        try {
+          avatarUrl = await uploadAvatar(await prepareAvatarImage(avatarFile));
+        } catch (uploadError) {
+          const code = uploadError instanceof Error ? uploadError.message : "";
+          setAvatarErr(
+            code === "type"
+              ? t("profile.info.avatarTypeInvalid")
+              : code === "size"
+                ? t("profile.info.avatarTooBig", { kb: IMAGE_MAX_KB })
+                : apiErrorMessage(uploadError, t("profile.info.avatarUploadFailed")),
+          );
+          return;
+        }
+      }
+      await updateMyProfile({ ...form, fullName: name, avatarUrl }, userId);
+      setAvatarFile(null);
+      setAvatarPreview((old) => {
+        if (old) URL.revokeObjectURL(old);
+        return null;
+      });
       await onSaved();
       setEditing(false);
       setSaved(true);
@@ -415,7 +473,7 @@ function InfoPanel({
   }
 
   const avatar = safeHttpUrl(profile.avatarUrl);
-  const editAvatar = safeHttpUrl(form.avatarUrl);
+  const editAvatar = avatarPreview ?? safeHttpUrl(form.avatarUrl);
 
   const rows: [string, ReactNode][] = [
     [t("profile.info.headline"), profile.headline],
@@ -488,22 +546,46 @@ function InfoPanel({
                 initials(form.fullName || fallbackName)
               )}
             </span>
-            <Field
-              id="profile-avatar"
-              label={t("profile.info.avatar")}
-              optional
-              error={errors.avatarUrl}
-              hint={t("profile.info.avatarHint")}
-              className="jp-profile-avatar-field"
-            >
-              <Input
-                value={form.avatarUrl}
-                inputMode="url"
-                placeholder="https://"
-                maxLength={2048}
-                onChange={set("avatarUrl")}
-              />
-            </Field>
+            <div className="jp-profile-avatar-field">
+              <span className="jp-label jp-profile-avatar-label">
+                {t("profile.info.avatar")} <span className="jp-optional">{t("common.optional")}</span>
+              </span>
+              <div className="jp-avatar-actions">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  icon="upload"
+                  disabled={saving}
+                  onClick={() => avatarInput.current?.click()}
+                >
+                  {t("profile.info.avatarUpload")}
+                </Button>
+                {editAvatar && (
+                  <Button type="button" variant="ghost" icon="trash" disabled={saving} onClick={clearAvatar}>
+                    {t("profile.info.avatarRemove")}
+                  </Button>
+                )}
+                <input
+                  ref={avatarInput}
+                  id="profile-avatar-file"
+                  className="jp-sr-only"
+                  type="file"
+                  accept={IMAGE_ACCEPT}
+                  tabIndex={-1}
+                  onChange={(e) => {
+                    pickAvatar(e.target.files?.[0] ?? null);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+              <p className="jp-hint">{t("profile.info.avatarUploadHint", { kb: IMAGE_MAX_KB })}</p>
+              {avatarErr && (
+                <p className="jp-error" role="alert">
+                  <Icon name="alert" size={16} />
+                  {avatarErr}
+                </p>
+              )}
+            </div>
           </div>
           <Field id="profile-name" label={t("profile.info.fullName")} required error={errors.fullName}>
             <Input value={form.fullName} maxLength={128} autoComplete="name" onChange={set("fullName")} />
