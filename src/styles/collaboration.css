@@ -191,11 +191,12 @@
 
 .jp-table td:not(:first-child):has(~ .jp-recruiter-row-actions) { white-space: nowrap; }
 
-/* One application on one screen: header, status path, then CV and panel filling what is left; each of
-   the two scrolls on its own. */
-/* A reading screen: the page scrolls, so the CV gets a full window of height instead of what is left. */
-.jp-appview { padding-block: var(--sp-4); }
+/* One application on one screen: header, pipeline, a three-card overview, full-width tabs, then the
+   submitted CV (in the browser's PDF frame) beside the active tab. The page itself is the only scroll
+   container; the PDF frame keeps its own scroll. */
+.jp-appview { padding-block: var(--sp-4) var(--sp-8); }
 .jp-appview > .jp-pagehead { margin-bottom: var(--sp-3); }
+.jp-appview .jp-pagehead .jp-h1 { font-size: 28px; }
 .jp-appview .jp-pagehead-actions { align-items: center; }
 .jp-appview > .jp-alert { flex: none; margin-bottom: var(--sp-3); }
 
@@ -230,9 +231,93 @@
 .jp-pipeline li.is-done { color: var(--c-success); }
 .jp-pipeline li.is-current { background: var(--c-amber); color: #101a2b; }
 
+/* Overview strip: AI score, the job applied to, the next interview. */
+.jp-appview-overview {
+  display: grid;
+  grid-template-columns: 1.16fr 1fr 1fr;
+  gap: 14px;
+  margin: 0 0 var(--sp-3);
+}
+.jp-ov-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-rule);
+  border-radius: var(--radius-panel);
+}
+.jp-ov-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--c-ground);
+  color: var(--c-link);
+}
+.jp-ov-body { display: grid; gap: 1px; min-width: 0; }
+.jp-ov-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+.jp-ov-value {
+  font-size: var(--fs-body);
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jp-ov-sub {
+  font-size: 12.5px;
+  color: var(--c-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Compact score ring for the overview card: same ring and band colours as the report. */
+.jp-ov-ring { position: relative; flex: none; width: 58px; height: 58px; }
+.jp-ov-ring svg { width: 100%; height: 100%; display: block; }
+.jp-ov-ring .rs-ring-bg,
+.jp-ov-ring .rs-ring-fg { stroke-width: 9; }
+.jp-ov-ring b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--c-ink);
+}
+
+/* Full-width tab bar above both columns; it stays reachable while the page scrolls. */
+.jp-appview-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--c-ground);
+  padding: 2px 0 var(--sp-3);
+}
+.jp-appview-tabs .jp-tabs {
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 0 var(--sp-3);
+  overflow-x: visible;
+  background: var(--c-surface);
+  border: 1px solid var(--c-rule);
+  border-radius: var(--radius-panel);
+}
+.jp-appview-tabs .jp-tab { height: 46px; padding: 0 var(--sp-4); font-size: var(--fs-body); }
+
 .jp-appview-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 400px;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
   align-items: start;
   gap: var(--sp-4);
 }
@@ -244,16 +329,34 @@
   border: 1px solid var(--c-rule);
   border-radius: var(--radius-panel);
 }
-.jp-appview-cv { position: relative; overflow: auto; padding: var(--sp-3); height: calc(100dvh - 96px); min-height: 560px; }
-.jp-appview-cv .jp-cv-view { height: 100%; }
-.jp-appview-cv .jp-cv-frame { height: 100%; }
-/* The tabs and their actions stay beside the CV while it is read. */
-.jp-appview-panel { display: flex; flex-direction: column; overflow: hidden; position: sticky; top: var(--sp-4); max-height: calc(100dvh - 96px); }
-.jp-appview-panel > .jp-tabbox { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.jp-appview-panel .jp-tabbox > .jp-tabs { flex: none; }
-.jp-appview-panel .jp-tabbox > .jp-tabs > .jp-tab { flex: 1 0 auto; justify-content: center; padding: 0 var(--sp-2); font-size: 13px; }
-.jp-appview-panel .jp-tabbox > .jp-tabpanel { position: relative; flex: 1; min-height: 0; overflow-y: auto; padding: var(--sp-4); }
+.jp-appview-cv { padding: var(--sp-4); }
+.jp-appview-cv-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.jp-appview-cv-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+.jp-appview-cv .jp-cv-view { height: auto; }
+.jp-appview-panel.jp-tabpanel { padding: var(--sp-6); }
 .jp-appview-stack { display: grid; gap: var(--sp-3); align-content: start; }
 .jp-appview-stack > h2 { margin: 0; }
-/* The report's own panels stack in this narrow column. */
+/* The report's own panels stack in this column, trimmed to the card rhythm. */
 .jp-appview-panel .rs-grid { grid-template-columns: minmax(0, 1fr); }
+.jp-appview-panel .jp-panel { padding: var(--sp-4) 18px; }
+.jp-appview-panel .rs-summary { padding: 18px 20px; gap: 22px; }
+.jp-appview-panel .rs-ring { width: 132px; height: 132px; }
+.jp-appview-panel .rs-ring-label strong { font-size: 36px; }
+.jp-appview-panel .rs-ring-label span { margin-bottom: 30px; }
+
+@media (max-width: 1099px) {
+  .jp-appview-overview { grid-template-columns: minmax(0, 1fr); }
+  .jp-appview-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .jp-appview { padding-top: var(--sp-3); }
+  .jp-appview .jp-pagehead .jp-h1 { font-size: var(--fs-h2); }
+  .jp-appview-panel.jp-tabpanel { padding: var(--sp-4); }
+  .jp-appview-tabs .jp-tab { height: var(--tap); padding: 0 var(--sp-3); font-size: 14px; }
+}

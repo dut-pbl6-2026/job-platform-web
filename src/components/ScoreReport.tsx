@@ -3,7 +3,7 @@ import i18n from "../i18n";
 import { Alert, Panel, cx } from "./ui";
 import type { ResumeScore, ScoreBand } from "../types/resumeScore";
 
-const BAND_KEYS = {
+export const BAND_KEYS = {
   Strong: "resumeScore.bands.Strong",
   Good: "resumeScore.bands.Good",
   Partial: "resumeScore.bands.Partial",
@@ -34,23 +34,36 @@ const WARNING_KEYS: [RegExp, string][] = [
   [/^not_cv_like/, "resumeScore.warnings.notCv"],
 ];
 
-function ScoreRing({ value, band }: { value: number; band: ScoreBand }) {
+/** The score ring: full size with "/100" in the report, compact (number only) in an overview card. */
+export function ScoreRing({ value, band, compact = false }: { value: number; band: ScoreBand; compact?: boolean }) {
   const { t } = useTranslation();
   const r = 52;
   const c = 2 * Math.PI * r;
+  const tone = `rs-${band.toLowerCase()}`;
+  const ring = (
+    <svg viewBox="0 0 120 120" width={compact ? undefined : 148} height={compact ? undefined : 148} aria-hidden>
+      <circle cx="60" cy="60" r={r} className="rs-ring-bg" />
+      <circle
+        cx="60"
+        cy="60"
+        r={r}
+        className="rs-ring-fg"
+        strokeDasharray={`${(c * value) / 100} ${c}`}
+        transform="rotate(-90 60 60)"
+      />
+    </svg>
+  );
+  if (compact) {
+    return (
+      <div className={`jp-ov-ring ${tone}`} role="img" aria-label={t("resumeScore.scoreLabel", { value })}>
+        {ring}
+        <b>{value}</b>
+      </div>
+    );
+  }
   return (
-    <div className={`rs-ring rs-${band.toLowerCase()}`} role="img" aria-label={t("resumeScore.scoreLabel", { value })}>
-      <svg viewBox="0 0 120 120" width="148" height="148" aria-hidden>
-        <circle cx="60" cy="60" r={r} className="rs-ring-bg" />
-        <circle
-          cx="60"
-          cy="60"
-          r={r}
-          className="rs-ring-fg"
-          strokeDasharray={`${(c * value) / 100} ${c}`}
-          transform="rotate(-90 60 60)"
-        />
-      </svg>
+    <div className={`rs-ring ${tone}`} role="img" aria-label={t("resumeScore.scoreLabel", { value })}>
+      {ring}
       <div className="rs-ring-label">
         <strong>{value}</strong>
         <span>/100</span>

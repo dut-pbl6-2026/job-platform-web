@@ -1190,7 +1190,15 @@
       "cvReady": "CV đã hiển thị",
       "more": "Thao tác khác",
       "pipeline": "Trạng thái hồ sơ",
-      "scoreTab": "Điểm AI"
+      "scoreTab": "Điểm AI",
+      "overviewScoreLabel": "Điểm phù hợp AI",
+      "overviewScoreOnly": "{{score}}/100",
+      "overviewScoreBreakdown": "Kỹ năng {{skills}} · Nội dung {{semantic}} · Kinh nghiệm {{experience}}",
+      "overviewAppliedLabel": "Ứng tuyển vào",
+      "overviewInterviewLabel": "Phỏng vấn sắp tới",
+      "overviewInterviewEmpty": "Chưa có lịch",
+      "overviewInterviewEmptyHint": "Chưa có lịch phỏng vấn sắp tới",
+      "overviewInterviewCount": "{{count}} lịch sắp tới"
     }
   },
   "admin": {
