@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { fetchJobById } from "../lib/jobsApi";
 import {
@@ -234,6 +234,10 @@ export default function JobDetailPage() {
                 </div>
               )}
             </dl>
+            <Link className="jp-detail-company-link" to={`/companies/${job.companyId}`}>
+              {t("jobs.detail.viewCompany")}
+              <Icon name="chevronRight" size={15} />
+            </Link>
           </Panel>
         </aside>
       </div>

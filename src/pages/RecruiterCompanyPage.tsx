@@ -2,16 +2,16 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
+import { CompanyAbout, CompanyFacts, CompanyJobs, CompanyLogo, CompanyProfileHero } from "../components/CompanyProfile";
 import { InviteCodesPanel } from "../components/InviteCodesPanel";
 import { JoinRequestsPanel } from "../components/JoinRequestsPanel";
 import { Tabs } from "../components/Tabs";
 import { RecruiterShell } from "../components/RecruiterShell";
-import { Alert, Button, EmptyState, Field, Input, Panel, SkeletonBlock, Textarea } from "../components/ui";
+import { Alert, Button, ButtonLink, EmptyState, Field, Input, Panel, SkeletonBlock, Textarea } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { fetchMyCompany, updateCompany } from "../lib/companyApi";
 import { refreshJobListsLater } from "../lib/forgetJob";
-import { companyInitials } from "../lib/jobsApi";
 import { apiErrorMessage, loadErrorMessage } from "../lib/http";
 import { safeHttpUrl } from "../lib/safeUrl";
 import type { CompanyDetail, CompanyUpdate } from "../types/company";
@@ -53,8 +53,9 @@ function toForm(c: CompanyDetail): Form {
 type Tab = "info" | "invites" | "requests";
 
 /**
- * /recruiter/company — the company profile. Company Admin edits it and also gets the invite code and join
- * request tabs (`?tab=`); Members read the profile with the reason.
+ * /recruiter/company — the company profile as candidates see it (hero, about, open jobs, facts) with
+ * an inline edit mode for the Company Admin. Invite codes and join requests stay one tab away for the
+ * admin; Members read the same profile with the reason they cannot edit.
  */
 export default function RecruiterCompanyPage() {
   const { t } = useTranslation();
@@ -70,6 +71,7 @@ export default function RecruiterCompanyPage() {
 
   const data = query.data;
   const [saved, setSaved] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [params, setParams] = useSearchParams();
   const wanted = params.get("tab");
   const tab: Tab = wanted === "invites" || wanted === "requests" ? wanted : "info";
@@ -81,10 +83,25 @@ export default function RecruiterCompanyPage() {
     refreshJobListsLater(queryClient);
     await queryClient.invalidateQueries({ queryKey: ["company", "mine"] });
     setSaved(true);
+    setEditing(false);
   }
 
+  function selectTab(next: Tab) {
+    setEditing(false);
+    setParams(next === "info" ? {} : { tab: next }, { replace: true });
+  }
+
+  function startEdit() {
+    setSaved(false);
+    setParams({}, { replace: true });
+    setEditing(true);
+  }
+
+  const company = data?.company;
+  const admin = data?.isCompanyAdmin === true;
+
   return (
-    <RecruiterShell title={t("company.recruiterTitle")}>
+    <RecruiterShell title={t("company.recruiterTitle")} lead={t("company.recruiterLead")}>
       {query.isPending && <SkeletonBlock height={360} label={t("company.loading")} />}
 
       {query.isError && (
@@ -104,12 +121,33 @@ export default function RecruiterCompanyPage() {
         <EmptyState title={t("company.noCompanyTitle")}>{t("company.noCompanyText")}</EmptyState>
       )}
 
-      {data && (
-        <div className="jp-company-settings">
+      {data && company && (
+        <div className="jp-cprofile">
           {saved && <Alert tone="success">{t("company.saved")}</Alert>}
-          <CompanyHeader company={data.company} />
 
-          {data.isCompanyAdmin ? (
+          <CompanyProfileHero
+            company={company}
+            actions={
+              <>
+                <ButtonLink to={`/companies/${company.id}`} variant="secondary" icon="external">
+                  {t("company.viewPublic")}
+                </ButtonLink>
+                {admin && tab === "info" && !editing && (
+                  <Button icon="pencil" onClick={startEdit}>
+                    {t("company.edit")}
+                  </Button>
+                )}
+              </>
+            }
+          />
+
+          {!admin && (
+            <Alert tone="info" className="jp-cprofile-alert">
+              {t("company.memberReason")}
+            </Alert>
+          )}
+
+          {admin ? (
             <Tabs<Tab>
               label={t("company.tabs.label")}
               items={[
@@ -118,14 +156,19 @@ export default function RecruiterCompanyPage() {
                 { key: "requests", label: t("joinRequest.admin.navLabel") },
               ]}
               value={tab}
-              onChange={(next) => setParams(next === "info" ? {} : { tab: next }, { replace: true })}
+              onChange={selectTab}
             >
-              {tab === "info" && <CompanyEditor company={data.company} onSaved={refresh} />}
+              {tab === "info" &&
+                (editing ? (
+                  <CompanyEditor company={company} onSaved={refresh} onCancel={() => setEditing(false)} />
+                ) : (
+                  <CompanyProfileView company={company} showTaxCode />
+                ))}
               {tab === "invites" && <InviteCodesPanel />}
               {tab === "requests" && <JoinRequestsPanel />}
             </Tabs>
           ) : (
-            <MemberView company={data.company} />
+            <CompanyProfileView company={company} showTaxCode={false} />
           )}
         </div>
       )}
@@ -133,55 +176,38 @@ export default function RecruiterCompanyPage() {
   );
 }
 
-function CompanyHeader({ company }: { company: CompanyDetail }) {
+/** The read-only profile body: about, open jobs and the facts rail. */
+function CompanyProfileView({ company, showTaxCode }: { company: CompanyDetail; showTaxCode: boolean }) {
   const { t } = useTranslation();
-  const logo = safeHttpUrl(company.logoUrl);
   return (
-    <div className="jp-company-settings-head">
-      <span className="jp-company-logo" aria-hidden="true">
-        {logo ? <img src={logo} alt="" referrerPolicy="no-referrer" /> : companyInitials(company.name)}
-      </span>
-      <div>
-        <h2 className="jp-h2">{company.name}</h2>
-        <p className="jp-muted">
-          {[company.industry, company.size, company.address].filter(Boolean).join(" · ") || t("company.noFacts")}
-        </p>
+    <>
+      <div className="jp-cprofile-grid">
+        <div className="jp-cprofile-main">
+          <CompanyAbout company={company} />
+        </div>
+        <aside className="jp-cprofile-side">
+          <Panel title={t("company.facts")}>
+            <CompanyFacts company={company} showTaxCode={showTaxCode} />
+          </Panel>
+        </aside>
       </div>
-      {company.verified && <span className="jp-company-verified">{t("company.verified")}</span>}
-    </div>
+      <div className="jp-cprofile-jobs">
+        <CompanyJobs companyId={company.id} companyName={company.name} />
+      </div>
+    </>
   );
 }
 
-function MemberView({ company }: { company: CompanyDetail }) {
-  const { t } = useTranslation();
-  return (
-    <Panel title={t("company.infoTitle")}>
-      <Alert tone="info" className="jp-panel-alert">
-        {t("company.memberReason")}
-      </Alert>
-      <dl className="jp-review-list">
-        {(
-          [
-            [t("company.name"), company.name],
-            [t("company.taxCode"), company.taxCode],
-            [t("company.industry"), company.industry],
-            [t("company.size"), company.size],
-            [t("company.address"), company.address],
-            [t("company.website"), company.website],
-            [t("company.description"), company.description],
-          ] as const
-        ).map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value?.trim() || t("common.notProvided")}</dd>
-          </div>
-        ))}
-      </dl>
-    </Panel>
-  );
-}
-
-function CompanyEditor({ company, onSaved }: { company: CompanyDetail; onSaved: () => Promise<void> }) {
+/** Inline editor: the form on the left, a live preview of the hero on the right. */
+function CompanyEditor({
+  company,
+  onSaved,
+  onCancel,
+}: {
+  company: CompanyDetail;
+  onSaved: () => Promise<void>;
+  onCancel: () => void;
+}) {
   const { t } = useTranslation();
   const [form, setForm] = useState<Form>(() => toForm(company));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -224,70 +250,94 @@ function CompanyEditor({ company, onSaved }: { company: CompanyDetail; onSaved: 
     }
   }
 
+  const previewMeta = [form.industry.trim(), form.size.trim(), form.address.trim()].filter(Boolean).join(" · ");
+
   return (
-    <Panel title={t("company.infoTitle")}>
-      {serverErr && (
-        <Alert tone="error" className="jp-panel-alert">
-          {serverErr}
-        </Alert>
-      )}
-      <form className="jp-form-grid" onSubmit={save} noValidate>
-        <Field id="company-name" label={t("company.name")} required error={errors.name}>
-          <Input value={form.name} maxLength={LIMITS.name} onChange={(e) => set("name", e.target.value)} />
-        </Field>
-        <Field id="company-tax" label={t("company.taxCode")} optional error={errors.taxCode}>
-          <Input value={form.taxCode} maxLength={LIMITS.taxCode} onChange={(e) => set("taxCode", e.target.value)} />
-        </Field>
-        <Field id="company-industry" label={t("company.industry")} optional error={errors.industry}>
-          <Input value={form.industry} maxLength={LIMITS.industry} onChange={(e) => set("industry", e.target.value)} />
-        </Field>
-        <Field id="company-size" label={t("company.size")} optional error={errors.size}>
-          <Input value={form.size} maxLength={LIMITS.size} onChange={(e) => set("size", e.target.value)} />
-        </Field>
-        <Field
-          id="company-address"
-          label={t("company.address")}
-          optional
-          className="jp-field--wide"
-          error={errors.address}
-        >
-          <Input value={form.address} maxLength={LIMITS.address} onChange={(e) => set("address", e.target.value)} />
-        </Field>
-        <Field
-          id="company-logo"
-          label={t("company.logoUrl")}
-          optional
-          className="jp-field--wide"
-          error={errors.logoUrl}
-          hint={t("company.logoHint")}
-        >
-          <Input value={form.logoUrl} maxLength={LIMITS.logoUrl} onChange={(e) => set("logoUrl", e.target.value)} />
-        </Field>
-        <Field
-          id="company-website"
-          label={t("company.website")}
-          optional
-          className="jp-field--wide"
-          error={errors.website}
-          hint={t("company.websiteHint")}
-        >
-          <Input value={form.website} maxLength={LIMITS.website} onChange={(e) => set("website", e.target.value)} />
-        </Field>
-        <Field
-          id="company-description"
-          label={t("company.description")}
-          optional
-          className="jp-field--wide"
-          error={errors.description}
-        >
-          <Textarea rows={6} value={form.description} onChange={(e) => set("description", e.target.value)} />
-        </Field>
-        <div className="jp-form-actions jp-form-actions--sticky jp-field--wide">
-          <Button type="submit" loading={saving}>
-            {saving ? t("company.saving") : t("company.save")}
-          </Button>
-        </div>
-      </form>
-    </Panel>
+    <div className="jp-cprofile-edit">
+      <Panel title={t("company.editTitle")}>
+        {serverErr && (
+          <Alert tone="error" className="jp-panel-alert">
+            {serverErr}
+          </Alert>
+        )}
+        <form className="jp-form-grid" onSubmit={save} noValidate>
+          <Field id="company-name" label={t("company.name")} required error={errors.name}>
+            <Input value={form.name} maxLength={LIMITS.name} onChange={(e) => set("name", e.target.value)} />
+          </Field>
+          <Field id="company-tax" label={t("company.taxCode")} optional error={errors.taxCode}>
+            <Input value={form.taxCode} maxLength={LIMITS.taxCode} onChange={(e) => set("taxCode", e.target.value)} />
+          </Field>
+          <Field id="company-industry" label={t("company.industry")} optional error={errors.industry}>
+            <Input
+              value={form.industry}
+              maxLength={LIMITS.industry}
+              onChange={(e) => set("industry", e.target.value)}
+            />
+          </Field>
+          <Field id="company-size" label={t("company.size")} optional error={errors.size}>
+            <Input value={form.size} maxLength={LIMITS.size} onChange={(e) => set("size", e.target.value)} />
+          </Field>
+          <Field
+            id="company-address"
+            label={t("company.address")}
+            optional
+            className="jp-field--wide"
+            error={errors.address}
+          >
+            <Input value={form.address} maxLength={LIMITS.address} onChange={(e) => set("address", e.target.value)} />
+          </Field>
+          <Field
+            id="company-logo"
+            label={t("company.logoUrl")}
+            optional
+            className="jp-field--wide"
+            error={errors.logoUrl}
+            hint={t("company.logoHint")}
+          >
+            <Input value={form.logoUrl} maxLength={LIMITS.logoUrl} onChange={(e) => set("logoUrl", e.target.value)} />
+          </Field>
+          <Field
+            id="company-website"
+            label={t("company.website")}
+            optional
+            className="jp-field--wide"
+            error={errors.website}
+            hint={t("company.websiteHint")}
+          >
+            <Input value={form.website} maxLength={LIMITS.website} onChange={(e) => set("website", e.target.value)} />
+          </Field>
+          <Field
+            id="company-description"
+            label={t("company.description")}
+            optional
+            className="jp-field--wide"
+            error={errors.description}
+          >
+            <Textarea rows={6} value={form.description} onChange={(e) => set("description", e.target.value)} />
+          </Field>
+          <div className="jp-form-actions jp-form-actions--sticky jp-field--wide">
+            <Button type="button" variant="secondary" onClick={onCancel} disabled={saving}>
+              {t("common.cancel")}
+            </Button>
+            <Button type="submit" loading={saving}>
+              {saving ? t("company.saving") : t("company.save")}
+            </Button>
+          </div>
+        </form>
+      </Panel>
+
+      <aside className="jp-cprofile-side">
+        <Panel title={t("company.previewTitle")}>
+          <div className="jp-cprofile-preview">
+            <CompanyLogo name={form.name.trim() || company.name} logoUrl={form.logoUrl.trim() || null} />
+            <div className="jp-cprofile-preview-body">
+              <p className="jp-cprofile-preview-name">{form.name.trim() || t("company.name")}</p>
+              <p className="jp-muted jp-cprofile-preview-meta">{previewMeta || t("company.noFacts")}</p>
+            </div>
+          </div>
+          <p className="jp-muted jp-cprofile-preview-note">{t("company.previewNote")}</p>
+        </Panel>
+      </aside>
+    </div>
   );
 }

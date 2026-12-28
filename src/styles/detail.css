@@ -85,6 +85,18 @@
 .jp-detail-kv { margin: 0; display: grid; gap: var(--sp-3); }
 .jp-detail-kv dt { font-size: var(--fs-caption); color: var(--c-muted); }
 .jp-detail-kv dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.jp-detail-company-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--c-row-rule);
+  font-size: 14px;
+  font-weight: 600;
+}
+.jp-detail-company-link:hover { text-decoration: none; color: var(--c-navy-strong); }
 
 @media (max-width: 1099px) {
   .jp-detail-grid { grid-template-columns: minmax(0, 1fr); }

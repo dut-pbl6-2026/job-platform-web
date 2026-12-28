@@ -305,6 +305,7 @@
       "otherCannotApply": "Tài khoản này không nộp hồ sơ được.",
       "companyPanel": "Công ty",
       "companyName": "Tên công ty",
+      "viewCompany": "Xem hồ sơ công ty",
       "industry": "Ngành",
       "address": "Địa chỉ",
       "website": "Website",
@@ -878,12 +879,18 @@
     },
     "dashboard": {
       "title": "Tổng quan tuyển dụng",
+      "lead": "Theo dõi tin tuyển dụng, hồ sơ ứng viên và nhịp hoạt động tuyển dụng của công ty.",
       "countWhat": "số liệu tin tuyển dụng",
       "tiles": {
         "active": "Tin đang mở",
+        "activeSub": "Đang nhận hồ sơ ứng tuyển",
         "pending": "Chờ duyệt",
         "closed": "Đã đóng",
-        "total": "Tổng tin"
+        "closedSub": "Đã ngừng nhận hồ sơ",
+        "total": "Tổng tin",
+        "totalSub": "Tất cả tin tuyển dụng của công ty",
+        "applicants": "Hồ sơ ứng tuyển",
+        "applicantsSub": "{{count}} hồ sơ chờ xem"
       },
       "tilesLabel": "Số liệu tin tuyển dụng",
       "recent": "Tin đăng gần đây",
@@ -897,12 +904,14 @@
       "colApplicants": "Hồ sơ",
       "applicantsFailed": "Chưa tải được",
       "applicantsCount": "{{count}} hồ sơ",
+      "openApplicants": "Mở hồ sơ ứng tuyển của {{title}}",
       "chartTitle": "Hồ sơ theo tin",
       "chartEmpty": "Chưa có tin nào để thống kê.",
-      "quickTitle": "Việc cần làm",
+      "quickTitle": "Lối tắt",
       "chartNoData": "Chưa có hồ sơ nào cho các tin này.",
       "companyTitle": "Công ty của bạn",
       "companyLink": "Xem hồ sơ công ty",
+      "viewPublicCompany": "Trang công ty công khai",
       "statusTitle": "Trạng thái hồ sơ",
       "statusCenter": "hồ sơ",
       "statusEmpty": "Chưa có hồ sơ nào để thống kê.",
@@ -1593,6 +1602,7 @@
     "findOnBoard": "Tìm trên bảng việc làm",
     "recruiterDocumentTitle": "Nhà tuyển dụng: Công ty",
     "recruiterTitle": "Công ty của bạn",
+    "recruiterLead": "Hồ sơ công ty hiển thị với ứng viên trên trang công ty công khai.",
     "mineWhat": "thông tin công ty của bạn",
     "noCompanyTitle": "Chưa có thông tin công ty",
     "noCompanyText": "Tài khoản của bạn chưa gắn với công ty nào, nên chưa xem được hồ sơ công ty.",
@@ -1610,6 +1620,11 @@
     "saved": "Đã lưu thông tin công ty.",
     "saveFailed": "Chưa lưu được thông tin công ty. Nội dung bạn nhập vẫn được giữ.",
     "memberReason": "Chỉ quản trị viên công ty được sửa thông tin công ty.",
+    "viewPublic": "Xem trang công khai",
+    "edit": "Chỉnh sửa hồ sơ",
+    "editTitle": "Chỉnh sửa hồ sơ công ty",
+    "previewTitle": "Xem trước",
+    "previewNote": "Đây là cách ứng viên thấy hồ sơ công ty sau khi lưu.",
     "teamTitle": "Cộng tác",
     "teamLead": "Quản lý mã mời và yêu cầu tham gia công ty.",
     "logoHint": "Địa chỉ http(s), ví dụ https://congty.vn/logo.png.",
@@ -1617,7 +1632,7 @@
     "teamMembersLead": "Chỉ quản trị viên công ty quản lý mã mời và yêu cầu tham gia.",
     "tabs": {
       "label": "Mục công ty",
-      "info": "Thông tin"
+      "info": "Hồ sơ"
     }
   },
   "interviews": {
